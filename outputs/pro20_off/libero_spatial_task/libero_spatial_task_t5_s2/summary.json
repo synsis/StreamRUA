@@ -1,0 +1,31 @@
+{
+  "suite": "libero_spatial_task",
+  "task_id": 5,
+  "task_name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate",
+  "task_language": "Pick the akita black bowl on the cookie box and place it on the plate",
+  "init_state_idx": 2,
+  "dispatch_mode": "stream_evidence",
+  "thinking_policy": "off",
+  "realtime_1x": false,
+  "release_guard": true,
+  "disturb": [
+    0,
+    0.0,
+    0.0
+  ],
+  "status": "success",
+  "success": true,
+  "turns": 2,
+  "commands_parsed": 9,
+  "commands_dispatched": 7,
+  "commands_rebound": 0,
+  "commands_invalidated": 0,
+  "safety_denials": 0,
+  "midstream_preemptions": 0,
+  "early_done_hits": 0,
+  "ttfm_ms": 374.1,
+  "wall_s": 12.943,
+  "idle_wait_s": 1.036,
+  "sim_steps": 143,
+  "error": null
+}

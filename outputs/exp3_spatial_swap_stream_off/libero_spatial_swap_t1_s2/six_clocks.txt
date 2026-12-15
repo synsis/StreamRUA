@@ -1,0 +1,20 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal           2655    155      0     24      0      1   1088   2226  completed
+1.2     1  reach o2:1 grasp slow                2655    155     24     22   1066      0    811   1415  completed
+1.3     1  close o2:1 firm                      2655    155     46     23   1855      0    583    832  completed
+1.4     1  lift 0.12 slow                       2655    155     69     31   2407      1    831      0  completed
+2.1     2  reach o1:1 preplace normal             53    140      0     37      0      1   2717   1750  completed
+2.2     2  reach o1:1 support slow                53    140     37     27   2691      1   1749      0  fault
+2.3     2  open o1:1                              53    140     64     13      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                       53    140     78     14      -      -      -      -  flushed
+2.5     2  done "Picked the akita black bo...     53    140     91     87      -      -      -      -  flushed
+3.1     3  observe                                60    210      0     15      0      -      0      0  observe
+4.1     4  reach o1:1 support slow               286    102      0     30      0      1    550      0  fault
+4.2     4  open o1:1                             286    102     30     10      -      -      -      -  flushed
+4.3     4  lift 0.10 normal                      286    102     40     11      -      -      -      -  flushed
+4.4     4  observe                               286    102     52     18      -      -      -      -  flushed
+5.1     5  delta 0 0 -0.02 slow                   34    268      0     15      0      1   1443      -  completed
+5.2     5  open o1:1                              34    268     26     11   1423      0    186      -  task_done
+5.3     5  lift 0.10 normal                       34    268     37     21      -      -      -      -  flushed
+5.4     5  observe                                34    268     58      8      -      -      -      -  flushed

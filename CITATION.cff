@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use StreamRUA in your research or software, please cite it as below."
+type: software
+title: "StreamRUA: Full-Duplex Streaming Robot-Use Agents via Line-by-Line Dispatch, Evidence Contracts, and Six-Clock Control"
+authors:
+  - family-names: "Yao"
+    given-names: "Lin"
+    affiliation: "Shanghai Jiao Tong University; Zhongguancun Academy"
+    email: "lin.yao@sjtu.edu.cn"
+repository-code: "https://github.com/synsis/StreamRUA"
+url: "https://github.com/synsis/StreamRUA"
+license: MIT
+date-released: 2026-12-16
+keywords:
+  - robot-use-agent
+  - embodied-ai
+  - robotics
+  - streaming-agent
+  - freefall
+  - skydive
+  - libero-pro
+  - real-time-robotics

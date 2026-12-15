@@ -1,0 +1,20 @@
+{"t": 3.2006, "type": "scene_init", "task": "Pick the alphabet soup and place it in the basket", "n_elements": 1, "elements": ["o1:1 basket @(0.001, 0.257, 0.095) z_top=0.141 rim=(-0.057, 0.181, 0.142) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 3.2008, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 4.125, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 160, "content": "query \"alphabet soup\""}
+{"t": 4.1251, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.6683, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"soup can\"\nob"}
+{"t": 4.6685, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 7.2733, "type": "action_done", "epoch": 3, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 27, "clocks": {"obs": 3015.1, "net": 236.3, "inf": 0.3, "line": 36.7, "disp": 0.2, "phys_resp": 0.5, "exec": 2331.4, "fb": null, "frame_to_disp": 3288.6}}
+{"t": 9.02, "type": "action_done", "epoch": 3, "cmd": "reach o2:1 grasp slow", "status": "completed", "fault": "", "steps": 20, "clocks": {"obs": 3015.1, "net": 236.3, "inf": 36.9, "line": 181.1, "disp": 2150.6, "phys_resp": 0.4, "exec": 1746.6, "fb": null, "frame_to_disp": 5620.1}}
+{"t": 9.5568, "type": "action_done", "epoch": 3, "cmd": "close o2:1 firm", "status": "completed", "fault": "", "steps": 6, "clocks": {"obs": 3015.1, "net": 236.3, "inf": 218.0, "line": 0.1, "disp": 3897.2, "phys_resp": 0.0, "exec": 536.6, "fb": null, "frame_to_disp": 7366.8}}
+{"t": 11.1749, "type": "action_done", "epoch": 3, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 3015.1, "net": 236.3, "inf": 218.1, "line": 0.1, "disp": 4433.9, "phys_resp": 0.5, "exec": 1617.9, "fb": null, "frame_to_disp": 7903.6}}
+{"t": 11.175, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 11.1752, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 72, "thinking": "off", "mode": "stream_evidence"}
+{"t": 15.3767, "type": "action_done", "epoch": 4, "cmd": "reach o1:1 preplace normal", "status": "completed", "fault": "", "steps": 45, "clocks": {"obs": 72.1, "net": 164.5, "inf": 0.2, "line": 14.6, "disp": 0.1, "phys_resp": 0.5, "exec": 4022.1, "fb": null, "frame_to_disp": 251.6}}
+{"t": 16.5159, "type": "action_done", "epoch": 4, "cmd": "reach o1:1 support slow", "status": "completed", "fault": "", "steps": 13, "clocks": {"obs": 72.1, "net": 164.5, "inf": 14.8, "line": 174.2, "disp": 3848.2, "phys_resp": 0.4, "exec": 1139.1, "fb": null, "frame_to_disp": 4273.8}}
+{"t": 17.4741, "type": "action_done", "epoch": 4, "cmd": "open o1:1", "status": "completed", "fault": "", "steps": 9, "clocks": {"obs": 72.1, "net": 164.5, "inf": 189.0, "line": 0.1, "disp": 4987.3, "phys_resp": 0.0, "exec": 958.0, "fb": null, "frame_to_disp": 5413.0}}
+{"t": 18.4414, "type": "action_done", "epoch": 4, "cmd": "lift 0.10 normal", "status": "completed", "fault": "", "steps": 11, "clocks": {"obs": 72.1, "net": 164.5, "inf": 189.1, "line": 0.1, "disp": 5945.4, "phys_resp": 0.6, "exec": 967.1, "fb": null, "frame_to_disp": 6371.2}}
+{"t": 18.4415, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow\nopen o1:1\nlift 0.10 normal"}
+{"t": 18.4416, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 150, "thinking": "off", "mode": "stream_evidence"}
+{"t": 18.7709, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "done \"Picked the alphabet soup can (o2:1) and placed it in the basket (o1:1).\""}
+{"t": 18.7711, "type": "run_done", "status": "done", "success": false, "turns": 5, "ttfm_ms": 1741.7, "wall_s": 15.57}

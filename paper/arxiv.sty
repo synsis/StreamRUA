@@ -1,0 +1,99 @@
+% Clean, modern arXiv / NeurIPS-style preprint style (no date)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{arxiv}[2026/11/25 Clean arXiv Preprint Style]
+
+\RequirePackage[letterpaper,margin=1in,headheight=14pt,headsep=18pt]{geometry}
+\RequirePackage{fancyhdr}
+\RequirePackage{xcolor}
+\RequirePackage{hyperref}
+\RequirePackage{titlesec}
+\RequirePackage{caption}
+
+% Refined academic color palette for links and citations
+\definecolor{arxivblue}{RGB}{20, 70, 140}
+\definecolor{arxivgray}{RGB}{100, 105, 115}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=arxivblue,
+  citecolor=arxivblue,
+  urlcolor=arxivblue,
+  pdftitle={StreamRUA: Full-Duplex Streaming Robot-Use Agents via Line-by-Line Dispatch, Evidence Contracts, and Six-Clock Control},
+  pdfauthor={Lin Yao}
+}
+
+% Short running title command
+\newcommand{\@shorttitle}{}
+\newcommand{\shorttitle}[1]{\renewcommand{\@shorttitle}{#1}}
+
+% Running headers (pages 2+)
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\footnotesize\itshape\color{arxivgray}\@shorttitle}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{arxivgray!40}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+% First page plain style (no header)
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% Clean section typography
+\titleformat{\section}{\large\bfseries}{\thesection}{0.75em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\itshape\bfseries}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{6pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 1pt}{4pt plus 1pt}
+
+% Caption formatting
+\captionsetup{
+  font=small,
+  labelfont=bf,
+  skip=6pt
+}
+
+% NeurIPS / arXiv-style ruled title block (no date)
+\makeatletter
+\renewcommand{\maketitle}{%
+  \thispagestyle{plain}%
+  \begin{center}%
+    \vspace*{-14pt}%
+    {\color{black}\rule{\textwidth}{2pt}}\\[10pt]%
+    {\Large\bfseries \@title \par}%
+    \vspace{8pt}%
+    {\color{black}\rule{\textwidth}{0.8pt}}\\[14pt]%
+    {\normalsize \@author \par}%
+    \vspace{6pt}%
+  \end{center}%
+}
+\makeatother
+
+% Clean centered Abstract environment
+\renewenvironment{abstract}{%
+  \vspace{4pt}%
+  \begin{center}%
+    {\normalsize\bfseries Abstract}%
+  \end{center}%
+  \vspace{-4pt}%
+  \begin{quote}\small\noindent\ignorespaces%
+}{%
+  \end{quote}%
+  \vspace{6pt}%
+}
+
+% Comfortable paragraph & line rhythm
+\setlength{\parskip}{3pt plus 1pt minus 0.5pt}
+\setlength{\emergencystretch}{1.5em}
+
+% Prevent float pile-up into References
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{4}

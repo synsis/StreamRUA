@@ -1,0 +1,17 @@
+{"t": 3.011, "type": "scene_init", "task": "Pick the tomato sauce and place it in the basket", "n_elements": 1, "elements": ["o1:1 basket @(0.011, 0.261, 0.096) z_top=0.142 rim=(0.070, 0.336, 0.143) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 3.0112, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 4.2138, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 497, "content": "query \"tomato sauce\""}
+{"t": 4.214, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.8656, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"tomato sauce can\""}
+{"t": 4.8658, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.4333, "type": "action_done", "epoch": 3, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 10, "clocks": {"obs": 3058.7, "net": 322.0, "inf": 0.2, "line": 305.4, "disp": 0.2, "phys_resp": 0.6, "exec": 939.8, "fb": null, "frame_to_disp": 3686.5}}
+{"t": 7.953, "type": "action_done", "epoch": 3, "cmd": "reach o2:1 grasp slow", "status": "completed", "fault": "", "steps": 16, "clocks": {"obs": 3058.7, "net": 322.0, "inf": 305.6, "line": 184.2, "disp": 756.0, "phys_resp": 0.5, "exec": 1519.5, "fb": null, "frame_to_disp": 4626.4}}
+{"t": 8.5142, "type": "action_done", "epoch": 3, "cmd": "close o2:1 firm", "status": "completed", "fault": "", "steps": 6, "clocks": {"obs": 3058.7, "net": 322.0, "inf": 489.7, "line": 0.1, "disp": 2275.5, "phys_resp": 0.0, "exec": 561.1, "fb": null, "frame_to_disp": 6146.1}}
+{"t": 10.3219, "type": "action_done", "epoch": 3, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 19, "clocks": {"obs": 3058.7, "net": 322.0, "inf": 489.8, "line": 0.1, "disp": 2836.7, "phys_resp": 0.6, "exec": 1807.6, "fb": null, "frame_to_disp": 6707.3}}
+{"t": 10.3221, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 10.3223, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 52, "thinking": "off", "mode": "stream_evidence"}
+{"t": 13.7169, "type": "action_done", "epoch": 4, "cmd": "reach o1:1 preplace normal", "status": "completed", "fault": "", "steps": 32, "clocks": {"obs": 76.1, "net": 226.6, "inf": 0.2, "line": 39.4, "disp": 0.4, "phys_resp": 1.0, "exec": 3128.1, "fb": null, "frame_to_disp": 342.6}}
+{"t": 15.0268, "type": "action_done", "epoch": 4, "cmd": "reach o1:1 support slow", "status": "completed", "fault": "", "steps": 14, "clocks": {"obs": 76.1, "net": 226.6, "inf": 39.5, "line": 202.6, "disp": 2926.1, "phys_resp": 0.6, "exec": 1309.7, "fb": null, "frame_to_disp": 3470.9}}
+{"t": 15.8789, "type": "action_done", "epoch": 4, "cmd": "open o1:1", "status": "task_done", "fault": "", "steps": 9, "clocks": {"obs": 76.1, "net": 226.6, "inf": 242.1, "line": 0.1, "disp": 4235.8, "phys_resp": 0.0, "exec": 851.9, "fb": null, "frame_to_disp": 4780.8}}
+{"t": 15.8791, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow\nopen o1:1\nlift 0.10 normal"}
+{"t": 15.8792, "type": "run_done", "status": "success", "success": true, "turns": 4, "ttfm_ms": 2483.0, "wall_s": 12.868}

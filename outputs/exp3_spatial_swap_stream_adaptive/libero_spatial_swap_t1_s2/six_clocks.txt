@@ -1,0 +1,22 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal           1258    333    279     21      0      1   1688   2554  completed
+1.2     1  reach o2:1 grasp slow                1258    333    300     11   1677      0   1004   1550  completed
+1.3     1  close o2:1 firm                      1258    333    310     10   2671      0    736    814  completed
+1.4     1  lift 0.12 slow                       1258    333    331     22   3374      1    813      0  completed
+2.1     2  reach o1:1 preplace normal             18    127      0    160      0      1   1404    818  completed
+2.2     2  reach o1:1 support slow                18    127    160     16   1389      0    817      0  fault
+2.3     2  open o1:1                              18    127    176     10      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                       18    127    186     11      -      -      -      -  flushed
+2.5     2  done "Picked the akita black bo...     18    127    197     86      -      -      -      -  flushed
+3.1     3  reach o1:1 support slow                21    240      0     35      0      1    525      0  fault
+3.2     3  open o1:1                              21    240     35     12      -      -      -      -  flushed
+3.3     3  lift 0.10 normal                       21    240     48     15      -      -      -      -  flushed
+3.4     3  observe                                21    240     62     43      -      -      -      -  flushed
+4.1     4  reach o1:1 support slow                49    222      0     29      0      1    687      1  fault
+4.2     4  open o1:1                              49    222     29     17      -      -      -      -  flushed
+4.3     4  lift 0.10 normal                       49    222     47     16      -      -      -      -  flushed
+4.4     4  observe                                49    222     63     15      -      -      -      -  flushed
+5.1     5  delta 0 0 -0.02 slow                   50    285      1     50      0      1   3017      -  completed
+5.2     5  open o1:1                              50    285     51     11   3007      0    144      -  task_done
+5.3     5  lift 0.10 normal                       50    285     62     30      -      -      -      -  flushed

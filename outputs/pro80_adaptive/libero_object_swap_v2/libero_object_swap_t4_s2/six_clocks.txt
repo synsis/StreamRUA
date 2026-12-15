@@ -1,0 +1,12 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "ketchup bottle"                759    157    100     36      0      -    324      0  ok
+2.1     2  reach o2:1 pregrasp normal           1377    147      0     30      0      1   2021   7011  completed
+2.2     2  reach o2:1 grasp slow                1377    147     30    190   1832      1   4564   2447  completed
+2.3     2  close o2:1 firm                      1377    147    220      0   6395      0    776   1671  completed
+2.4     2  lift 0.12 slow                       1377    147    220      0   7172      1   1670      0  completed
+3.1     3  reach o1:1 preplace normal             71    151      0     37      0      1   3110      -  completed
+3.2     3  reach o1:1 support slow                71    151     37    202   2909      0   1070      -  completed
+3.3     3  open o1:1                              71    151    239      0   3978      0   1186      -  completed
+3.4     3  lift 0.10 normal                       71    151    239      0   5164      1    831      -  completed
+3.5     3  done "Picked the ketchup bottle...     71    151    239     94   5902      -      0      -  done_claimed

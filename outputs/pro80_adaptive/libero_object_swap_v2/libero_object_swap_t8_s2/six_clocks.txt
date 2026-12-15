@@ -1,0 +1,23 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "chocolate pudding"            1005    151     78     18      0      -    763      0  ok
+2.1     2  query "pudding box"                  2016    206      0     45      0      -   1060      0  ok
+3.1     3  query "chocolate pudding cup"        3327    522      0      3      0      -   1033      0  ok
+4.1     4  query "pudding"                      4886    119      0     30      0      -    325      0  ok
+5.1     5  query "pudding cup"                  5361    244      0    334      0      -    567      0  ok
+6.1     6  query "chocolate pudding box"        6506    185      0     32      0      -   1086      0  ok
+7.1     7  query "pudding"                      7809    226      0     42      0      -    285      0  ok
+8.1     8  query "pudding box"                  8363    281      0     11      0      -    962      0  ok
+9.1     9  query "chocolate pudding"            9617    301      0     16      0      -   1070      0  ok
+10.1    10  query "pudding"                     11005    193      0     43      0      -    314      0  ok
+11.1    11  query "pudding"                     11556    252      0     64      0      -    332      0  ok
+12.1    12  query "chocolate pudding"           12204    721      0      9      0      -    585      0  ok
+13.1    13  reach o3:1 pregrasp normal          13520    228      0      1      0      1   2516   4061  completed
+13.2    13  reach o3:1 grasp slow               13520    228      1    290   2226      0   1699   2362  completed
+13.3    13  close o3:1 firm                     13520    228    291      0   3926      0    676   1685  completed
+13.4    13  lift 0.12 slow                      13520    228    291      0   4602      1   1684      0  completed
+14.1    14  reach o1:1 preplace normal             72    357      0     33      0      1   3818      -  completed
+14.2    14  reach o1:1 support slow                72    357     33    179   3640      0   1069      -  completed
+14.3    14  open o1:1                              72    357    212      0   4708      0    587      -  task_done
+14.4    14  lift 0.10 normal                       72    357    212      0      -      -      -      -  flushed
+14.5    14  done "Picked the chocolate pudd...     72    357    212     93      -      -      -      -  flushed

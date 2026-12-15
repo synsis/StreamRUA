@@ -1,0 +1,174 @@
+[
+  {
+    "model": "deepseek-v41-flash-1214",
+    "mode": "thinking_disabled",
+    "headers_ms": 103.7,
+    "first_tok_ms": 103.8,
+    "first_content_ms": 103.8,
+    "line1_ms": 121.9,
+    "total_ms": 285.0,
+    "chunks": 16,
+    "reasoning_chars": 0,
+    "n_lines": 7,
+    "valid_lines": 7,
+    "lines": [
+      {
+        "t_ms": 121.9,
+        "cmd": "reach o1:1 pregrasp normal"
+      },
+      {
+        "t_ms": 157.2,
+        "cmd": "reach o1:1 grasp slow"
+      },
+      {
+        "t_ms": 169.1,
+        "cmd": "close o1:1 firm"
+      },
+      {
+        "t_ms": 204.4,
+        "cmd": "lift 0.12 slow"
+      },
+      {
+        "t_ms": 216.4,
+        "cmd": "reach o2:1 preplace normal"
+      },
+      {
+        "t_ms": 240.0,
+        "cmd": "open o1:1"
+      },
+      {
+        "t_ms": 285.0,
+        "cmd": "done \"placed black bowl on white plate\""
+      }
+    ]
+  },
+  {
+    "model": "deepseek-v41-flash-1214",
+    "mode": "reasoning_low",
+    "headers_ms": 79.8,
+    "first_tok_ms": 79.9,
+    "first_content_ms": 1730.6,
+    "line1_ms": 1771.6,
+    "total_ms": 1858.0,
+    "chunks": 70,
+    "reasoning_chars": 673,
+    "n_lines": 7,
+    "valid_lines": 7,
+    "lines": [
+      {
+        "t_ms": 1771.6,
+        "cmd": "reach o1:1 pregrasp normal"
+      },
+      {
+        "t_ms": 1771.9,
+        "cmd": "reach o1:1 grasp slow"
+      },
+      {
+        "t_ms": 1793.0,
+        "cmd": "close o1:1 firm"
+      },
+      {
+        "t_ms": 1803.9,
+        "cmd": "lift 0.12 slow"
+      },
+      {
+        "t_ms": 1811.0,
+        "cmd": "reach o2:1 preplace normal"
+      },
+      {
+        "t_ms": 1827.4,
+        "cmd": "open o2:1"
+      },
+      {
+        "t_ms": 1858.0,
+        "cmd": "done \"placed black bowl on white plate\""
+      }
+    ]
+  },
+  {
+    "model": "deepseek-v41-flash-1214",
+    "mode": "reasoning_high",
+    "headers_ms": 82.2,
+    "first_tok_ms": 82.3,
+    "first_content_ms": 1281.9,
+    "line1_ms": 1303.2,
+    "total_ms": 1453.2,
+    "chunks": 110,
+    "reasoning_chars": 1004,
+    "n_lines": 7,
+    "valid_lines": 7,
+    "lines": [
+      {
+        "t_ms": 1303.2,
+        "cmd": "reach o1:1 pregrasp normal"
+      },
+      {
+        "t_ms": 1314.2,
+        "cmd": "reach o1:1 grasp slow"
+      },
+      {
+        "t_ms": 1325.0,
+        "cmd": "close o1:1 firm"
+      },
+      {
+        "t_ms": 1346.6,
+        "cmd": "lift 0.12 slow"
+      },
+      {
+        "t_ms": 1357.2,
+        "cmd": "reach o2:1 preplace normal"
+      },
+      {
+        "t_ms": 1368.2,
+        "cmd": "open o1:1"
+      },
+      {
+        "t_ms": 1453.2,
+        "cmd": "done \"picked black bowl o1:1 and placed it on white plate o2:1\""
+      }
+    ]
+  },
+  {
+    "model": "glm-5-3-flash",
+    "mode": "decider_low",
+    "headers_ms": 91.2,
+    "first_tok_ms": 92.4,
+    "first_content_ms": 92.4,
+    "line1_ms": 135.7,
+    "total_ms": 394.9,
+    "chunks": 57,
+    "reasoning_chars": 0,
+    "n_lines": 7,
+    "valid_lines": 7,
+    "lines": [
+      {
+        "t_ms": 135.7,
+        "cmd": "reach o1:1 pregrasp normal"
+      },
+      {
+        "t_ms": 174.8,
+        "cmd": "reach o1:1 grasp slow"
+      },
+      {
+        "t_ms": 210.6,
+        "cmd": "close o1:1 gentle"
+      },
+      {
+        "t_ms": 242.3,
+        "cmd": "lift 0.05 slow"
+      },
+      {
+        "t_ms": 285.7,
+        "cmd": "reach o2:1 preplace normal"
+      },
+      {
+        "t_ms": 314.9,
+        "cmd": "open o2:1"
+      },
+      {
+        "t_ms": 394.9,
+        "cmd": "done \"picked black bowl and placed on plate\""
+      }
+    ]
+  }
+]

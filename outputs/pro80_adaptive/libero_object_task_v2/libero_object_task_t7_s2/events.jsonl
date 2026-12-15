@@ -1,0 +1,42 @@
+{"t": 2.2325, "type": "scene_init", "task": "Pick the butter and place it in the basket", "n_elements": 1, "elements": ["o1:1 basket @(0.007, 0.264, 0.095) z_top=0.142 rim=(0.055, 0.181, 0.141) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 2.2328, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 3.0437, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 400, "content": "query \"butter\""}
+{"t": 3.0438, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.5315, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter stick\"\nob"}
+{"t": 4.5317, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.2171, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 5.2173, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.9195, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 5.9196, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.3714, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 6.3715, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.8244, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 6.8246, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 7.2841, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 7.2842, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 7.7401, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 7.7402, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 8.1674, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 8.1675, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 8.7856, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 8.7858, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 9.2669, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 9.2672, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 9.7164, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 9.7166, "type": "turn_start", "turn": 13, "epoch": 13, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 10.4981, "type": "turn_done", "turn": 13, "epoch": 13, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter stick\""}
+{"t": 10.4982, "type": "turn_start", "turn": 14, "epoch": 14, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 11.7377, "type": "turn_done", "turn": 14, "epoch": 14, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 11.7379, "type": "turn_start", "turn": 15, "epoch": 15, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 12.4245, "type": "turn_done", "turn": 15, "epoch": 15, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 12.4246, "type": "turn_start", "turn": 16, "epoch": 16, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 12.9, "type": "turn_done", "turn": 16, "epoch": 16, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 12.9002, "type": "turn_start", "turn": 17, "epoch": 17, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 13.6108, "type": "turn_done", "turn": 17, "epoch": 17, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 13.611, "type": "turn_start", "turn": 18, "epoch": 18, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.0804, "type": "turn_done", "turn": 18, "epoch": 18, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 14.0806, "type": "turn_start", "turn": 19, "epoch": 19, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.5103, "type": "turn_done", "turn": 19, "epoch": 19, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 14.5105, "type": "turn_start", "turn": 20, "epoch": 20, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.9474, "type": "turn_done", "turn": 20, "epoch": 20, "parsed": 1, "reasoning_chars": 0, "content": "query \"butter\""}
+{"t": 14.9475, "type": "run_done", "status": "max_turns", "success": false, "turns": 20, "ttfm_ms": null, "wall_s": 12.715}

@@ -1,0 +1,42 @@
+{"t": 2.3835, "type": "scene_init", "task": "Pick the chocolate pudding and place it in the basket", "n_elements": 1, "elements": ["o1:1 basket @(0.009, 0.264, 0.095) z_top=0.141 rim=(0.080, 0.328, 0.137) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 2.3837, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 3.3697, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 182, "content": "query \"chocolate pudding\""}
+{"t": 3.3699, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.4127, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding box\""}
+{"t": 4.4129, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.1332, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 5.1334, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.3255, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding box\""}
+{"t": 6.3257, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 7.28, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding box\""}
+{"t": 7.2802, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 8.5154, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding box\""}
+{"t": 8.5156, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 9.0902, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 9.0904, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 10.2381, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding cup\""}
+{"t": 10.2383, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 12.3161, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding box\""}
+{"t": 12.3163, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 13.4449, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding box\""}
+{"t": 13.445, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 13.9724, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 13.9726, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.9176, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding\""}
+{"t": 14.9177, "type": "turn_start", "turn": 13, "epoch": 13, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 15.7739, "type": "turn_done", "turn": 13, "epoch": 13, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding\""}
+{"t": 15.7741, "type": "turn_start", "turn": 14, "epoch": 14, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 16.3002, "type": "turn_done", "turn": 14, "epoch": 14, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 16.3004, "type": "turn_start", "turn": 15, "epoch": 15, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 17.4149, "type": "turn_done", "turn": 15, "epoch": 15, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding box\""}
+{"t": 17.4156, "type": "turn_start", "turn": 16, "epoch": 16, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 18.4225, "type": "turn_done", "turn": 16, "epoch": 16, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding\""}
+{"t": 18.4227, "type": "turn_start", "turn": 17, "epoch": 17, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 19.2756, "type": "turn_done", "turn": 17, "epoch": 17, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding box\""}
+{"t": 19.2758, "type": "turn_start", "turn": 18, "epoch": 18, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 20.2878, "type": "turn_done", "turn": 18, "epoch": 18, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding box\""}
+{"t": 20.288, "type": "turn_start", "turn": 19, "epoch": 19, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 20.9392, "type": "turn_done", "turn": 19, "epoch": 19, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 20.9394, "type": "turn_start", "turn": 20, "epoch": 20, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 21.7664, "type": "turn_done", "turn": 20, "epoch": 20, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding\""}
+{"t": 21.7665, "type": "run_done", "status": "max_turns", "success": false, "turns": 20, "ttfm_ms": null, "wall_s": 19.383}

@@ -1,0 +1,22 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "chocolate pudding"             982    157    114    106      0      -    609      0  ok
+2.1     2  query "pudding box"                  1968    403      0      8      0      -    632      0  ok
+3.1     3  query "pudding"                      3011    404      0      8      0      -    308      0  ok
+4.1     4  query "chocolate pudding box"        3731    218      0     44      0      -    929      0  ok
+5.1     5  query "pudding box"                  4923    327      0     10      0      -    617      0  ok
+6.1     6  query "chocolate pudding box"        5878    325      0     16      0      -    894      0  ok
+7.1     7  query "pudding"                      7113    263      0     26      0      -    285      0  ok
+8.1     8  query "chocolate pudding cup"        7688    220      0     36      0      -    891      0  ok
+9.1     9  query "chocolate pudding box"        8836   1189      0     12      0      -    877      0  ok
+10.1    10  query "chocolate pudding box"       10914    188      0     39      0      -    901      0  ok
+11.1    11  query "pudding"                     12043    200      0     30      0      -    296      0  ok
+12.1    12  query "chocolate pudding"           12570    211      0     37      0      -    697      0  ok
+13.1    13  query "chocolate pudding"           13516    192      0     34      0      -    630      0  ok
+14.1    14  query "pudding"                     14372    184      0     29      0      -    312      0  ok
+15.1    15  query "pudding box"                 14898    495      0      7      0      -    612      1  ok
+16.1    16  query "chocolate pudding"           16013    310      0     48      0      -    648      0  ok
+17.1    17  query "pudding box"                 17020    198      0     32      0      -    623      0  ok
+18.1    18  query "pudding box"                 17874    343      0     38      0      -    631      0  ok
+19.1    19  query "pudding"                     18886    350      0      7      0      -    294      0  ok
+20.1    20  query "chocolate pudding"           19537    193      0     43      0      -    591      -  ok

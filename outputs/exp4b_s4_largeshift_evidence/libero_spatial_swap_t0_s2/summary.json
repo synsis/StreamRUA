@@ -1,0 +1,31 @@
+{
+  "suite": "libero_spatial_swap",
+  "task_id": 0,
+  "task_name": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate",
+  "task_language": "Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+  "init_state_idx": 2,
+  "dispatch_mode": "stream_evidence",
+  "thinking_policy": "off",
+  "realtime_1x": false,
+  "release_guard": true,
+  "disturb": [
+    4,
+    0.075,
+    -0.045
+  ],
+  "status": "done",
+  "success": false,
+  "turns": 2,
+  "commands_parsed": 9,
+  "commands_dispatched": 8,
+  "commands_rebound": 0,
+  "commands_invalidated": 0,
+  "safety_denials": 0,
+  "midstream_preemptions": 0,
+  "early_done_hits": 0,
+  "ttfm_ms": 166.2,
+  "wall_s": 7.947,
+  "idle_wait_s": 0.305,
+  "sim_steps": 124,
+  "error": null
+}

@@ -1,0 +1,31 @@
+{
+  "suite": "libero_spatial_task",
+  "task_id": 2,
+  "task_name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate",
+  "task_language": "Pick the akita black bowl next to the plate and place it on the plate",
+  "init_state_idx": 2,
+  "dispatch_mode": "stream_evidence",
+  "thinking_policy": "adaptive",
+  "realtime_1x": false,
+  "release_guard": true,
+  "disturb": [
+    0,
+    0.0,
+    0.0
+  ],
+  "status": "success",
+  "success": true,
+  "turns": 2,
+  "commands_parsed": 9,
+  "commands_dispatched": 7,
+  "commands_rebound": 0,
+  "commands_invalidated": 0,
+  "safety_denials": 0,
+  "midstream_preemptions": 0,
+  "early_done_hits": 0,
+  "ttfm_ms": 661.6,
+  "wall_s": 9.668,
+  "idle_wait_s": 1.307,
+  "sim_steps": 104,
+  "error": null
+}

@@ -1,0 +1,38 @@
+{"t": 2.4198, "type": "scene_init", "task": "Pick the salad dressing and place it in the basket", "n_elements": 1, "elements": ["o1:1 basket @(0.021, 0.256, 0.096) z_top=0.142 rim=(-0.054, 0.314, 0.140) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 2.42, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 3.2833, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 157, "content": "query \"salad dressing bottle\""}
+{"t": 3.2834, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.186, "type": "action_done", "epoch": 2, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 28, "clocks": {"obs": 1903.5, "net": 158.9, "inf": 0.2, "line": 45.6, "disp": 0.2, "phys_resp": 0.6, "exec": 2697.6, "fb": null, "frame_to_disp": 2108.4}}
+{"t": 10.7537, "type": "action_done", "epoch": 2, "cmd": "reach o2:1 grasp slow", "status": "budget", "fault": "", "steps": 48, "clocks": {"obs": 1903.5, "net": 158.9, "inf": 45.8, "line": 193.2, "disp": 2504.8, "phys_resp": 0.5, "exec": 4567.5, "fb": null, "frame_to_disp": 4806.3}}
+{"t": 10.7539, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 10.7541, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 77, "thinking": "off", "mode": "stream_evidence"}
+{"t": 11.3843, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "inspect o2:1\nobserve"}
+{"t": 11.3844, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 77, "thinking": "off", "mode": "stream_evidence"}
+{"t": 13.6861, "type": "action_done", "epoch": 4, "cmd": "reach o2:1 grasp slow", "status": "fault", "fault": "proprio_stall", "steps": 19, "clocks": {"obs": 704.8, "net": 521.0, "inf": 0.2, "line": 0.1, "disp": 0.3, "phys_resp": 1.3, "exec": 1780.1, "fb": null, "frame_to_disp": 1226.4}}
+{"t": 13.6863, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 3, "reasoning_chars": 0, "content": "reach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 13.6865, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 96, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.272, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "inspect o2:1\nobserve"}
+{"t": 14.2722, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 96, "thinking": "off", "mode": "stream_evidence"}
+{"t": 15.4526, "type": "action_done", "epoch": 6, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 10, "clocks": {"obs": 661.1, "net": 225.9, "inf": 0.3, "line": 36.6, "disp": 0.2, "phys_resp": 0.6, "exec": 917.5, "fb": null, "frame_to_disp": 924.0}}
+{"t": 19.0636, "type": "action_done", "epoch": 6, "cmd": "reach o2:1 grasp slow", "status": "fault", "fault": "proprio_stall", "steps": 38, "clocks": {"obs": 661.1, "net": 225.9, "inf": 36.8, "line": 199.9, "disp": 717.9, "phys_resp": 0.5, "exec": 3610.9, "fb": null, "frame_to_disp": 1841.7}}
+{"t": 19.0638, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 19.064, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 144, "thinking": "off", "mode": "stream_evidence"}
+{"t": 20.2681, "type": "action_done", "epoch": 7, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 10, "clocks": {"obs": 75.2, "net": 238.1, "inf": 0.3, "line": 27.0, "disp": 0.2, "phys_resp": 1.4, "exec": 938.5, "fb": null, "frame_to_disp": 340.8}}
+{"t": 23.8787, "type": "action_done", "epoch": 7, "cmd": "reach o2:1 grasp slow", "status": "fault", "fault": "proprio_stall", "steps": 37, "clocks": {"obs": 75.2, "net": 238.1, "inf": 27.3, "line": 195.2, "disp": 743.8, "phys_resp": 0.5, "exec": 3610.4, "fb": null, "frame_to_disp": 1279.6}}
+{"t": 23.8798, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 23.88, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 191, "thinking": "off", "mode": "stream_evidence"}
+{"t": 24.9037, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 2, "reasoning_chars": 0, "content": "inspect o2:1\nobserve"}
+{"t": 24.9038, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 191, "thinking": "off", "mode": "stream_evidence"}
+{"t": 26.0309, "type": "action_done", "epoch": 9, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 9, "clocks": {"obs": 1101.5, "net": 292.8, "inf": 0.3, "line": 0.7, "disp": 0.1, "phys_resp": 1.2, "exec": 833.1, "fb": null, "frame_to_disp": 1395.4}}
+{"t": 29.5814, "type": "action_done", "epoch": 9, "cmd": "reach o2:1 grasp slow", "status": "fault", "fault": "proprio_stall", "steps": 37, "clocks": {"obs": 1101.5, "net": 292.8, "inf": 1.0, "line": 193.3, "disp": 640.1, "phys_resp": 0.5, "exec": 3550.4, "fb": null, "frame_to_disp": 2228.7}}
+{"t": 29.5816, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 29.5818, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 237, "thinking": "off", "mode": "stream_evidence"}
+{"t": 30.6639, "type": "action_done", "epoch": 10, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 9, "clocks": {"obs": 75.2, "net": 232.6, "inf": 0.3, "line": 29.2, "disp": 0.2, "phys_resp": 0.5, "exec": 819.9, "fb": null, "frame_to_disp": 337.4}}
+{"t": 31.0192, "type": "action_done", "epoch": 10, "cmd": "delta 0 0 -0.02 slow", "status": "completed", "fault": "", "steps": 4, "clocks": {"obs": 75.2, "net": 232.6, "inf": 29.4, "line": 183.2, "disp": 637.0, "phys_resp": 0.5, "exec": 355.2, "fb": null, "frame_to_disp": 1157.4}}
+{"t": 32.481, "type": "action_done", "epoch": 10, "cmd": "close o2:1 firm", "status": "fault", "fault": "empty_grasp", "steps": 16, "clocks": {"obs": 75.2, "net": 232.6, "inf": 212.6, "line": 0.1, "disp": 992.2, "phys_resp": 0.0, "exec": 1461.7, "fb": null, "frame_to_disp": 1512.7}}
+{"t": 32.4812, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\ndelta 0 0 -0.02 slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 32.4813, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 266, "thinking": "off", "mode": "stream_evidence"}
+{"t": 33.4282, "type": "action_done", "epoch": 11, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 4, "clocks": {"obs": 74.4, "net": 585.0, "inf": 0.2, "line": 0.8, "disp": 0.2, "phys_resp": 0.6, "exec": 360.8, "fb": null, "frame_to_disp": 660.6}}
+{"t": 34.4326, "type": "action_done", "epoch": 11, "cmd": "reach o2:1 grasp slow", "status": "budget", "fault": "", "steps": 11, "clocks": {"obs": 74.4, "net": 585.0, "inf": 1.0, "line": 182.0, "disp": 179.1, "phys_resp": 0.4, "exec": 1004.2, "fb": null, "frame_to_disp": 1021.5}}
+{"t": 34.4327, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 34.4328, "type": "run_done", "status": "budget", "success": false, "turns": 11, "ttfm_ms": 1069.0, "wall_s": 32.013}

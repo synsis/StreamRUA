@@ -1,0 +1,21 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o5:1 pregrasp normal           1289    141      0     40      1      2   2514   4550  completed
+1.2     1  reach o5:1 grasp slow                1289    141     40     21   2493      0   3175   1374  completed
+1.3     1  close o5:1 firm                      1289    141     62     22   5647      0    530    844  completed
+1.4     1  lift 0.12 slow                       1289    141     83     29   6149      1    843      0  completed
+2.1     2  reach o1:1 preplace normal             59    228      0     36      0      1   3437      1  fault
+2.2     2  reach o1:1 support slow                59    228     37     26      -      -      -      -  flushed
+2.3     2  open o1:1                              59    228     63     13      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                       59    228     77     13      -      -      -      -  flushed
+2.5     2  done "Picked the akita black bo...     59    228     90    103      -      -      -      -  flushed
+3.1     3  observe                                53    227      0     18      0      -      0      0  observe
+4.1     4  reach o1:1 preplace normal            298    105      0     35      0      1    720      0  fault
+4.2     4  reach o1:1 support slow               298    105     36     26      -      -      -      -  flushed
+4.3     4  open o1:1                             298    105     61     13      -      -      -      -  flushed
+4.4     4  lift 0.10 normal                      298    105     74     13      -      -      -      -  flushed
+4.5     4  observe                               298    105     87     21      -      -      -      -  flushed
+5.1     5  move -0.284 -0.142 1.086 normal        31    907      0    375      0      1   1914      1  fault
+5.2     5  observe                                31    907    375     15      -      -      -      -  flushed
+6.1     6  delta -0.10 -0.05 0.00 slow            67    282      0     38      0      1   1424      -  budget
+6.2     6  observe                                67    282     38     21      -      -      -      -  flushed

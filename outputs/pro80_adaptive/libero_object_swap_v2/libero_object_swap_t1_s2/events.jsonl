@@ -1,0 +1,37 @@
+{"t": 2.5808, "type": "scene_init", "task": "Pick the cream cheese and place it in the basket", "n_elements": 1, "elements": ["o1:1 basket @(0.006, 0.250, 0.096) z_top=0.142 rim=(-0.050, 0.173, 0.142) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 2.5811, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 3.7194, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 273, "content": "query \"cream cheese\""}
+{"t": 3.7195, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.8749, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese box\"\nobserve"}
+{"t": 4.8751, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.8388, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese\"\nob"}
+{"t": 5.839, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.8691, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese\""}
+{"t": 6.8693, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 7.8707, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese\"\nobserve"}
+{"t": 7.8708, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 8.814, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese\"\nob"}
+{"t": 8.8141, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 10.5453, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese\""}
+{"t": 10.5454, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 11.8314, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 2, "reasoning_chars": 0, "content": "query \"cream cheese\"\nobserve"}
+{"t": 11.8316, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 13.076, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese\"\nob"}
+{"t": 13.0763, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.6193, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 2, "reasoning_chars": 0, "content": "query \"cream cheese\"\nobserve"}
+{"t": 14.6195, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 15.6653, "type": "action_done", "epoch": 11, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 6, "clocks": {"obs": 13001.6, "net": 461.8, "inf": 0.2, "line": 1.4, "disp": 0.3, "phys_resp": 2.0, "exec": 582.1, "fb": null, "frame_to_disp": 13465.4}}
+{"t": 20.2563, "type": "action_done", "epoch": 11, "cmd": "reach o2:1 grasp slow", "status": "budget", "fault": "", "steps": 48, "clocks": {"obs": 13001.6, "net": 461.8, "inf": 1.6, "line": 201.4, "disp": 381.3, "phys_resp": 0.8, "exec": 4590.7, "fb": null, "frame_to_disp": 14047.7}}
+{"t": 20.2565, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 20.2568, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 55, "thinking": "off", "mode": "stream_evidence"}
+{"t": 25.1799, "type": "action_done", "epoch": 12, "cmd": "reach o2:1 grasp slow", "status": "completed", "fault": "", "steps": 48, "clocks": {"obs": 76.0, "net": 255.8, "inf": 0.2, "line": 34.6, "disp": 0.2, "phys_resp": 0.7, "exec": 4632.3, "fb": null, "frame_to_disp": 366.8}}
+{"t": 25.8354, "type": "action_done", "epoch": 12, "cmd": "close o2:1 firm", "status": "completed", "fault": "", "steps": 7, "clocks": {"obs": 76.0, "net": 255.8, "inf": 34.8, "line": 191.8, "disp": 4441.5, "phys_resp": 0.0, "exec": 654.8, "fb": null, "frame_to_disp": 4999.9}}
+{"t": 27.5663, "type": "action_done", "epoch": 12, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 76.0, "net": 255.8, "inf": 226.6, "line": 0.1, "disp": 5096.3, "phys_resp": 0.6, "exec": 1730.8, "fb": null, "frame_to_disp": 5654.8}}
+{"t": 27.5665, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 3, "reasoning_chars": 0, "content": "reach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 27.5667, "type": "turn_start", "turn": 13, "epoch": 13, "frame_seq": 128, "thinking": "off", "mode": "stream_evidence"}
+{"t": 29.8377, "type": "action_done", "epoch": 13, "cmd": "reach o1:1 preplace normal", "status": "completed", "fault": "", "steps": 20, "clocks": {"obs": 141.5, "net": 274.2, "inf": 0.3, "line": 0.0, "disp": 0.2, "phys_resp": 0.7, "exec": 1996.2, "fb": null, "frame_to_disp": 416.3}}
+{"t": 31.2368, "type": "action_done", "epoch": 13, "cmd": "reach o1:1 support slow", "status": "completed", "fault": "", "steps": 15, "clocks": {"obs": 141.5, "net": 274.2, "inf": 0.3, "line": 419.0, "disp": 1577.6, "phys_resp": 0.5, "exec": 1398.9, "fb": null, "frame_to_disp": 2412.7}}
+{"t": 32.0748, "type": "action_done", "epoch": 13, "cmd": "open o1:1", "status": "completed", "fault": "", "steps": 9, "clocks": {"obs": 141.5, "net": 274.2, "inf": 419.3, "line": 0.1, "disp": 2976.7, "phys_resp": 0.0, "exec": 837.8, "fb": null, "frame_to_disp": 3811.9}}
+{"t": 33.1021, "type": "action_done", "epoch": 13, "cmd": "lift 0.10 normal", "status": "completed", "fault": "", "steps": 11, "clocks": {"obs": 141.5, "net": 274.2, "inf": 419.4, "line": 88.5, "disp": 3726.2, "phys_resp": 0.6, "exec": 1027.2, "fb": null, "frame_to_disp": 4649.7}}
+{"t": 33.1023, "type": "turn_done", "turn": 13, "epoch": 13, "parsed": 5, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow\nopen o1:1\nlift 0.10 normal\ndone \"Picked the cream cheese box and placed it in the basket\""}
+{"t": 33.1024, "type": "run_done", "status": "done", "success": false, "turns": 13, "ttfm_ms": 12504.2, "wall_s": 30.521}

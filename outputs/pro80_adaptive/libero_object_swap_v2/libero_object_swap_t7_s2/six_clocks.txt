@@ -1,0 +1,11 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "milk carton"                  1046    296     31     32      0      -   1282      0  ok
+2.1     2  reach o2:1 pregrasp normal           2687    153      0     36      0      0   2042   7184  completed
+2.2     2  reach o2:1 grasp slow                2687    153     36    203   1839      0   4570   2613  completed
+2.3     2  close o2:1 firm                      2687    153    239      0   6410      0    670   1943  completed
+2.4     2  lift 0.12 slow                       2687    153    239      0   7079      1   1943      0  completed
+3.1     3  reach o1:1 preplace normal             75    242      0     51      0      1   3232      -  completed
+3.2     3  reach o1:1 support slow                75    242     51    181   3051      0   1300      -  completed
+3.3     3  open o1:1                              75    242    233      0   4351      0    825      -  task_done
+3.4     3  lift 0.10 normal                       75    242    233      0      -      -      -      -  flushed

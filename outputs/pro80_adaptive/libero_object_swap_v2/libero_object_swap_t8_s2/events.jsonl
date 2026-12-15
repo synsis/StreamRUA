@@ -1,0 +1,37 @@
+{"t": 2.4231, "type": "scene_init", "task": "Pick the chocolate pudding and place it in the basket", "n_elements": 1, "elements": ["o1:1 basket @(0.019, 0.251, 0.095) z_top=0.141 rim=(-0.055, 0.310, 0.139) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 2.4235, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 3.4336, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 106, "content": "query \"chocolate pudding\""}
+{"t": 3.4338, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.7452, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding box\""}
+{"t": 4.7453, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.3042, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 2, "reasoning_chars": 0, "content": "query \"chocolate pudding cup\"\nobserve"}
+{"t": 6.3043, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.7791, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 6.7793, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 7.9243, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding cup\""}
+{"t": 7.9244, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 9.227, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding box\""}
+{"t": 9.2272, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 9.7813, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 9.7814, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 11.0353, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding box\""}
+{"t": 11.0355, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 12.4234, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding\""}
+{"t": 12.4235, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 12.9744, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 12.9748, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 13.6226, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 1, "reasoning_chars": 0, "content": "query \"pudding\""}
+{"t": 13.6227, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.9383, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding\""}
+{"t": 14.9385, "type": "turn_start", "turn": 13, "epoch": 13, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 17.6833, "type": "action_done", "epoch": 13, "cmd": "reach o3:1 pregrasp normal", "status": "completed", "fault": "", "steps": 28, "clocks": {"obs": 13520.3, "net": 227.5, "inf": 0.3, "line": 0.8, "disp": 0.2, "phys_resp": 0.9, "exec": 2515.9, "fb": null, "frame_to_disp": 13749.1}}
+{"t": 19.3824, "type": "action_done", "epoch": 13, "cmd": "reach o3:1 grasp slow", "status": "completed", "fault": "", "steps": 20, "clocks": {"obs": 13520.3, "net": 227.5, "inf": 1.1, "line": 290.3, "disp": 2226.1, "phys_resp": 0.5, "exec": 1698.9, "fb": null, "frame_to_disp": 16265.3}}
+{"t": 20.0594, "type": "action_done", "epoch": 13, "cmd": "close o3:1 firm", "status": "completed", "fault": "", "steps": 8, "clocks": {"obs": 13520.3, "net": 227.5, "inf": 291.4, "line": 0.1, "disp": 3925.6, "phys_resp": 0.0, "exec": 676.2, "fb": null, "frame_to_disp": 17964.9}}
+{"t": 21.7439, "type": "action_done", "epoch": 13, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 13520.3, "net": 227.5, "inf": 291.4, "line": 0.1, "disp": 4602.0, "phys_resp": 0.8, "exec": 1684.3, "fb": null, "frame_to_disp": 18641.4}}
+{"t": 21.7441, "type": "turn_done", "turn": 13, "epoch": 13, "parsed": 4, "reasoning_chars": 0, "content": "reach o3:1 pregrasp normal\nreach o3:1 grasp slow\nclose o3:1 firm\nlift 0.12 slow"}
+{"t": 21.7444, "type": "turn_start", "turn": 14, "epoch": 14, "frame_seq": 75, "thinking": "off", "mode": "stream_evidence"}
+{"t": 25.9524, "type": "action_done", "epoch": 14, "cmd": "reach o1:1 preplace normal", "status": "completed", "fault": "", "steps": 45, "clocks": {"obs": 72.1, "net": 356.8, "inf": 0.2, "line": 32.8, "disp": 0.2, "phys_resp": 0.6, "exec": 3818.1, "fb": null, "frame_to_disp": 462.0}}
+{"t": 27.0213, "type": "action_done", "epoch": 14, "cmd": "reach o1:1 support slow", "status": "completed", "fault": "", "steps": 13, "clocks": {"obs": 72.1, "net": 356.8, "inf": 32.9, "line": 179.0, "disp": 3639.5, "phys_resp": 0.5, "exec": 1068.7, "fb": null, "frame_to_disp": 4280.4}}
+{"t": 27.6083, "type": "action_done", "epoch": 14, "cmd": "open o1:1", "status": "task_done", "fault": "", "steps": 7, "clocks": {"obs": 72.1, "net": 356.8, "inf": 212.0, "line": 0.1, "disp": 4708.3, "phys_resp": 0.0, "exec": 586.9, "fb": null, "frame_to_disp": 5349.2}}
+{"t": 27.6085, "type": "turn_done", "turn": 14, "epoch": 14, "parsed": 5, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow\nopen o1:1\nlift 0.10 normal\ndone \"Picked the chocolate pudding and placed it in the basket\""}
+{"t": 27.6086, "type": "run_done", "status": "success", "success": true, "turns": 14, "ttfm_ms": 12744.9, "wall_s": 25.185}

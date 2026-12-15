@@ -1,0 +1,34 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "salad dressing bottle"        1416    200     66     34      0      -    298      0  ok
+2.1     2  reach o2:1 pregrasp normal           2015    150      0    271      0      1   2050   3258  completed
+2.2     2  reach o2:1 grasp slow                2015    150    271    160   1890      0   3258      0  fault
+2.3     2  close o2:1 firm                      2015    150    431      0      -      -      -      -  flushed
+2.4     2  lift 0.12 slow                       2015    150    431     85      -      -      -      -  flushed
+3.1     3  inspect o2:1                           67    138      0     22      0      -    605      0  ok
+4.1     4  reach o2:1 pregrasp normal            833    434      0     10      0      1    998   3247  completed
+4.2     4  reach o2:1 grasp slow                 833    434     10    188    810      1   3246      0  fault
+4.3     4  close o2:1 firm                       833    434    198      0      -      -      -      -  flushed
+4.4     4  lift 0.12 slow                        833    434    198      0      -      -      -      -  flushed
+5.1     5  inspect o2:1                           71    351      0      0      0      -    288      0  ok
+6.1     6  reach o2:1 pregrasp normal            710    652      0      3      0      1   1063   3245  completed
+6.2     6  reach o2:1 grasp slow                 710    652      0      3   1063      0   3244      0  fault
+6.3     6  close o2:1 firm                       710    652      0      3      -      -      -      -  flushed
+6.4     6  lift 0.12 slow                        710    652      3    174      -      -      -      -  flushed
+7.1     7  inspect o2:1                           72    221      0     18      0      -    289      0  ok
+8.1     8  inspect o2:1                          601    121      0     17      0      -    336      0  ok
+9.1     9  reach o2:1 pregrasp normal           1076    270      0     29      0      1    919   3018  completed
+9.2     9  reach o2:1 grasp slow                1076    270     29    188    731      0   3018      0  fault
+9.3     9  close o2:1 firm                      1076    270    218      0      -      -      -      -  flushed
+9.4     9  lift 0.12 slow                       1076    270    218      0      -      -      -      -  flushed
+10.1    10  inspect o2:1                           72    221      0     26      0      -    333      0  ok
+11.1    11  inspect o2:1                          652    281      0      0      0      -    321      0  ok
+12.1    12  reach o2:1 pregrasp normal           1256    227      0      1      0      1    884   3057  completed
+12.2    12  reach o2:1 grasp slow                1256    227      1    184    700      0   3057      0  fault
+12.3    12  close o2:1 firm                      1256    227    185      0      -      -      -      -  flushed
+12.4    12  lift 0.12 slow                       1256    227    185      0      -      -      -      -  flushed
+13.1    13  inspect o2:1                           72    337      0     60      0      -    540      0  ok
+14.1    14  reach o2:1 pregrasp normal           1010    220      0     45      0      1    891      -  completed
+14.2    14  reach o2:1 grasp slow                1010    220     46    181    711      0   2881      -  budget
+14.3    14  close o2:1 firm                      1010    220    227      0      -      -      -      -  flushed
+14.4    14  lift 0.12 slow                       1010    220    227      0      -      -      -      -  flushed

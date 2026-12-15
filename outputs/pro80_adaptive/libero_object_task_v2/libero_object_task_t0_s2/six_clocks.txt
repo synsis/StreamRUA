@@ -1,0 +1,43 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "cream cheese"                 1084    155     68     19      0      -    639      0  ok
+2.1     2  query "cream cheese box"             1966    238      0     27      0      -    888      0  ok
+3.1     3  query "cream cheese"                 3120    147      0     26      0      -    626      0  ok
+4.1     4  query "cream cheese packet"          3920    152      0    111      0      -    919      0  ok
+5.1     5  query "blue box"                     5103    113      0     54      0      -    285      0  ok
+6.1     6  reach o4:1 pregrasp normal           5555    138      0     25      0      4   1218   3751  completed
+6.2     6  reach o4:1 grasp slow                5555    138     26    206   1013      0   1623   2128  completed
+6.3     6  close o4:1 firm                      5555    138    232      0   2636      0   1544    583  completed
+6.4     6  lift 0.12 slow                       5555    138    232      0   4180      1    582      0  fault
+7.1     7  inspect o4:1                           76    254      0      0      0      -    428      0  ok
+8.1     8  reach o4:1 pregrasp normal            758    224      0     26      0      1    692   3971  completed
+8.2     8  reach o4:1 grasp slow                 758    224     26    192    501      0   1655   2316  completed
+8.3     8  close o4:1 firm                       758    224    218      0   2156      0   1919    396  completed
+8.4     8  lift 0.12 slow                        758    224    218      0   4076      1    395      0  fault
+9.1     9  query "cream cheese"                   91    251      0     46      0      -   1906      0  ok
+10.1    10  reach o4:1 pregrasp normal           2295    324      0      0      0      1    750   3554  completed
+10.2    10  reach o4:1 grasp slow                2295    324      0      0    750      1   1411   2142  completed
+10.3    10  close o4:1 firm                      2295    324      0    198   1964      0   1662    480  completed
+10.4    10  lift 0.12 slow                       2295    324    198      0   3626      1    479      0  fault
+11.1    11  inspect o4:1                           77    223      0     23      0      -    321      0  ok
+12.1    12  reach o4:1 pregrasp normal            644    336      0     33      0      1    735   3889  completed
+12.2    12  reach o4:1 grasp slow                 644    336     33    184    551      0   1500   2390  completed
+12.3    12  close o4:1 firm                       644    336    217      0   2051      0   1478    911  completed
+12.4    12  lift 0.12 slow                        644    336    217      0   3530      1    910      0  fault
+12.5    12  observe                               644    336    217      0      -      -      -      -  flushed
+13.1    13  inspect o4:1                           76   1209      0      0      0      -    284      0  ok
+14.1    14  reach o4:1 pregrasp normal           1570    222      0    205      0      1    466   3997  completed
+14.2    14  reach o4:1 grasp slow                1570    222    205    177    290      0   1501   2496  completed
+14.3    14  close o4:1 firm                      1570    222    382      0   1791      0   1494   1002  completed
+14.4    14  lift 0.12 slow                       1570    222    382      0   3284      1   1001      0  fault
+14.5    14  observe                              1570    222    382      0      -      -      -      -  flushed
+15.1    15  inspect o4:1                           76    348     33      0      0      -    386      0  ok
+16.1    16  reach o4:1 pregrasp normal            844    278      0     21      0      1    391   3374  completed
+16.2    16  reach o4:1 grasp slow                 844    278     21    202    189      0   1373   2001  completed
+16.3    16  close o4:1 firm                       844    278    223      0   1562      0   1507    494  completed
+16.4    16  lift 0.12 slow                        844    278    223      0   3069      1    493      0  fault
+16.5    16  observe                               844    278    223      0      -      -      -      -  flushed
+17.1    17  reach o4:1 pregrasp normal             77    229      0     46      0      0    470      -  budget
+17.2    17  reach o4:1 grasp slow                  77    229     46    193      -      -      -      -  flushed
+17.3    17  close o4:1 firm                        77    229    238      0      -      -      -      -  flushed
+17.4    17  lift 0.12 slow                         77    229    238      0      -      -      -      -  flushed

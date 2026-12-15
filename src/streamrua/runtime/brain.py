@@ -1,0 +1,760 @@
+"""Full-Duplex Streaming Brain for StreamRUA.
+
+Orchestrates:
+  - Incremental SSE command streaming (`LineParser`) vs blocking complete-response ablation
+  - Concurrent pre-execution Safety Gate (`assess_preliminary` || streaming, `finalize_jit` at commit)
+  - Per-line Evidence Contracts & JIT 3D pose re-binding (`EvidenceAdmission`)
+  - Epoch-bound cancellation & mid-stream `needs_replan` watchdog (`aclose()` + queue flush)
+  - Optional speculative overlapped `early_done` verification (behind asyncio.Event hold gate)
+  - Post-`done` `step_done` verification & repeated-action stuck guard
+  - Complete Six-Clock instrumentation (`ActionTiming`, `TTFM`, idle-wait ratio)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from ..clock import ActionTiming, SessionClock
+from ..commands import Command, LineParser, MUTATING_VERBS, Rejected
+from ..decide.base import Decider
+from ..perception.ring import ObservationRing
+from ..perception.scene_table import render_som_overlay
+from ..providers.base import Message, Provider
+from ..safety.gate import SafetyGate
+from ..telemetry import Telemetry
+from ..types import ActionReceipt, Frame, ProprioState, SceneSnapshot
+from .evidence import AdmittedAction, EvidenceAdmission
+from .prompt import SYSTEM_PROMPT, build_context
+
+
+class RobotExecutor(Protocol):
+    """Single physical execution authority bridging Brain <-> Simulator/Robot."""
+
+    def live_scene(self) -> SceneSnapshot: ...
+    def live_proprio(self) -> ProprioState | None: ...
+    def remaining_steps(self) -> int: ...
+    def is_done(self) -> bool: ...
+    def is_success(self) -> bool: ...
+    def pop_disturbance_fault(self) -> str | None: ...
+    async def refresh_scene_query(self, phrase: str) -> str: ...
+    async def refresh_scene_ref(self, ref: str) -> str: ...
+    async def execute_admitted(self, admitted: AdmittedAction, *, epoch: int, cancel_ev: asyncio.Event) -> ActionReceipt: ...
+    async def hold_step_while_idle(self) -> None: ...
+
+
+@dataclass
+class BrainConfig:
+    max_turns: int = 24
+    max_seconds: float = 300.0
+    max_tokens: int = 512
+    max_lines_per_turn: int = 6
+    # Dispatch ablation mode:
+    #   "complete"        -> wait for entire LLM response before dispatching line 1
+    #   "stream_global"   -> stream line-by-line, but invalidate queue on any scene snapshot change
+    #   "stream_evidence" -> full StreamRUA (line streaming + per-line evidence contracts + JIT re-binding)
+    dispatch_mode: str = "stream_evidence"
+    # Thinking policy for DeepSeek-V4.1-Flash-1214:
+    #   "off" | "low" | "high" | "adaptive" (turn 1 or post-fault -> low, clean continuation -> off)
+    thinking_policy: str = "off"
+    enable_replan_watch: bool = True
+    enable_early_done: bool = False
+    verify_done: bool = True
+    replan_poll_s: float = 0.05
+
+
+@dataclass
+class RunResult:
+    status: str  # "success" | "done" | "max_turns" | "budget" | "timeout" | "stuck" | "error"
+    success: bool = False
+    summary: str = ""
+    turns: int = 0
+    commands_parsed: int = 0
+    commands_dispatched: int = 0
+    commands_rebound: int = 0
+    commands_invalidated: int = 0
+    safety_denials: int = 0
+    midstream_preemptions: int = 0
+    early_done_hits: int = 0
+    ttfm_ms: float | None = None
+    wall_s: float = 0.0
+    idle_wait_s: float = 0.0
+    sim_steps: int = 0
+    timings: list[ActionTiming] = field(default_factory=list)
+    error: str | None = None
+
+
+class StreamRUABrain:
+    """Full-duplex streaming robot planner & execution coordinator."""
+
+    def __init__(
+        self,
+        *,
+        provider: Provider,
+        decider: Decider | None,
+        ring: ObservationRing,
+        executor: RobotExecutor,
+        gate: SafetyGate,
+        admission: EvidenceAdmission,
+        clock: SessionClock,
+        config: BrainConfig | None = None,
+        telemetry: Telemetry | None = None,
+    ) -> None:
+        self.provider = provider
+        self.decider = decider
+        self.ring = ring
+        self.executor = executor
+        self.gate = gate
+        self.admission = admission
+        self.clock = clock
+        self.cfg = config or BrainConfig()
+        self.telemetry = telemetry
+
+        self.task: str = ""
+        self.epoch: int = 0
+        self.held_ref: str | None = None
+        self.held_grasp_offset_xy: tuple[float, float] = (0.0, 0.0)
+        self.confirmed: list[str] = []
+        self.feedback: list[str] = []
+        self.timings: list[ActionTiming] = []
+
+        self._had_fault_prev_turn: bool = False
+        self._turn_mutated: bool = False
+        self._done_summary: str | None = None
+        self._prev_actions: list[str] = []
+        self._turn_actions: list[str] = []
+        self._repeat_streak: int = 0
+
+        self._ttfm_ms: float | None = None
+        self._run_t0: float = 0.0
+        self._commands_parsed = 0
+        self._commands_dispatched = 0
+        self._commands_rebound = 0
+        self._commands_invalidated = 0
+        self._safety_denials = 0
+        self._midstream_preemptions = 0
+        self._early_done_hits = 0
+        self._idle_wait_s = 0.0
+        self._hold: asyncio.Event | None = None
+
+    def _log(self, kind: str, **fields) -> None:
+        if self.telemetry is not None:
+            self.telemetry.event(kind, **fields)
+
+    def _thinking_for_turn(self, turn: int) -> str:
+        pol = self.cfg.thinking_policy.lower()
+        if pol in ("off", "low", "high"):
+            return pol
+        # Adaptive: use low reasoning on Turn 1 or right after a fault/denial; off on smooth continuations
+        if turn == 1 or self._had_fault_prev_turn:
+            return "low"
+        return "off"
+
+    def _is_repeat_blocked(self, cmd: Command) -> bool:
+        i = len(self._turn_actions)
+        self._turn_actions.append(cmd.canonical)
+        return self._repeat_streak >= 1 and self._turn_actions == self._prev_actions[: i + 1]
+
+    async def _dispatch_one(
+        self,
+        cmd: Command,
+        timing: ActionTiming,
+        plan_snapshot: SceneSnapshot,
+        prelim_task: asyncio.Task,
+        epoch: int,
+        epoch_cancel: asyncio.Event,
+    ) -> bool:
+        """Admit, safety-finalize, and execute one candidate command. Returns False if epoch invalidated."""
+        if epoch_cancel.is_set() or epoch != self.epoch or self.executor.is_done():
+            prelim_task.cancel()
+            timing.extra["status"] = "cancelled"
+            self.timings.append(timing)
+            return False
+
+        # Wait for speculative early_done hold gate if active
+        if self._hold is not None:
+            await self._hold.wait()
+            if epoch_cancel.is_set() or epoch != self.epoch:
+                prelim_task.cancel()
+                timing.extra["status"] = "early_done_discarded"
+                self.timings.append(timing)
+                return False
+
+        # Repeated-action guard
+        if cmd.mutating and self._is_repeat_blocked(cmd):
+            prelim_task.cancel()
+            timing.dispatched_t = self.clock.now()
+            timing.extra["status"] = "repeat_skipped"
+            self.confirmed.append(f"{cmd.canonical} (skipped: repeated without progress)")
+            self.feedback.append(f"Repeated action skipped: {cmd.canonical}. Try a different pose or query.")
+            self.timings.append(timing)
+            epoch_cancel.set()
+            return False
+
+        # Handle non-physical commands cleanly
+        if cmd.verb == "query":
+            prelim_task.cancel()
+            timing.dispatched_t = self.clock.now()
+            msg = await self.executor.refresh_scene_query(cmd.args["phrase"])
+            timing.exec_done_t = self.clock.now()
+            timing.extra["status"] = "ok"
+            self.confirmed.append(f"{cmd.canonical} ({msg})")
+            self.timings.append(timing)
+            # Yield turn after query so planner sees the newly grounded ref
+            epoch_cancel.set()
+            return False
+
+        if cmd.verb == "inspect":
+            prelim_task.cancel()
+            timing.dispatched_t = self.clock.now()
+            msg = await self.executor.refresh_scene_ref(cmd.args["ref"])
+            timing.exec_done_t = self.clock.now()
+            timing.extra["status"] = "ok"
+            self.confirmed.append(f"{cmd.canonical} ({msg})")
+            self.timings.append(timing)
+            epoch_cancel.set()
+            return False
+
+        if cmd.verb == "observe":
+            prelim_task.cancel()
+            timing.dispatched_t = self.clock.now()
+            timing.exec_done_t = timing.dispatched_t
+            timing.extra["status"] = "observe"
+            self.confirmed.append("observe (ok)")
+            self.timings.append(timing)
+            epoch_cancel.set()
+            return False
+
+        if cmd.verb == "done":
+            prelim_task.cancel()
+            timing.dispatched_t = self.clock.now()
+            timing.exec_done_t = timing.dispatched_t
+            timing.extra["status"] = "done_claimed"
+            self._done_summary = cmd.args.get("summary") or "done"
+            self.confirmed.append(f"{cmd.canonical} (claimed)")
+            self.timings.append(timing)
+            return True
+
+        # 1. Per-line Evidence Admission + JIT 3D Pose Re-Binding against LIVE state
+        live_scene = self.executor.live_scene()
+        live_proprio = self.executor.live_proprio()
+        admitted = self.admission.admit(
+            cmd,
+            plan_snapshot=plan_snapshot,
+            live_snapshot=live_scene,
+            live_proprio=live_proprio,
+            now_t=self.clock.now(),
+            held_grasp_offset_xy=self.held_grasp_offset_xy if self.held_ref is not None else (0.0, 0.0),
+        )
+        if not admitted.ok:
+            prelim_task.cancel()
+            self._commands_invalidated += 1
+            timing.dispatched_t = self.clock.now()
+            timing.extra["status"] = "invalidated"
+            timing.extra["reason"] = admitted.reason
+            self.confirmed.append(f"{cmd.canonical} (invalidated: {admitted.reason})")
+            self.feedback.append(f"Plan invalidated before {cmd.canonical}: {admitted.reason}. Re-plan from fresh state.")
+            self.timings.append(timing)
+            self._log("evidence_invalidated", epoch=epoch, cmd=cmd.canonical, reason=admitted.reason)
+            if admitted.invalidate_epoch:
+                self._had_fault_prev_turn = True
+                epoch_cancel.set()
+            return False
+
+        if admitted.rebound_drift_m > 0.002:
+            self._commands_rebound += 1
+            timing.extra["rebound_cm"] = round(admitted.rebound_drift_m * 100.0, 2)
+
+        # 2. Await overlapped preliminary safety check & run JIT safety finalization
+        prelim = await prelim_task
+        verdict = self.gate.finalize_jit(
+            cmd,
+            prelim,
+            target_xyz=admitted.target_xyz,
+            live_proprio=live_proprio,
+            live_scene=live_scene,
+            held_ref=self.held_ref,
+        )
+        timing.gate_done_t = self.clock.now()
+        timing.extra["verdict"] = verdict.action
+        timing.extra["gate_backend"] = verdict.backend
+        if verdict.action == "deny":
+            self._safety_denials += 1
+            self._had_fault_prev_turn = True
+            timing.dispatched_t = timing.gate_done_t
+            timing.extra["status"] = "safety_denied"
+            timing.extra["reason"] = verdict.reason
+            self.confirmed.append(f"{cmd.canonical} (DENIED: {verdict.reason})")
+            self.feedback.append(f"SAFETY GATE: {verdict.reason}")
+            self.timings.append(timing)
+            self._log("safety_denied", epoch=epoch, cmd=cmd.canonical, reason=verdict.reason, recovery=verdict.recovery)
+            # Invalidate rest of turn so queued post-release lines (like lift/done) never execute!
+            epoch_cancel.set()
+            return False
+
+        # 3. Single execution authority handoff
+        timing.dispatched_t = self.clock.now()
+        self._commands_dispatched += 1
+        self._turn_mutated = True
+        receipt = await self.executor.execute_admitted(admitted, epoch=epoch, cancel_ev=epoch_cancel)
+        timing.phys_resp_t = receipt.phys_onset_t or timing.dispatched_t
+        timing.exec_done_t = receipt.finished_t or self.clock.now()
+        timing.extra["status"] = receipt.status
+        timing.extra["steps"] = receipt.steps_executed
+        if receipt.fault_code:
+            timing.extra["fault"] = receipt.fault_code
+
+        if self._ttfm_ms is None and receipt.steps_executed > 0:
+            self._ttfm_ms = round(((timing.phys_resp_t or timing.dispatched_t) - self._run_t0) * 1000.0, 1)
+
+        # Update held_ref and rigid grasp-to-center XY offset from physical receipt
+        if cmd.verb == "close":
+            if receipt.ok:
+                self.held_ref = receipt.held_ref
+                ref = cmd.args.get("ref")
+                el = live_scene.get(ref) if ref else None
+                if el is not None and receipt.end_proprio is not None:
+                    ex, ey, _ = receipt.end_proprio.eef_pos
+                    self.held_grasp_offset_xy = (
+                        round(ex - el.center_xyz[0], 4),
+                        round(ey - el.center_xyz[1], 4),
+                    )
+                else:
+                    self.held_grasp_offset_xy = (0.0, 0.0)
+            else:
+                self.held_ref = None
+                self.held_grasp_offset_xy = (0.0, 0.0)
+        elif cmd.verb == "open" and receipt.ok:
+            self.held_ref = None
+            self.held_grasp_offset_xy = (0.0, 0.0)
+        elif receipt.fault_code in ("proprio_slip", "empty_grasp"):
+            self.held_ref = None
+            self.held_grasp_offset_xy = (0.0, 0.0)
+
+        self.confirmed.append(f"{cmd.canonical} ({receipt.status}{': ' + receipt.detail if receipt.detail else ''})")
+        self.timings.append(timing)
+        self._log(
+            "action_done",
+            epoch=epoch,
+            cmd=cmd.canonical,
+            status=receipt.status,
+            fault=receipt.fault_code,
+            steps=receipt.steps_executed,
+            clocks=timing.clocks(),
+        )
+
+        if receipt.task_success or self.executor.is_success():
+            epoch_cancel.set()
+            return False
+
+        if not receipt.ok:
+            self._had_fault_prev_turn = True
+            self.feedback.append(f"{cmd.canonical} stopped ({receipt.status}/{receipt.fault_code}): {receipt.detail}")
+            epoch_cancel.set()
+            return False
+
+        return True
+
+    async def _replan_watch(self, *, epoch: int, epoch_cancel: asyncio.Event, request_t: float) -> None:
+        """Continuous zero-blind-window watchdog for physical faults & target shifts."""
+        checked_seq = 0
+        while not epoch_cancel.is_set() and epoch == self.epoch and not self.executor.is_done():
+            await asyncio.sleep(self.cfg.replan_poll_s)
+            # 1. Deterministic 0-ms physical disturbance / slip check from executor
+            fault = self.executor.pop_disturbance_fault()
+            if fault:
+                self._midstream_preemptions += 1
+                self._had_fault_prev_turn = True
+                self.feedback.append(f"Mid-stream physical preemption: {fault}. Re-plan from fresh observation.")
+                self._log("midstream_preempt", epoch=epoch, source="proprio_or_track", reason=fault)
+                epoch_cancel.set()
+                return
+            # 2. Optional visual/ROI decider check when target ROI jumps unexpectedly
+            f = self.ring.newest()
+            if f is None or f.seq <= checked_seq or f.t <= request_t:
+                continue
+            checked_seq = f.seq
+            roi_score = float(f.meta.get("roi_score", 0.0))
+            if self.decider is not None and roi_score >= 14.0:
+                res = await self.decider.needs_replan(
+                    task=self.task,
+                    plan_lines=self._turn_actions[-4:] or [self.task],
+                    frame=f,
+                    proprio=f.proprio,
+                    epoch=epoch,
+                )
+                if res.verdict == "REPLAN" and epoch == self.epoch:
+                    self._midstream_preemptions += 1
+                    self._had_fault_prev_turn = True
+                    self.feedback.append(f"Mid-stream visual replan ({res.backend}): {res.reason}")
+                    self._log("midstream_preempt", epoch=epoch, source=res.backend, reason=res.reason, ms=res.latency_ms)
+                    epoch_cancel.set()
+                    return
+
+    async def _run_turn(self, turn: int) -> None:
+        self.epoch += 1
+        epoch = self.epoch
+        epoch_cancel = asyncio.Event()
+
+        frame = self.ring.newest()
+        if frame is None:
+            frame = await self.ring.wait_first(timeout=5.0)
+        if frame is None:
+            raise RuntimeError("No frames available in ObservationRing")
+
+        plan_snapshot = self.executor.live_scene()
+        live_proprio = self.executor.live_proprio()
+        request_t = self.clock.now()
+
+        # Close feedback clock on previous actions whose effect this request now observes
+        for t in self.timings:
+            if t.feedback_t is None and (t.exec_done_t is not None or t.phys_resp_t is not None):
+                t.feedback_t = request_t
+
+        ctx = build_context(
+            task=self.task,
+            frame=frame,
+            scene=plan_snapshot,
+            proprio=live_proprio,
+            held_ref=self.held_ref,
+            turn=turn,
+            max_turns=self.cfg.max_turns,
+            confirmed=self.confirmed,
+            feedback=self.feedback,
+            remaining_steps=self.executor.remaining_steps(),
+        )
+        self.feedback = []
+        self._turn_actions = []
+        thinking = self._thinking_for_turn(turn)
+        messages = [Message("system", SYSTEM_PROMPT), Message("user", ctx)]
+        self._log("turn_start", turn=turn, epoch=epoch, frame_seq=frame.seq, thinking=thinking, mode=self.cfg.dispatch_mode)
+
+        parser = LineParser()
+        cand_queue: asyncio.Queue = asyncio.Queue()
+        n_cmds = 0
+        done_queued = False
+        assessments: list[asyncio.Task] = []
+
+        async def dispatcher() -> None:
+            while True:
+                item = await cand_queue.get()
+                if item is None:
+                    return
+                cmd, timing, prelim = item
+                ok = await self._dispatch_one(cmd, timing, plan_snapshot, prelim, epoch, epoch_cancel)
+                if not ok:
+                    # Drain and cancel remaining candidates from invalidated epoch
+                    while not cand_queue.empty():
+                        rem = cand_queue.get_nowait()
+                        if rem is None:
+                            return
+                        _, r_t, r_p = rem
+                        r_p.cancel()
+                        r_t.extra["status"] = "flushed"
+                        self.timings.append(r_t)
+                    return
+
+        disp_task = asyncio.create_task(dispatcher())
+        watch_task = (
+            asyncio.create_task(self._replan_watch(epoch=epoch, epoch_cancel=epoch_cancel, request_t=request_t))
+            if self.cfg.enable_replan_watch
+            else None
+        )
+
+        # In real-time mode, keep environment ticking safely while waiting for LLM first line
+        async def idle_ticker() -> None:
+            t_wait0 = self.clock.now()
+            while not epoch_cancel.is_set() and self._commands_dispatched == disp_before and not self.executor.is_done():
+                await self.executor.hold_step_while_idle()
+                await asyncio.sleep(0.02)
+            self._idle_wait_s += max(0.0, self.clock.now() - t_wait0)
+
+        disp_before = self._commands_dispatched
+        idle_task = asyncio.create_task(idle_ticker())
+
+        # Attach non-privileged SAM3 Set-of-Mark (`o1`, `o2`, ...) overlay on agentview for instant visual grounding
+        planner_frame = Frame(
+            seq=frame.seq,
+            t=frame.t,
+            sim_step=frame.sim_step,
+            agentview_png=render_som_overlay(frame.agentview_png, plan_snapshot),
+            wrist_png=frame.wrist_png,
+            width=frame.width,
+            height=frame.height,
+            changed=frame.changed,
+            change_score=frame.change_score,
+            proprio=frame.proprio,
+            meta=frame.meta,
+        )
+        stream = self.provider.stream(
+            messages,
+            images=[planner_frame],
+            max_tokens=self.cfg.max_tokens,
+            thinking_mode=thinking,
+        )
+        line_start: float | None = None
+        buffered_for_complete: list[tuple[Command, ActionTiming]] = []
+        raw_text_parts: list[str] = []
+
+        def enqueue_parsed(parsed: list[Command | Rejected], now: float, ls: float | None) -> None:
+            nonlocal n_cmds, done_queued
+            pt = getattr(self.provider, "timing", None)
+            hdr_t = self.clock.from_mono(getattr(pt, "headers_at", None))
+            fc_t = self.clock.from_mono(getattr(pt, "first_content_at", None))
+            for item in parsed:
+                if done_queued or n_cmds >= self.cfg.max_lines_per_turn:
+                    continue
+                if isinstance(item, Rejected):
+                    self.feedback.append(f"Rejected line {item.raw!r}: {item.reason}")
+                    self._log("line_rejected", turn=turn, epoch=epoch, raw=item.raw, reason=item.reason)
+                    continue
+                n_cmds += 1
+                self._commands_parsed += 1
+                timing = ActionTiming(
+                    turn=turn,
+                    index=n_cmds,
+                    epoch=epoch,
+                    command=item.canonical,
+                    frame_t=frame.t,
+                    request_t=request_t,
+                    headers_t=hdr_t,
+                    first_content_t=fc_t,
+                    line_start_t=ls if ls is not None else now,
+                    line_done_t=now,
+                )
+                if item.verb == "done":
+                    done_queued = True
+                if self.cfg.dispatch_mode == "complete":
+                    buffered_for_complete.append((item, timing))
+                else:
+                    prelim = asyncio.create_task(
+                        self.gate.assess_preliminary(
+                            item,
+                            task=self.task,
+                            frame=frame,
+                            scene=plan_snapshot,
+                            proprio=live_proprio,
+                            epoch=epoch,
+                        )
+                    )
+                    assessments.append(prelim)
+                    cand_queue.put_nowait((item, timing, prelim))
+
+        stopped_early = False
+        try:
+            async for chunk in stream:
+                now = self.clock.now()
+                raw_text_parts.append(chunk)
+                if epoch_cancel.is_set() or self.executor.is_done():
+                    stopped_early = True
+                    break
+                if line_start is None and chunk.strip():
+                    line_start = now
+                if "\n" in chunk:
+                    parsed = parser.feed(chunk)
+                    enqueue_parsed(parsed, now, line_start)
+                    line_start = now if parser.buffer.strip() else None
+                else:
+                    parser.feed(chunk)
+                if done_queued or n_cmds >= self.cfg.max_lines_per_turn:
+                    stopped_early = True
+                    break
+            else:
+                enqueue_parsed(parser.flush(), self.clock.now(), line_start)
+
+            # Complete-response ablation: only dispatch AFTER entire LLM response finishes
+            if self.cfg.dispatch_mode == "complete" and not epoch_cancel.is_set():
+                done_stream_t = self.clock.now()
+                for item, timing in buffered_for_complete:
+                    timing.line_done_t = done_stream_t
+                    prelim = asyncio.create_task(
+                        self.gate.assess_preliminary(
+                            item,
+                            task=self.task,
+                            frame=frame,
+                            scene=plan_snapshot,
+                            proprio=live_proprio,
+                            epoch=epoch,
+                        )
+                    )
+                    assessments.append(prelim)
+                    cand_queue.put_nowait((item, timing, prelim))
+
+            cand_queue.put_nowait(None)
+            await disp_task
+        finally:
+            idle_task.cancel()
+            if watch_task is not None:
+                watch_task.cancel()
+            for a in assessments:
+                if not a.done():
+                    a.cancel()
+            aclose = getattr(stream, "aclose", None)
+            if stopped_early and aclose is not None:
+                try:
+                    await aclose()
+                except Exception:
+                    pass
+            await asyncio.gather(idle_task, *( [watch_task] if watch_task else [] ), *assessments, return_exceptions=True)
+
+        pt = getattr(self.provider, "timing", None)
+        self._log(
+            "turn_done",
+            turn=turn,
+            epoch=epoch,
+            parsed=n_cmds,
+            reasoning_chars=getattr(pt, "reasoning_chars", 0),
+            content="".join(raw_text_parts),
+        )
+        if n_cmds == 0:
+            self.feedback.append("Last reply had no valid DSL commands. Reply with command lines ONLY.")
+
+    async def _check_early_done(self, epoch: int) -> bool:
+        if self.decider is None:
+            return False
+        f = self.ring.newest()
+        if f is None:
+            return False
+        res = await self.decider.step_done(
+            task=self.task,
+            summary="everything requested by the task is complete",
+            frame=f,
+            scene=self.executor.live_scene(),
+            epoch=epoch,
+        )
+        return res.verdict == "COMPLETE"
+
+    async def run(self, task: str) -> RunResult:
+        self.task = task
+        t0 = self.clock.now()
+        self._run_t0 = t0
+        result = RunResult(status="max_turns")
+
+        for turn in range(1, self.cfg.max_turns + 1):
+            if self.executor.is_success():
+                result.status = "success"
+                result.success = True
+                break
+            if self.executor.is_done():
+                result.status = "budget"
+                break
+            if self.clock.now() - t0 > self.cfg.max_seconds:
+                result.status = "timeout"
+                break
+
+            early_task: asyncio.Task | None = None
+            if (
+                self.cfg.enable_early_done
+                and self._turn_mutated
+                and not self._had_fault_prev_turn
+                and self.decider is not None
+            ):
+                # Speculative overlap: start next planner turn behind hold gate while step_done judges frame
+                self._hold = asyncio.Event()
+                early_task = asyncio.create_task(self._check_early_done(self.epoch))
+
+            self._turn_mutated = False
+            self._had_fault_prev_turn = False
+            self._done_summary = None
+            changes0 = self.ring.changes
+
+            turn_task = asyncio.create_task(self._run_turn(turn))
+            if early_task is not None:
+                try:
+                    is_complete = await early_task
+                except Exception:
+                    is_complete = False
+                if is_complete:
+                    turn_task.cancel()
+                    await asyncio.gather(turn_task, return_exceptions=True)
+                    self._hold = None
+                    self._early_done_hits += 1
+                    result.status = "success" if self.executor.is_success() else "done"
+                    result.success = self.executor.is_success()
+                    result.summary = "verified complete by overlapped early_done"
+                    result.turns = turn - 1
+                    break
+                self._hold.set()
+                self._hold = None
+
+            try:
+                await turn_task
+            except Exception as exc:
+                result.status = "error"
+                result.error = f"{type(exc).__name__}: {str(exc)[:300]}"
+                result.turns = turn
+                break
+
+            result.turns = turn
+            if self.executor.is_success():
+                result.status = "success"
+                result.success = True
+                break
+
+            # Update repeat-streak stuck detector
+            if self._turn_actions:
+                progressed = self.ring.changes > changes0
+                if self._turn_actions == self._prev_actions and not progressed:
+                    self._repeat_streak += 1
+                else:
+                    self._repeat_streak = 0
+                self._prev_actions = list(self._turn_actions)
+                if self._repeat_streak >= 2:
+                    result.status = "stuck"
+                    result.error = f"repeated identical actions without progress: {self._turn_actions}"
+                    break
+
+            # Verify claimed `done`
+            if self._done_summary is not None:
+                if self.executor.is_success():
+                    result.status = "success"
+                    result.success = True
+                    result.summary = self._done_summary
+                    break
+                if self.cfg.verify_done and self.decider is not None:
+                    f = self.ring.newest()
+                    if f is not None:
+                        v = await self.decider.step_done(
+                            task=self.task,
+                            summary=self._done_summary,
+                            frame=f,
+                            scene=self.executor.live_scene(),
+                            epoch=self.epoch,
+                        )
+                        if v.verdict == "INCOMPLETE" and turn < self.cfg.max_turns:
+                            self._had_fault_prev_turn = True
+                            self.feedback.append(
+                                f"Verifier rejected done ({v.reason}). Inspect the current scene and finish the task."
+                            )
+                            continue
+                # Even without VLM decider, if benchmark not yet solved and turns remain, prompt to verify
+                if not self.executor.is_success() and self.decider is None and turn < self.cfg.max_turns:
+                    self._had_fault_prev_turn = True
+                    self.feedback.append(
+                        "You wrote done, check carefully whether the object is actually in the exact goal state and continue if not."
+                    )
+                    continue
+                result.status = "done"
+                result.summary = self._done_summary
+                break
+
+        result.success = self.executor.is_success()
+        if result.success:
+            result.status = "success"
+        result.commands_parsed = self._commands_parsed
+        result.commands_dispatched = self._commands_dispatched
+        result.commands_rebound = self._commands_rebound
+        result.commands_invalidated = self._commands_invalidated
+        result.safety_denials = self._safety_denials
+        result.midstream_preemptions = self._midstream_preemptions
+        result.early_done_hits = self._early_done_hits
+        result.ttfm_ms = self._ttfm_ms
+        result.wall_s = round(self.clock.now() - t0, 3)
+        result.idle_wait_s = round(self._idle_wait_s, 3)
+        result.timings = list(self.timings)
+        p = self.executor.live_proprio()
+        result.sim_steps = p.sim_step if p is not None else 0
+        self._log("run_done", status=result.status, success=result.success, turns=result.turns, ttfm_ms=result.ttfm_ms, wall_s=result.wall_s)
+        return result

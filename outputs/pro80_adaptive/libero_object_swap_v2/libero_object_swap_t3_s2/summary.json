@@ -1,0 +1,31 @@
+{
+  "suite": "libero_object_swap",
+  "task_id": 3,
+  "task_name": "pick_up_the_bbq_sauce_and_place_it_in_the_basket",
+  "task_language": "Pick the bbq sauce and place it in the basket",
+  "init_state_idx": 2,
+  "dispatch_mode": "stream_evidence",
+  "thinking_policy": "adaptive",
+  "realtime_1x": false,
+  "release_guard": true,
+  "disturb": [
+    0,
+    0.0,
+    0.0
+  ],
+  "status": "budget",
+  "success": false,
+  "turns": 12,
+  "commands_parsed": 33,
+  "commands_dispatched": 13,
+  "commands_rebound": 0,
+  "commands_invalidated": 0,
+  "safety_denials": 0,
+  "midstream_preemptions": 0,
+  "early_done_hits": 0,
+  "ttfm_ms": 989.8,
+  "wall_s": 33.348,
+  "idle_wait_s": 4.841,
+  "sim_steps": 280,
+  "error": null
+}
