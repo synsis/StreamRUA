@@ -1,0 +1,27 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o5:1 pregrasp normal           2466    206      0     34      0      1  15392      0  completed
+1.2     1  reach o5:1 grasp slow                2466    206     35    208  15184      -      -      -  invalidated
+1.3     1  close o5:1 firm                      2466    206    243      0      -      -      -      -  flushed
+1.4     1  lift 0.12 slow                       2466    206    243      0      -      -      -      -  flushed
+2.1     2  reach o5:1 pregrasp normal             70    245      1    132      0      1   5059      0  budget
+2.2     2  reach o5:1 grasp slow                  70    245    132    204      -      -      -      -  flushed
+2.3     2  close o5:1 firm                        70    245    337      0      -      -      -      -  flushed
+2.4     2  lift 0.12 slow                         70    245    337      0      -      -      -      -  flushed
+3.1     3  reach o5:1 pregrasp normal             70    228      0     40      0      1   4640      0  budget
+3.2     3  reach o5:1 grasp slow                  70    228     40    206      -      -      -      -  flushed
+3.3     3  close o5:1 firm                        70    228    247      0      -      -      -      -  flushed
+3.4     3  lift 0.12 slow                         70    228    247      0      -      -      -      -  flushed
+4.1     4  reach o5:1 pregrasp normal             70    229      0     52      0      1    941      0  fault
+4.2     4  reach o5:1 grasp slow                  70    229     53    201      -      -      -      -  flushed
+4.3     4  close o5:1 firm                        70    229    254      0      -      -      -      -  flushed
+4.4     4  lift 0.12 slow                         70    229    254      0      -      -      -      -  flushed
+5.1     5  reach o5:1 pregrasp normal             70    915      0      0      0      1   1160      1  fault
+5.2     5  reach o5:1 grasp slow                  70    915      0      0      -      -      -      -  flushed
+5.3     5  close o5:1 firm                        70    915      0      0      -      -      -      -  flushed
+5.4     5  lift 0.12 slow                         70    915      0      0      -      -      -      -  flushed
+6.1     6  inspect o5:1                           70    240      0     19      0      -    504      0  ok
+7.1     7  reach o5:1 pregrasp normal            834    348      0     44      0      1   4876      -  completed
+7.2     7  reach o5:1 grasp slow                 834    348     44    223   4654      1   1224      -  completed
+7.3     7  close o5:1 firm                       834    348    268      0      -      -      -      -  cancelled
+7.4     7  lift 0.12 slow                        834    348    268      0      -      -      -      -  flushed

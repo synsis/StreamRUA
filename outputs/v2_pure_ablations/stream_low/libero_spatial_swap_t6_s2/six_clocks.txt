@@ -1,0 +1,19 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o5:1 pregrasp normal           1846    419   1005     26      0      2   4286   7792  completed
+1.2     1  reach o5:1 grasp slow                1846    419   1030    275   4011      0   4806   2986  completed
+1.3     1  close o5:1 firm                      1846    419   1305      0   8818      0   1139   1847  completed
+1.4     1  lift 0.12 slow                       1846    419   1306      0   9956      1   1846      0  completed
+2.1     2  reach o1:1 preplace normal             67    513    594     25      0      1   4676      0  fault
+2.2     2  reach o1:1 support slow                67    513    619    203      -      -      -      -  flushed
+2.3     2  open o1:1                              67    513    822      0      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                       67    513    822      0      -      -      -      -  flushed
+4.1     4  reach o1:1 preplace normal           2135    609    966     22      0      1    944      1  fault
+4.2     4  reach o1:1 support slow              2135    609    988    197      -      -      -      -  flushed
+4.3     4  open o1:1                            2135    609   1185      0      -      -      -      -  flushed
+4.4     4  lift 0.10 normal                     2135    609   1185      0      -      -      -      -  flushed
+6.1     6  reach o3:1 preplace normal           1965    107    802     38      0      1   1926      0  fault
+10.1    10  move -0.20 -0.12 1.05 normal         6006    105   1209     30      0      1   1543      0  fault
+10.2    10  observe                              6006    105   1240    187      -      -      -      -  flushed
+11.1    11  delta -0.04 -0.02 0.03 slow            66    225   1658     70      0      1    678      -  budget
+11.2    11  observe                                66    225   1728    194      -      -      -      -  flushed

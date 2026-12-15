@@ -1,0 +1,30 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+2.1     2  move -0.05 0.15 1.05 normal          2711    392      0    329      0      1   1467      1  completed
+2.2     2  observe                              2711    392    329    182   1286      -      0      0  observe
+3.1     3  move -0.06 0.15 1.00 normal            50    234      0     93      0      1    597      0  completed
+3.2     3  observe                                50    234     93    155    443      -      0      0  observe
+4.1     4  move -0.05 0.15 0.90 normal            48    124      0     69      0      1    817      0  completed
+4.2     4  observe                                48    124     69    142    675      -      0      0  observe
+5.1     5  move -0.05 0.15 0.86 normal            45    595      0      0      0      1    953      0  fault
+5.2     5  close firm                             45    595      0    174      -      -      -      -  flushed
+5.3     5  lift 0.12 slow                         45    595    174      0      -      -      -      -  flushed
+5.4     5  observe                                45    595    174      0      -      -      -      -  flushed
+6.1     6  delta 0 0 0.03 slow                    44    152      0     51      0      1    387      0  completed
+6.2     6  observe                                44    152     52    177    211      -      0      0  observe
+7.1     7  move -0.05 0.15 0.90 normal            46    161      0     34      0      1   2689      0  completed
+7.2     7  observe                                46    161     34    208   2481      -      0      0  observe
+8.1     8  move -0.05 0.15 0.86 slow              50    127      0     46      0      1   1015      1  fault
+8.2     8  close firm                             50    127     46    156      -      -      -      -  flushed
+8.3     8  lift 0.12 slow                         50    127    202      0      -      -      -      -  flushed
+8.4     8  observe                                50    127    202      0      -      -      -      -  flushed
+9.1     9  delta 0 0 -0.02 slow                   45    143      0     38      0      1   3485      0  fault
+9.2     9  close gentle                           45    143     39    155      -      -      -      -  flushed
+9.3     9  lift 0.12 slow                         45    143    194      0      -      -      -      -  flushed
+9.4     9  observe                                45    143    194      0      -      -      -      -  flushed
+10.1    10  delta 0 0 -0.03 slow                   44    453      0      1      0      1   1847      0  fault
+10.2    10  observe                                44    453      1    147      -      -      -      -  flushed
+11.1    11  delta 0 0 0.04 slow                    44    136      0     49      0      1    423      0  completed
+11.2    11  observe                                44    136     49    162    262      -      0      0  observe
+12.1    12  move -0.05 0.15 0.90 slow              46    145      1     65      0      1   3007      -  completed
+12.2    12  observe                                46    145     66    148      -      -      -      -  cancelled

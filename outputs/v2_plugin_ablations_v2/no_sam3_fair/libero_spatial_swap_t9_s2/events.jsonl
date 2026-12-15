@@ -1,0 +1,12 @@
+{"t": 1.6707, "type": "scene_init", "task": "Pick the akita black bowl on the wooden cabinet and place it on the plate", "true_task": "Pick the akita black bowl on the wooden cabinet and place it on the plate", "n_elements": 0, "elements": []}
+{"t": 1.671, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 3.6749, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 0, "reasoning_chars": 1794, "content": ""}
+{"t": 3.675, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 3.8048, "type": "action_done", "epoch": 2, "cmd": "move -0.208 0.000 1.173 normal", "status": "completed", "fault": "", "steps": 0, "clocks": {"obs": 2058.3, "net": 79.7, "inf": 0.3, "line": 48.9, "disp": 0.1, "phys_resp": 0.7, "exec": 0.7, "fb": null, "frame_to_disp": 2187.4}}
+{"t": 3.8226, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 2, "reasoning_chars": 0, "content": "move -0.208 0.000 1.173 normal\nobserve"}
+{"t": 3.8227, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.0911, "type": "action_done", "epoch": 3, "cmd": "move -0.208 0.000 1.173 normal", "status": "completed", "fault": "", "steps": 0, "clocks": {"obs": 2206.0, "net": 263.4, "inf": 0.3, "line": 4.0, "disp": 0.1, "phys_resp": 0.6, "exec": 0.6, "fb": null, "frame_to_disp": 2473.8}}
+{"t": 4.1102, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 2, "reasoning_chars": 0, "content": "move -0.208 0.000 1.173 normal\nobserve"}
+{"t": 4.112, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.2444, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 2, "reasoning_chars": 0, "content": "move -0.208 0.000 1.173 normal\nobserve"}
+{"t": 4.2445, "type": "run_done", "status": "stuck", "success": false, "turns": 4, "ttfm_ms": null, "wall_s": 2.574}

@@ -1,0 +1,18 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal           1445    389      0      0      0      1   2623   4480  completed
+1.2     1  reach o2:1 grasp slow                1445    389      0      0   2623      1   1661   2819  completed
+1.3     1  close o2:1 firm                      1445    389      0      0   4284      0   1109   1710  completed
+1.4     1  lift 0.12 slow                       1445    389      0    184   5209      1   1709      0  completed
+2.1     2  reach o1:1 preplace normal             65    474      0      0      0      1   4425   2188  completed
+2.2     2  reach o1:1 support slow                65    474      0    184   4242      1   2187      0  fault
+2.3     2  open o1:1                              65    474    184      0      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                       65    474    184      0      -      -      -      -  flushed
+2.5     2  observe                                65    474    184      0      -      -      -      -  flushed
+3.1     3  reach o1:1 support slow                62    206      0     35      0      1    905      0  fault
+3.2     3  open o1:1                              62    206     36    187      -      -      -      -  flushed
+3.3     3  lift 0.10 normal                       62    206    223      0      -      -      -      -  flushed
+3.4     3  observe                                62    206    223      0      -      -      -      -  flushed
+4.1     4  open o1:1                              62    232      0     11      0      0    446      -  task_done
+4.2     4  lift 0.10 normal                       62    232     11    173      -      -      -      -  flushed
+4.3     4  observe                                62    232    184      0      -      -      -      -  flushed

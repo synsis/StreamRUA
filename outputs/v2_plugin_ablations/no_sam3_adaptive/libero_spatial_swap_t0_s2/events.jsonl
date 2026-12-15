@@ -1,0 +1,42 @@
+{"t": 2.765, "type": "scene_init", "task": "Pick the akita black bowl between the plate and the ramekin and place it on the plate", "true_task": "Pick the akita black bowl between the plate and the ramekin and place it on the plate", "n_elements": 0, "elements": []}
+{"t": 2.7654, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 3.1031, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 118, "content": "query \"akita black bowl between the plate and the ramekin\""}
+{"t": 3.1033, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 3.2199, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\"\nquery \"plate\"\nquery \"ramek"}
+{"t": 3.2201, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 3.3677, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\"\nquery"}
+{"t": 3.3679, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 3.4885, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 3.4887, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 3.6082, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\"\nobserve"}
+{"t": 3.6083, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 3.7464, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 3.7466, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 3.917, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 3.9172, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.4772, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 4.4774, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.645, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 4.6452, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.8785, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 4.8786, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.9923, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 4.9924, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.1248, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 5.125, "type": "turn_start", "turn": 13, "epoch": 13, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.2575, "type": "turn_done", "turn": 13, "epoch": 13, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 5.2576, "type": "turn_start", "turn": 14, "epoch": 14, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.3898, "type": "turn_done", "turn": 14, "epoch": 14, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 5.39, "type": "turn_start", "turn": 15, "epoch": 15, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.5089, "type": "turn_done", "turn": 15, "epoch": 15, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 5.509, "type": "turn_start", "turn": 16, "epoch": 16, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.6543, "type": "turn_done", "turn": 16, "epoch": 16, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 5.6545, "type": "turn_start", "turn": 17, "epoch": 17, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.7777, "type": "turn_done", "turn": 17, "epoch": 17, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 5.7778, "type": "turn_start", "turn": 18, "epoch": 18, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.9131, "type": "turn_done", "turn": 18, "epoch": 18, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 5.9132, "type": "turn_start", "turn": 19, "epoch": 19, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.6088, "type": "turn_done", "turn": 19, "epoch": 19, "parsed": 1, "reasoning_chars": 0, "content": "query \"black bowl\""}
+{"t": 6.609, "type": "turn_start", "turn": 20, "epoch": 20, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.7283, "type": "turn_done", "turn": 20, "epoch": 20, "parsed": 1, "reasoning_chars": 0, "content": "query \"akita black bowl\""}
+{"t": 6.7284, "type": "run_done", "status": "max_turns", "success": false, "turns": 20, "ttfm_ms": null, "wall_s": 3.963}

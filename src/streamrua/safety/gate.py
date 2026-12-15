@@ -80,6 +80,10 @@ class SafetyGate:
             dz = a["dz"]
             if dz < -0.25 or dz > b.max_lift_m:
                 return SafetyVerdict("deny", f"lift {dz:.3f}m outside [-0.25, {b.max_lift_m}]m", fast=True)
+        elif v == "skill":
+            ms = int(a.get("max_steps", 0))
+            if ms < 10 or ms > 180 or not str(a.get("subgoal", "")).strip():
+                return SafetyVerdict("deny", f"invalid skill parameters (steps={ms})", fast=True)
         if target_xyz is not None:
             tx, ty, tz = target_xyz
             if not (b.x_min <= tx <= b.x_max and b.y_min <= ty <= b.y_max and b.z_min <= tz <= b.z_max):
@@ -200,3 +204,18 @@ class SafetyGate:
                             recovery="hold_grasp",
                         )
         return prelim
+
+    def check_vla_action(
+        self,
+        action: list[float],
+        eef_pos: tuple[float, float, float] | None,
+    ) -> tuple[bool, str]:
+        """Per-step finite-action and workspace-envelope safety check for closed-loop VLA skills."""
+        if len(action) != 7 or not all(math.isfinite(float(x)) for x in action):
+            return False, "non-finite VLA action"
+        if eef_pos is not None:
+            b = self.bounds
+            ex, ey, ez = eef_pos
+            if not (b.x_min <= ex <= b.x_max and b.y_min <= ey <= b.y_max and b.z_min <= ez <= b.z_max):
+                return False, f"VLA EEF ({ex:.3f},{ey:.3f},{ez:.3f}) outside workspace bounds"
+        return True, ""

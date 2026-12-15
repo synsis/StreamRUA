@@ -1,0 +1,30 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal           1867    160      0    168      0      1   3768      0  completed
+1.2     1  reach o2:1 grasp slow                1867    160     44    124   3769      -      -      -  invalidated
+1.3     1  close o2:1 firm                      1867    160     74     95      -      -      -      -  flushed
+1.4     1  lift 0.12 slow                       1867    160     93     75      -      -      -      -  flushed
+2.1     2  reach o2:2 pregrasp normal             65    402      0     42      0      1   1091   3727  completed
+2.2     2  reach o2:2 grasp slow                  65    402      0     42   1091      0   2199   1528  completed
+2.3     2  close o2:2 firm                        65    402      0     42   3290      0   1527      0  fault
+2.4     2  lift 0.12 slow                         65    402      0     41      -      -      -      -  flushed
+3.1     3  inspect o2:2                           61    237      0     51      0      -    650      0  ok
+3.2     3  observe                                61    237     23     28      -      -      -      -  flushed
+4.1     4  open                                 1000    258      0     44      0      0   1367    480  completed
+4.2     4  inspect o2:2                         1000    258      1     43   1367      -    479      0  ok
+4.3     4  observe                              1000    258     18     26      -      -      -      -  flushed
+5.1     5  reach o2:2 pregrasp normal            540   1024      0     16      0      1    890   4088  completed
+5.2     5  reach o2:2 grasp slow                 540   1024      0     16    890      0   1384   2703  completed
+5.3     5  close o2:2 firm                       540   1024      0     16   2275      0   1139   1564  completed
+5.4     5  lift 0.12 slow                        540   1024      8      9   3415      1   1563      0  completed
+6.1     6  reach o1:1 preplace normal             62    235      0    122      0      1   1991   4142  completed
+6.2     6  reach o1:1 support slow                62    235     47     76   1991      0   1889   2253  completed
+6.3     6  open o1:1                              62    235     78     44   3880      0   1252   1001  completed
+6.4     6  lift 0.10 normal                       62    235     87     36   5132      1   1000      0  completed
+6.5     6  observe                                62    235    107     15   6133      -      0      0  observe
+7.1     7  reach o3:1 pregrasp normal             61    641      0    147      0      1   1378      -  budget
+7.2     7  reach o3:1 grasp slow                  61    641      5    143      -      -      -      -  flushed
+7.3     7  close o3:1 firm                        61    641     29    118      -      -      -      -  flushed
+7.4     7  lift 0.12 slow                         61    641     87     61      -      -      -      -  flushed
+7.5     7  reach o1:1 preplace normal             61    641     98     49      -      -      -      -  flushed
+7.6     7  reach o1:1 support slow                61    641    123     24      -      -      -      -  flushed

@@ -1,0 +1,2 @@
+{"t": 4.1646, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 4.2524, "type": "run_done", "status": "error", "success": false, "turns": 1, "ttfm_ms": null, "wall_s": 0.088}

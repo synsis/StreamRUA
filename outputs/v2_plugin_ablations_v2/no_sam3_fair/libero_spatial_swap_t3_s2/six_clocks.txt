@@ -1,0 +1,29 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+2.1     2  move -0.10 0.05 1.05 normal          2099    111      0    174      0      1   1031      0  completed
+2.2     2  observe                              2099    111    175    155    876      -      0      0  observe
+3.1     3  move -0.02 0.10 0.95 normal            51    119      4     64      0      1   2255      0  fault
+3.2     3  observe                                51    119     68    175      -      -      -      -  flushed
+4.1     4  move -0.02 0.10 1.02 normal            44    476      0     72      0      1   2901      0  budget
+4.2     4  observe                                44    476     72    155      -      -      -      -  flushed
+5.1     5  move -0.02 0.10 1.02 slow              54    141      0    337      0      1    920      0  fault
+5.2     5  observe                                54    141    337    160      -      -      -      -  flushed
+6.1     6  move -0.10 0.05 1.05 normal            54    207      0     46      0      2   3014      0  fault
+6.2     6  observe                                54    207     46    166      -      -      -      -  flushed
+7.1     7  move -0.10 0.05 1.05 slow              55    127      0    240      0      1    838      0  fault
+7.2     7  observe                                55    127    240    161      -      -      -      -  flushed
+8.1     8  move -0.05 0.05 1.10 normal            55    242      0    202      0      1    928      1  fault
+8.2     8  observe                                55    242    202    210      -      -      -      -  flushed
+9.1     9  move -0.10 0.05 1.05 normal            55    124      0     47      0      1    840      0  fault
+9.2     9  observe                                55    124     47    167      -      -      -      -  flushed
+10.1    10  move -0.10 0.05 1.05 normal            55    245      0     43      0      1    866      0  fault
+11.1    11  move -0.05 0.05 1.10 normal            55    199      0     66      0      1    823      0  fault
+11.2    11  observe                                55    199     66    169      -      -      -      -  flushed
+12.1    12  move -0.10 0.05 1.05 normal            55    216      0     61      0      1    832      0  fault
+13.1    13  move -0.10 0.05 1.05 slow              54    548      0      0      0      1    949      0  fault
+13.2    13  observe                                54    548      0    198      -      -      -      -  flushed
+14.1    14  move -0.05 0.05 1.10 normal            58    191      0     41      1      2    849      0  fault
+14.2    14  observe                                58    191     41    173      -      -      -      -  flushed
+15.1    15  move -0.05 0.05 1.10 normal            55    296      0     83      0      1    837      0  fault
+16.1    16  delta 0.05 -0.05 -0.05 slow            56    202      0     33      0      1    499      -  budget
+16.2    16  observe                                56    202     33    166      -      -      -      -  flushed

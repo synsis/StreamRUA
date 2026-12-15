@@ -1,0 +1,33 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal           4593    134      0     29      0      1   2392   4946  completed
+1.2     1  reach o1:1 grasp slow                4593    134     29    226   2167      1   2209   2736  completed
+1.3     1  close o1:1 firm                      4593    134    255      0   4376      0   1143   1593  completed
+1.4     1  lift 0.12 slow                       4593    134    255      0   5519      1   1592      1  completed
+2.1     2  reach o4:1 preplace normal             63    316      0      0      0      1   2899      1  fault
+2.2     2  open o1:1                              63    316      0    182      -      -      -      -  flushed
+2.3     2  observe                                63    316    182      0      -      -      -      -  flushed
+3.1     3  move 0.079 0.020 1.05 normal          127    672      0      1      0      1   1020      0  fault
+3.2     3  open o1:1                             127    672      1    288      -      -      -      -  flushed
+3.3     3  observe                               127    672    290    195      -      -      -      -  flushed
+4.1     4  lift 0.05 slow                         61    279      0      0      0      1    862   2486  completed
+4.2     4  move 0.079 0.020 1.05 slow             61    279      0    218    645      0   2485      1  fault
+4.3     4  observe                                61    279    218      0      -      -      -      -  flushed
+5.1     5  move 0.079 0.020 1.00 slow             61    434      0     23      0      1    952      0  fault
+5.2     5  observe                                61    434     23    205      -      -      -      -  flushed
+6.1     6  move 0.079 0.020 1.10 normal           60    227      0     52      0      1    950      0  fault
+6.2     6  observe                                60    227     52    186      -      -      -      -  flushed
+7.1     7  move 0.079 0.020 1.00 slow             61    234      0     76      0      1    922      0  fault
+7.2     7  observe                                61    234     76    188      -      -      -      -  flushed
+8.1     8  move 0.079 0.020 1.10 normal           59    278      0     38      0      0    947      0  fault
+8.2     8  observe                                59    278     38    199      -      -      -      -  flushed
+9.1     9  move 0.079 0.020 1.00 slow             60    223      0     62      0      1    944      0  fault
+9.2     9  open o1:1                              60    223     63    188      -      -      -      -  flushed
+9.3     9  observe                                60    223    251      0      -      -      -      -  flushed
+10.1    10  move 0.079 0.020 1.10 normal           60    227      0     66      0      1   1091      0  fault
+10.2    10  delta 0.0 0.0 -0.05 slow               60    227     66    186      -      -      -      -  flushed
+10.3    10  open o1:1                              60    227    252      0      -      -      -      -  flushed
+10.4    10  observe                                60    227    252      0      -      -      -      -  flushed
+11.1    11  move 0.079 0.020 1.10 slow             60    217      0     39      0      1    566      -  budget
+11.2    11  open o1:1                              60    217     40    187      -      -      -      -  flushed
+11.3    11  observe                                60    217    226      0      -      -      -      -  flushed

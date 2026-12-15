@@ -1,0 +1,11 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o4:1 pregrasp normal           1989    216      0     38      0      1   6598   7151  completed
+1.2     1  reach o4:1 grasp slow                1989    216     38    267   6331      0   3049   4102  completed
+1.3     1  close o4:1 firm                      1989    216    306      0   9380      0   1438   2663  completed
+1.4     1  lift 0.12 slow                       1989    216    306      0  10819      1   2663      0  completed
+2.1     2  reach o2:1 preplace normal             70    221      0     45      0      1   3560      -  completed
+2.2     2  reach o2:1 support slow                70    221     45    217   3344      0   2020      -  completed
+2.3     2  open o2:1                              70    221    262      0   5363      0    563      -  task_done
+2.4     2  lift 0.10 normal                       70    221    262      0      -      -      -      -  flushed
+2.5     2  done "Picked the akita black bo...     70    221    262      0      -      -      -      -  flushed

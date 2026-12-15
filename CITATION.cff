@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use StreamRUA in your research or software, please cite it as below."
 type: software
-title: "StreamRUA: Full-Duplex Streaming Robot-Use Agents via Line-by-Line Dispatch, Evidence Contracts, and Six-Clock Control"
+title: "StreamRUA: Full-Duplex Streaming Robot-Use Agents"
 authors:
   - family-names: "Yao"
     given-names: "Lin"

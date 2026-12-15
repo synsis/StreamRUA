@@ -1,0 +1,10 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+2.1     2  move -0.208 0.000 1.173 normal       2464    280      0     58      0      1      1     20  completed
+2.2     2  observe                              2464    280     59     21      0      -      0      0  observe
+3.1     3  move -0.30 0.10 1.05 normal          2824   1102      0      2      0      1   1310      0  completed
+3.2     3  observe                              2824   1102      2    156   1155      -      0      0  observe
+4.1     4  move -0.30 0.10 1.05 normal            59    125      0     46      0      1      1      6  completed
+4.2     4  observe                                59    125     46      7      0      -      0      0  observe
+5.1     5  move -0.30 0.10 1.05 normal           237    389      0      0      0      -      -      -  repeat_skipped
+5.2     5  observe                               237    389      0      0      -      -      -      -  flushed

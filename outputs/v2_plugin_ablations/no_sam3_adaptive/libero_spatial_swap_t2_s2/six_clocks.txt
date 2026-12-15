@@ -1,0 +1,22 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "akita black bowl"               58    115     63     11      0      -      0     12  ok
+2.1     2  query "akita black bowl"              259    155      0      0      0      -      0      1  ok
+3.1     3  query "akita black bowl"              416     83      0     32      0      -      0      0  ok
+4.1     4  query "akita black bowl"              531     87      0     28      0      -      0     14  ok
+5.1     5  query "akita black bowl"              661     90      0    335      0      -      0      0  ok
+6.1     6  query "akita black bowl"             1086    136      0     31      0      -      0      0  ok
+7.1     7  query "akita black bowl"             1254    487      0     12      0      -      0      0  ok
+8.1     8  query "akita black bowl"             1753     96      0     46      0      -      0      0  ok
+9.1     9  query "akita black bowl"             1896    122      0     11      0      -      0      0  ok
+10.1    10  query "akita black bowl"             2030    166      0     44      0      -      0      0  ok
+11.1    11  query "akita black bowl"             2241    147      0     22      0      -      0      0  ok
+12.1    12  query "akita black bowl"             2410    176      0     24      0      -      0     15  ok
+13.1    13  query "akita black bowl"             2625    111      0     14      0      -      0      0  ok
+14.1    14  query "akita black bowl"             2750    516      0     15      0      -      0      0  ok
+15.1    15  query "akita black bowl"             3282     84      0     22      0      -      0     25  ok
+16.1    16  query "akita black bowl"             3413     84      0     32      0      -      0      0  ok
+17.1    17  query "akita black bowl"             3529    169      0     33      0      -      0      0  ok
+18.1    18  query "akita black bowl"             3732    100      0     22      0      -      0     26  ok
+19.1    19  query "akita black bowl"             3880     91      0     23      0      -      0     19  ok
+20.1    20  query "akita black bowl"             4014    774      0     10      0      -      0      -  ok

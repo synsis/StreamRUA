@@ -1,0 +1,15 @@
+{"t": 1.941, "type": "scene_init", "task": "Pick the akita black bowl on the ramekin and place it on the plate", "true_task": "Pick the akita black bowl on the ramekin and place it on the plate", "n_elements": 0, "elements": []}
+{"t": 1.9412, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 4.385, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 0, "reasoning_chars": 1815, "content": ""}
+{"t": 4.3852, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 5.9432, "type": "action_done", "epoch": 2, "cmd": "move -0.05 0.15 1.05 normal", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 2497.4, "net": 72.1, "inf": 0.2, "line": 48.3, "disp": 0.2, "phys_resp": 0.7, "exec": 1437.2, "fb": null, "frame_to_disp": 2618.2}}
+{"t": 5.9434, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 2, "reasoning_chars": 0, "content": "move -0.05 0.15 1.05 normal\nobserve"}
+{"t": 5.9436, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 19, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.1111, "type": "action_done", "epoch": 3, "cmd": "move -0.061 0.150 1.049 normal", "status": "completed", "fault": "", "steps": 0, "clocks": {"obs": 51.2, "net": 118.0, "inf": 0.2, "line": 48.2, "disp": 0.2, "phys_resp": 0.8, "exec": 0.8, "fb": null, "frame_to_disp": 217.9}}
+{"t": 6.1287, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 2, "reasoning_chars": 0, "content": "move -0.061 0.150 1.049 normal\nobserve"}
+{"t": 6.1289, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 19, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.2562, "type": "action_done", "epoch": 4, "cmd": "move -0.061 0.150 1.049 normal", "status": "completed", "fault": "", "steps": 0, "clocks": {"obs": 236.4, "net": 77.7, "inf": 0.3, "line": 48.6, "disp": 0.1, "phys_resp": 0.6, "exec": 0.6, "fb": null, "frame_to_disp": 363.2}}
+{"t": 6.264, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 2, "reasoning_chars": 0, "content": "move -0.061 0.150 1.049 normal\nobserve"}
+{"t": 6.2642, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 19, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.473, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 2, "reasoning_chars": 0, "content": "move -0.061 0.150 1.049 normal\nobserve"}
+{"t": 6.4732, "type": "run_done", "status": "stuck", "success": false, "turns": 5, "ttfm_ms": 2565.5, "wall_s": 4.532}

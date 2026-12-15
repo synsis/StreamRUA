@@ -56,7 +56,20 @@ def _backoff_phrases(phrase: str) -> list[str]:
         out.append(" ".join(words[-2:]))
     if len(words) >= 2:
         out.append(words[-1])
+    # Generic visual-container fallbacks if food/brand phrases score low in open-vocab SAM3
+    low = phrase.lower()
+    if any(k in low for k in ("soup", "sauce", "can", "ketchup", "dressing")):
+        out.extend(["can", "bottle"])
+    elif any(k in low for k in ("cheese", "butter", "pudding", "milk", "juice", "cookie", "box")):
+        out.extend(["box", "carton", "bottle"])
+    elif any(k in low for k in ("wine", "bottle")):
+        out.append("bottle")
+    elif "drawer" in low:
+        out.append("cabinet")
     return list(dict.fromkeys(w for w in out if w))
+
+
+_SPATIAL_STOP = frozenset({"top", "bottom", "front", "back", "side", "center", "middle", "left", "right", "layer", "top layer", "middle layer", "bottom layer"})
 
 
 def extract_noun_phrases(language: str) -> list[str]:
@@ -66,7 +79,7 @@ def extract_noun_phrases(language: str) -> list[str]:
         language.lower(),
     )
     values = [m[1].strip() for part in parts if (m := re.search(r"\b(?:a|an|the)\s+(.+)", part))]
-    cleaned = [re.sub(r"\s+", " ", v).strip() for v in values if v.strip()]
+    cleaned = [re.sub(r"\s+", " ", v).strip() for v in values if v.strip() and re.sub(r"\s+", " ", v).strip() not in _SPATIAL_STOP]
     return list(dict.fromkeys(cleaned)) or [language.strip()]
 
 
@@ -331,7 +344,7 @@ class SceneTableManager:
         t: float,
         camera_name: str = "agentview",
         img_size: int = 256,
-        max_instances: int = 3,
+        max_instances: int = 5,
     ) -> tuple[SceneSnapshot, list[tuple[str, float]]]:
         """Run non-privileged SAM3 + RGB-D backprojection and refresh the Scene Table."""
         rgb_raw, depth_raw = sim.render(

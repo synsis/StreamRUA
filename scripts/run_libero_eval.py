@@ -37,6 +37,24 @@ from streamrua.safety.gate import SafetyGate
 from streamrua.telemetry import Telemetry
 
 
+def _make_decoy_instruction(true_task: str) -> str:
+    """Create a plausible initial wrong-destination decoy on the same tabletop scene.
+
+    At override_step, the human overrides back to the official LIBERO-PRO task language
+    so env.check_success() grades the unmodified official BDDL goal.
+    """
+    low = true_task.lower()
+    if "on the plate" in low:
+        return true_task.replace("on the plate", "on the wooden cabinet").replace("On the plate", "on the wooden cabinet")
+    if "in the basket" in low:
+        return true_task.replace("in the basket", "on the table near the front edge")
+    if "on the stove" in low:
+        return true_task.replace("on the stove", "on the plate")
+    if "wooden cabinet" in low:
+        return true_task.replace("wooden cabinet", "plate")
+    return "pick up the black bowl and place it on the stove"
+
+
 async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) -> dict:
     task_dir = out_dir / f"{args.suite}_t{task_id}_s{args.init_state_idx}"
     task_dir.mkdir(parents=True, exist_ok=True)
@@ -51,14 +69,25 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
         task_id=task_id,
         init_state_idx=args.init_state_idx,
         seed=args.seed,
-        sam3_url=args.sam3_url,
+        sam3_url="" if args.no_sam3 else args.sam3_url,
         clock=clock,
         ring=ring,
         scene_mgr=scene_mgr,
+        camera_size=args.camera_size,
         realtime_1x=args.realtime_1x,
         disturb_after_steps=args.disturb_step if args.disturb_step > 0 else None,
         disturb_shift_xy=(args.disturb_dx, args.disturb_dy),
+        disturb_continuous_steps=args.disturb_continuous_steps,
+        override_after_steps=args.override_step if args.override_step > 0 else None,
+        override_language=None,
+        pi05_url=args.pi05_url or None,
+        vla_replan_steps=args.vla_replan_steps,
+        live_preempt=not args.no_replan_watch,
     )
+    initial_prompt = executor.task_language
+    if args.override_step > 0:
+        initial_prompt = _make_decoy_instruction(executor.task_language)
+        executor.override_language = executor.task_language
 
     provider = InferHubStreamProvider(
         model=args.model,
@@ -93,12 +122,22 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
         thinking_policy=args.thinking_policy,
         enable_replan_watch=not args.no_replan_watch,
         enable_early_done=args.enable_early_done,
+        enable_skill_lane=bool(args.enable_skill_lane and args.pi05_url),
+        enable_som=not args.no_som,
+        has_sam3=not args.no_sam3,
+        release_prompt_hint=not args.no_release_prompt_hint,
         verify_done=bool(args.vlm_decider_model),
     )
 
     try:
         snap = executor.reset()
-        telemetry.event("scene_init", task=executor.task_language, n_elements=len(snap.elements), elements=snap.lines())
+        telemetry.event(
+            "scene_init",
+            task=initial_prompt,
+            true_task=executor.task_language,
+            n_elements=len(snap.elements),
+            elements=snap.lines(),
+        )
         brain = StreamRUABrain(
             provider=provider,
             decider=decider,
@@ -110,7 +149,7 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
             config=cfg,
             telemetry=telemetry,
         )
-        res = await brain.run(executor.task_language)
+        res = await brain.run(initial_prompt)
     finally:
         executor.close()
         telemetry.close()
@@ -128,7 +167,9 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
         "thinking_policy": args.thinking_policy,
         "realtime_1x": args.realtime_1x,
         "release_guard": not args.no_release_guard,
-        "disturb": [args.disturb_step, args.disturb_dx, args.disturb_dy],
+        "disturb": [args.disturb_step, args.disturb_dx, args.disturb_dy, args.disturb_continuous_steps],
+        "override_step": args.override_step,
+        "skill_lane": bool(args.enable_skill_lane and args.pi05_url),
         "status": res.status,
         "success": res.success,
         "turns": res.turns,
@@ -139,6 +180,9 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
         "safety_denials": res.safety_denials,
         "midstream_preemptions": res.midstream_preemptions,
         "early_done_hits": res.early_done_hits,
+        "vla_skill_calls": res.vla_skill_calls,
+        "vla_skill_steps": res.vla_skill_steps,
+        "override_react_ms": res.override_react_ms,
         "ttfm_ms": res.ttfm_ms,
         "wall_s": res.wall_s,
         "idle_wait_s": res.idle_wait_s,
@@ -149,9 +193,10 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
     tag = "WIN " if res.success else "FAIL"
     print(
         f"[{args.dispatch_mode}/{args.thinking_policy}] {args.suite}_t{task_id}_s{args.init_state_idx} "
-        f"{tag} turns={res.turns} disp={res.commands_dispatched} reb={res.commands_rebound} "
-        f"inv={res.commands_invalidated} sdeny={res.safety_denials} pre={res.midstream_preemptions} "
-        f"ttfm={res.ttfm_ms}ms wall={res.wall_s:.1f}s steps={res.sim_steps}",
+        f"{tag} turns={res.turns} disp={res.commands_dispatched} vla={res.vla_skill_calls}({res.vla_skill_steps}st) "
+        f"reb={res.commands_rebound} inv={res.commands_invalidated} sdeny={res.safety_denials} "
+        f"pre={res.midstream_preemptions} ov={res.override_react_ms}ms ttfm={res.ttfm_ms}ms "
+        f"wall={res.wall_s:.1f}s steps={res.sim_steps}",
         flush=True,
     )
     return summary
@@ -175,18 +220,34 @@ def main() -> None:
     ap.add_argument("--realtime-1x", action="store_true")
     ap.add_argument("--no-release-guard", action="store_true")
     ap.add_argument("--no-replan-watch", action="store_true")
+    ap.add_argument("--no-sam3", action="store_true")
+    ap.add_argument("--no-som", action="store_true")
+    ap.add_argument("--no-release-prompt-hint", action="store_true")
     ap.add_argument("--enable-early-done", action="store_true")
     ap.add_argument("--enable-vlm-risk", action="store_true")
     ap.add_argument("--incarnation-shift-m", type=float, default=0.06)
     ap.add_argument("--disturb-step", type=int, default=0)
     ap.add_argument("--disturb-dx", type=float, default=0.0)
     ap.add_argument("--disturb-dy", type=float, default=0.0)
+    ap.add_argument("--disturb-continuous-steps", type=int, default=0)
+    ap.add_argument("--override-step", type=int, default=0)
+    ap.add_argument("--pi05-url", default="")
+    ap.add_argument("--enable-skill-lane", action="store_true")
+    ap.add_argument("--vla-replan-steps", type=int, default=5)
+    ap.add_argument("--camera-size", type=int, default=256)
     ap.add_argument("--output-dir", required=True)
     args = ap.parse_args()
 
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    task_ids = [int(x.strip()) for x in args.tasks.split(",") if x.strip()]
+    task_ids = []
+    for part in args.tasks.split(","):
+        part = part.strip()
+        if "-" in part:
+            lo, hi = part.split("-", 1)
+            task_ids.extend(range(int(lo), int(hi) + 1))
+        elif part:
+            task_ids.append(int(part))
 
     results = []
     for tid in task_ids:

@@ -1,0 +1,23 @@
+{"t": 5.2815, "type": "scene_init", "task": "Open the middle layer of the drawer", "true_task": "Open the middle layer of the drawer", "n_elements": 0, "elements": []}
+{"t": 5.2819, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 25.0683, "type": "action_done", "epoch": 1, "cmd": "skill \"open the middle drawer of the cabinet\" 90", "status": "completed", "fault": "", "steps": 90, "clocks": {"obs": 2459.9, "net": 173.3, "inf": 486.2, "line": 50.8, "disp": 0.1, "phys_resp": 396.1, "exec": 19075.4, "fb": null, "frame_to_disp": 3170.4}}
+{"t": 25.0687, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 270, "content": "skill \"open the middle drawer of the cabinet\" 90"}
+{"t": 25.069, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 91, "thinking": "off", "mode": "stream_evidence"}
+{"t": 44.0807, "type": "action_done", "epoch": 2, "cmd": "skill \"open the middle drawer of the cabinet\" 100", "status": "completed", "fault": "", "steps": 92, "clocks": {"obs": 1716.4, "net": 274.8, "inf": 0.3, "line": 13.8, "disp": 0.2, "phys_resp": 353.2, "exec": 18722.6, "fb": null, "frame_to_disp": 2005.4}}
+{"t": 44.0809, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "skill \"open the middle drawer of the cabinet\" 100"}
+{"t": 44.0811, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 183, "thinking": "off", "mode": "stream_evidence"}
+{"t": 50.4818, "type": "action_done", "epoch": 3, "cmd": "skill \"open the middle drawer of the cabinet\" 100", "status": "completed", "fault": "", "steps": 25, "clocks": {"obs": 1304.9, "net": 802.2, "inf": 0.3, "line": 8.5, "disp": 0.1, "phys_resp": 376.7, "exec": 5589.4, "fb": null, "frame_to_disp": 2116.0}}
+{"t": 50.4821, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "skill \"open the middle drawer of the cabinet\" 100"}
+{"t": 50.4824, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 208, "thinking": "off", "mode": "stream_evidence"}
+{"t": 55.8786, "type": "action_done", "epoch": 4, "cmd": "skill \"open the middle drawer of the cabinet\" 100", "status": "completed", "fault": "", "steps": 25, "clocks": {"obs": 1408.5, "net": 121.8, "inf": 0.3, "line": 53.2, "disp": 0.1, "phys_resp": 321.2, "exec": 5220.8, "fb": null, "frame_to_disp": 1583.8}}
+{"t": 55.879, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "skill \"open the middle drawer of the cabinet\" 100"}
+{"t": 55.8793, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 233, "thinking": "off", "mode": "stream_evidence"}
+{"t": 62.0831, "type": "action_done", "epoch": 5, "cmd": "skill \"open the middle drawer of the cabinet\" 100", "status": "completed", "fault": "", "steps": 25, "clocks": {"obs": 1064.5, "net": 128.2, "inf": 0.3, "line": 58.7, "disp": 0.1, "phys_resp": 573.4, "exec": 6016.6, "fb": null, "frame_to_disp": 1251.8}}
+{"t": 62.0834, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "skill \"open the middle drawer of the cabinet\" 100"}
+{"t": 62.0836, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 258, "thinking": "off", "mode": "stream_evidence"}
+{"t": 68.3751, "type": "action_done", "epoch": 6, "cmd": "skill \"open the middle drawer of the cabinet\" 100", "status": "completed", "fault": "", "steps": 25, "clocks": {"obs": 1399.3, "net": 288.3, "inf": 0.3, "line": 36.2, "disp": 0.1, "phys_resp": 518.2, "exec": 5966.6, "fb": null, "frame_to_disp": 1724.2}}
+{"t": 68.3754, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "skill \"open the middle drawer of the cabinet\" 100"}
+{"t": 68.3757, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 283, "thinking": "off", "mode": "stream_evidence"}
+{"t": 73.5914, "type": "action_done", "epoch": 7, "cmd": "skill \"open the middle drawer of the cabinet\" 100", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 1696.5, "net": 213.9, "inf": 0.4, "line": 75.2, "disp": 0.2, "phys_resp": 506.2, "exec": 4926.0, "fb": null, "frame_to_disp": 1986.2}}
+{"t": 73.5922, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "skill \"open the middle drawer of the cabinet\" 100"}
+{"t": 73.5924, "type": "run_done", "status": "budget", "success": false, "turns": 7, "ttfm_ms": 1106.7, "wall_s": 68.311}

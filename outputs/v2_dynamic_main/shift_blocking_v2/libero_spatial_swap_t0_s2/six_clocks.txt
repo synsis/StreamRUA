@@ -1,0 +1,26 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o3:1 pregrasp normal           1656    139      0     93      0      1   3435      1  completed
+1.2     1  reach o3:1 grasp slow                1656    139     34     59   3436      -      -      -  invalidated
+1.3     1  close o3:1 firm                      1656    139     47     46      -      -      -      -  flushed
+1.4     1  lift 0.12 slow                       1656    139     59     34      -      -      -      -  flushed
+2.1     2  reach o3:2 pregrasp normal             61    218      0    112      1      3    884   4792  completed
+2.2     2  reach o3:2 grasp slow                  61    218     37     76    886      1   1824   2968  completed
+2.3     2  close o3:2 firm                        61    218     64     49   2710      0   1328   1640  completed
+2.4     2  lift 0.12 slow                         61    218     76     36   4038      1   1640      0  completed
+3.1     3  reach o1:1 preplace normal             58    374      0    201      0      1   1737      1  fault
+3.2     3  reach o1:1 support slow                58    374     32    169      -      -      -      -  flushed
+3.3     3  open o1:1                              58    374     58    144      -      -      -      -  flushed
+3.4     3  lift 0.10 normal                       58    374     71    130      -      -      -      -  flushed
+3.5     3  done "Picked the akita black bo...     58    374    120     81      -      -      -      -  flushed
+4.1     4  query "akita black bowl"               61    220      0     62      0      -    660      0  ok
+5.1     5  reach o3:3 pregrasp normal           1003    367      1     33      0      1    958   4152  completed
+5.2     5  reach o3:3 grasp slow                1003    367      2     32    959      0   1446   2705  completed
+5.3     5  close o3:3 firm                      1003    367      3     31   2405      0   1191   1514  completed
+5.4     5  lift 0.12 slow                       1003    367      3     31   3597      1   1513      0  completed
+5.5     5  observe                              1003    367     10     24   5110      -      0      0  observe
+6.1     6  reach o1:1 preplace normal             59    220      0    155      0      1    846      -  completed
+6.2     6  reach o1:1 support slow                59    220     60     96    846      1   1100      -  task_done
+6.3     6  open o1:1                              59    220     85     70      -      -      -      -  flushed
+6.4     6  lift 0.10 normal                       59    220     97     59      -      -      -      -  flushed
+6.5     6  observe                                59    220    122     34      -      -      -      -  flushed

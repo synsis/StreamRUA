@@ -67,11 +67,19 @@ def resolve_affordance_pose(
             # Pinch radially across the bowl/mug rim wall at mid-height
             grasp_z = max(z_min + 0.010, min(z_top - 0.028, 0.5 * (z_top + z_min)))
             return (round(rx, 4), round(ry, 4), round(grasp_z, 4)), radial_yaw
-        return (round(cx, 4), round(cy, 4), round(max(z_min + 0.012, cz), 4)), None
+        # For solid objects: flat boxes (butter/cream cheese/book) mostly expose only their top face
+        # in the depth map (z_top - z_min < 3.5cm), so grasp 1.5cm below z_top instead of z_min + 1.5cm!
+        if (z_top - z_min) < 0.035:
+            solid_z = z_top - 0.015
+        else:
+            solid_z = max(z_min + 0.012, min(z_top - 0.020, 0.5 * (cz + z_top) - 0.010))
+        return (round(cx, 4), round(cy, 4), round(solid_z, 4)), None
     if affordance == "preplace":
-        return (round(cx + ox, 4), round(cy + oy, 4), round(z_top + 0.12, 4)), None
+        return (round(cx + ox, 4), round(cy + oy, 4), round(z_top + 0.15, 4)), None
     if affordance == "support":
-        return (round(cx + ox, 4), round(cy + oy, 4), round(z_top + 0.045, 4)), None
+        is_basket = "basket" in el.label.lower()
+        sup_z = z_top + (0.025 if is_basket else 0.045)
+        return (round(cx + ox, 4), round(cy + oy, 4), round(sup_z, 4)), None
     if affordance == "handle":
         return (round(cx, 4), round(cy, 4), round(cz, 4)), None
     return (round(cx, 4), round(cy, 4), round(cz, 4)), None
@@ -195,5 +203,45 @@ class EvidenceAdmission:
                 return AdmittedAction(ok=False, cmd=cmd, reason="no proprio for lift", invalidate_epoch=True)
             ex, ey, ez = live_proprio.eef_pos
             return AdmittedAction(ok=True, cmd=cmd, target_xyz=(ex, ey, ez + a["dz"]))
+
+        if v == "skill":
+            ref = a.get("ref")
+            if ref is not None:
+                oid = a["obj_id"]
+                plan_el = plan_snapshot.get(ref) or plan_snapshot.by_obj_id(oid)
+                live_el = live_snapshot.get(ref) or live_snapshot.by_obj_id(oid)
+                if live_el is None:
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        reason=f"stale_target: {ref} missing before skill launch",
+                        invalidate_epoch=True,
+                    )
+                if live_el.incarnation != a["incarnation"]:
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        reason=f"stale_target: {ref} incarnation bumped to {live_el.ref}",
+                        invalidate_epoch=True,
+                    )
+                age = now_t - live_el.measured_t
+                if age > self.max_evidence_age_s:
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        reason=f"stale_evidence: {ref} age {age:.1f}s > {self.max_evidence_age_s}s",
+                        invalidate_epoch=True,
+                    )
+                drift = _dist3(plan_el.center_xyz, live_el.center_xyz) if plan_el is not None else 0.0
+                if drift > self.rebind_pregrasp_m:
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        rebound_drift_m=drift,
+                        reason=f"stale_target: {ref} shifted {drift*100:.1f}cm > {self.rebind_pregrasp_m*100:.1f}cm",
+                        invalidate_epoch=True,
+                    )
+                return AdmittedAction(ok=True, cmd=cmd, target_xyz=live_el.center_xyz, rebound_drift_m=drift)
+            return AdmittedAction(ok=True, cmd=cmd, target_xyz=None)
 
         return AdmittedAction(ok=True, cmd=cmd, target_xyz=None)

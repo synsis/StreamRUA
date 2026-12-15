@@ -1,0 +1,18 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "moka pot"                      357    135    443     28      0      -    412      0  ok
+2.1     2  reach o2:1 pregrasp normal           1374    214      0     35      0      1   1280   3036  completed
+2.2     2  reach o2:1 grasp slow                1374    214     35    150   1130      0   3035      0  fault
+2.3     2  close o2:1 firm                      1374    214    186      0      -      -      -      -  flushed
+2.4     2  lift 0.12 slow                       1374    214    186      0      -      -      -      -  flushed
+3.1     3  inspect o2:1                           57    220      1     20      0      -    629      0  ok
+4.1     4  skill o2:1 "pick up the moka po...    926    452      4     77      0    532  22279      0  completed
+5.1     5  skill o3:1 "pick up the moka po...   1729    482      0      8      0    494  14356      0  completed
+6.1     6  reach o1:1 preplace normal            995    223      0     38      0      1   1355      0  fault
+6.2     6  reach o1:1 support slow               995    223     38    153      -      -      -      -  flushed
+6.3     6  open o1:1                             995    223    191      0      -      -      -      -  flushed
+6.4     6  lift 0.10 normal                      995    223    192      0      -      -      -      -  flushed
+6.5     6  observe                               995    223    192     73      -      -      -      -  flushed
+7.1     7  skill o2:1 "pick up the moka po...     50    218      0    190      0    308  20696      1  completed
+8.1     8  skill o2:1 "pick up the moka po...   1486    833      0      7      0    825  20276      1  completed
+9.1     9  skill o2:1 "pick up the moka po...   1865    230      0     71      0    299   6217      -  completed

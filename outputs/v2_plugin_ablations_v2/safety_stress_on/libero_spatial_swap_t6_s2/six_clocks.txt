@@ -1,0 +1,18 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o5:1 pregrasp normal           1588    276      0      0      0      1   4335   8333  completed
+1.2     1  reach o5:1 grasp slow                1588    276      0    194   4141      0   4896   3437  completed
+1.3     1  close o5:1 firm                      1588    276    195      0   9038      0   1371   2066  completed
+1.4     1  lift 0.12 slow                       1588    276    195      0  10408      1   2065      0  completed
+2.1     2  reach o1:1 preplace normal             67    482      0      0      0      1   4940      0  budget
+2.2     2  open o1:1                              67    482      0    196      -      -      -      -  flushed
+2.3     2  lift 0.12 slow                         67    482    197      0      -      -      -      -  flushed
+2.4     2  observe                                67    482    197      0      -      -      -      -  flushed
+3.1     3  reach o1:1 preplace normal            134    217      0     30      0      1    946      0  fault
+3.2     3  open o1:1                             134    217     30    206      -      -      -      -  flushed
+3.3     3  observe                               134    217    235      0      -      -      -      -  flushed
+4.1     4  move -0.284 -0.142 1.05 normal         64    256      0     27      0      1   2356      1  fault
+4.2     4  observe                                64    256     28    190      -      -      -      -  flushed
+5.1     5  delta 0.0 0.0 0.05 slow                66    483      0     33      0      1   2061      -  completed
+5.2     5  delta -0.05 0.0 0.0 slow               66    483     33    304      -      -      -      -  cancelled
+5.3     5  observe                                66    483    338      0      -      -      -      -  flushed

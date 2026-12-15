@@ -1,0 +1,17 @@
+{"t": 4.4474, "type": "scene_init", "task": "Put the cream cheese on the bowl", "true_task": "Put the cream cheese on the bowl", "n_elements": 2, "elements": ["o1:1 bottle @(-0.069, 0.005, 0.966) z_top=1.049 rim=(-0.079, 0.012, 1.018) [free; pregrasp,grasp,preplace,support]", "o2:1 bowl @(-0.187, -0.053, 0.931) z_top=0.951 rim=(-0.152, -0.007, 0.951) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 4.4478, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 6.684, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 269, "content": "query \"cream cheese\""}
+{"t": 6.6842, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 10.9553, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese\""}
+{"t": 10.9555, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.2968, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "query \"cream cheese\""}
+{"t": 14.297, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 34.0673, "type": "action_done", "epoch": 4, "cmd": "skill \"pick up the cream cheese and place it in the bowl\" 110", "status": "completed", "fault": "", "steps": 110, "clocks": {"obs": 12867.3, "net": 502.3, "inf": 0.2, "line": 41.2, "disp": 0.1, "phys_resp": 427.9, "exec": 19226.5, "fb": null, "frame_to_disp": 13411.1}}
+{"t": 34.0675, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the cream cheese and place it in the bowl\" 110"}
+{"t": 34.0677, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 111, "thinking": "off", "mode": "stream_evidence"}
+{"t": 56.548, "type": "action_done", "epoch": 5, "cmd": "skill \"pick up the cream cheese and place it in the bowl\" 110", "status": "completed", "fault": "", "steps": 110, "clocks": {"obs": 2022.3, "net": 391.3, "inf": 0.4, "line": 44.6, "disp": 0.2, "phys_resp": 673.6, "exec": 22043.8, "fb": null, "frame_to_disp": 2458.8}}
+{"t": 56.5482, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the cream cheese and place it in the bowl\" 110"}
+{"t": 56.5485, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 221, "thinking": "off", "mode": "stream_evidence"}
+{"t": 73.0151, "type": "action_done", "epoch": 6, "cmd": "skill \"pick up the cream cheese and place it in the bowl\" 110", "status": "completed", "fault": "", "steps": 80, "clocks": {"obs": 2353.0, "net": 228.7, "inf": 0.3, "line": 66.4, "disp": 0.1, "phys_resp": 335.3, "exec": 16171.1, "fb": null, "frame_to_disp": 2648.5}}
+{"t": 73.0153, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the cream cheese and place it in the bowl\" 110"}
+{"t": 73.0154, "type": "run_done", "status": "budget", "success": false, "turns": 6, "ttfm_ms": 10821.1, "wall_s": 68.568}

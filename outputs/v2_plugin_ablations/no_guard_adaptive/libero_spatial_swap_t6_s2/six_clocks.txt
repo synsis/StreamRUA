@@ -1,0 +1,27 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o5:1 pregrasp normal           1728    213    890     20      0      1   4159   7781  completed
+1.2     1  reach o5:1 grasp slow                1728    213    910    182   3978      0   4753   3028  completed
+1.3     1  close o5:1 firm                      1728    213   1092      0   8731      0   1166   1861  completed
+1.4     1  lift 0.12 slow                       1728    213   1092      0   9897      1   1861      0  completed
+2.1     2  reach o1:1 preplace normal             67    253      0     28      0      1   4832      0  budget
+2.2     2  reach o1:1 support slow                67    253     28    202      -      -      -      -  flushed
+2.3     2  open o1:1                              67    253    230      0      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                       67    253    230      0      -      -      -      -  flushed
+2.5     2  observe                                67    253    230      0      -      -      -      -  flushed
+3.1     3  reach o1:1 preplace normal             64    396      0     35      0      1    956      0  fault
+3.2     3  reach o1:1 support slow                64    396     35    186      -      -      -      -  flushed
+3.3     3  open o1:1                              64    396    221      0      -      -      -      -  flushed
+3.4     3  lift 0.10 normal                       64    396    221      0      -      -      -      -  flushed
+3.5     3  observe                                64    396    221      0      -      -      -      -  flushed
+4.1     4  reach o3:1 preplace normal             64    226      0     48      0      1   1804      1  fault
+4.2     4  reach o3:1 support slow                64    226     48    186      -      -      -      -  flushed
+4.3     4  open o3:1                              64    226    233      0      -      -      -      -  flushed
+4.4     4  lift 0.10 normal                       64    226    233      0      -      -      -      -  flushed
+4.5     4  observe                                64    226    233      0      -      -      -      -  flushed
+5.1     5  reach o1:1 preplace normal             66    262      0     22      0      1   1813      0  fault
+5.2     5  reach o1:1 support slow                66    262     22    290      -      -      -      -  flushed
+5.3     5  open o1:1                              66    262    312      0      -      -      -      -  flushed
+5.4     5  lift 0.10 normal                       66    262    312      0      -      -      -      -  flushed
+5.5     5  done "Picked the akita black bo...     66    262    312     88      -      -      -      -  flushed
+6.1     6  reach o1:1 preplace normal             64    261      0     45      0      0    184      -  budget

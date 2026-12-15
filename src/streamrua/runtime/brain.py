@@ -27,7 +27,7 @@ from ..safety.gate import SafetyGate
 from ..telemetry import Telemetry
 from ..types import ActionReceipt, Frame, ProprioState, SceneSnapshot
 from .evidence import AdmittedAction, EvidenceAdmission
-from .prompt import SYSTEM_PROMPT, build_context
+from .prompt import SYSTEM_PROMPT, build_context, build_system_prompt
 
 
 class RobotExecutor(Protocol):
@@ -39,6 +39,7 @@ class RobotExecutor(Protocol):
     def is_done(self) -> bool: ...
     def is_success(self) -> bool: ...
     def pop_disturbance_fault(self) -> str | None: ...
+    def pop_instruction_override(self) -> tuple[str, float] | None: ...
     async def refresh_scene_query(self, phrase: str) -> str: ...
     async def refresh_scene_ref(self, ref: str) -> str: ...
     async def execute_admitted(self, admitted: AdmittedAction, *, epoch: int, cancel_ev: asyncio.Event) -> ActionReceipt: ...
@@ -61,6 +62,10 @@ class BrainConfig:
     thinking_policy: str = "off"
     enable_replan_watch: bool = True
     enable_early_done: bool = False
+    enable_skill_lane: bool = False
+    enable_som: bool = True
+    has_sam3: bool = True
+    release_prompt_hint: bool = True
     verify_done: bool = True
     replan_poll_s: float = 0.05
 
@@ -78,6 +83,9 @@ class RunResult:
     safety_denials: int = 0
     midstream_preemptions: int = 0
     early_done_hits: int = 0
+    vla_skill_calls: int = 0
+    vla_skill_steps: int = 0
+    override_react_ms: float | None = None
     ttfm_ms: float | None = None
     wall_s: float = 0.0
     idle_wait_s: float = 0.0
@@ -135,7 +143,11 @@ class StreamRUABrain:
         self._commands_invalidated = 0
         self._safety_denials = 0
         self._midstream_preemptions = 0
+        self._last_preempt_epoch = -1
         self._early_done_hits = 0
+        self._vla_skill_calls = 0
+        self._vla_skill_steps = 0
+        self._override_react_ms: float | None = None
         self._idle_wait_s = 0.0
         self._hold: asyncio.Event | None = None
 
@@ -329,6 +341,12 @@ class StreamRUABrain:
         elif cmd.verb == "open" and receipt.ok:
             self.held_ref = None
             self.held_grasp_offset_xy = (0.0, 0.0)
+        elif cmd.verb == "skill":
+            self._vla_skill_calls += 1
+            self._vla_skill_steps += receipt.steps_executed
+            # Reconcile held_ref from post-skill physical proprioception
+            self.held_ref = receipt.held_ref
+            self.held_grasp_offset_xy = (0.0, 0.0)
         elif receipt.fault_code in ("proprio_slip", "empty_grasp"):
             self.held_ref = None
             self.held_grasp_offset_xy = (0.0, 0.0)
@@ -350,8 +368,19 @@ class StreamRUABrain:
             return False
 
         if not receipt.ok:
+            if receipt.status == "preempted" and not epoch_cancel.is_set():
+                epoch_cancel.set()
+            if receipt.status == "preempted" and self._last_preempt_epoch != epoch:
+                self._last_preempt_epoch = epoch
+                self._midstream_preemptions += 1
+                self._log("midstream_preempt", epoch=epoch, source="executor_inline", reason=receipt.detail)
             self._had_fault_prev_turn = True
             self.feedback.append(f"{cmd.canonical} stopped ({receipt.status}/{receipt.fault_code}): {receipt.detail}")
+            epoch_cancel.set()
+            return False
+
+        # After a closed-loop VLA skill completes, cleanly yield to re-observe before lane switch
+        if cmd.verb == "skill":
             epoch_cancel.set()
             return False
 
@@ -362,10 +391,33 @@ class StreamRUABrain:
         checked_seq = 0
         while not epoch_cancel.is_set() and epoch == self.epoch and not self.executor.is_done():
             await asyncio.sleep(self.cfg.replan_poll_s)
+            # 0. Live mid-flight human instruction override (highest priority)
+            pop_ov = getattr(self.executor, "pop_instruction_override", None)
+            if pop_ov is not None:
+                ov = pop_ov()
+                if ov is not None:
+                    new_task, inject_t = ov
+                    self.task = new_task
+                    react_ms = round((self.clock.now() - inject_t) * 1000.0, 1)
+                    if self._override_react_ms is None:
+                        self._override_react_ms = react_ms
+                    if self._last_preempt_epoch != epoch:
+                        self._last_preempt_epoch = epoch
+                        self._midstream_preemptions += 1
+                    self._had_fault_prev_turn = True
+                    self.feedback.append(
+                        f"HUMAN OVERRIDE: Task changed mid-execution to '{new_task}'. "
+                        "Abandon previous target immediately and execute the new goal."
+                    )
+                    self._log("instruction_override", epoch=epoch, new_task=new_task, react_ms=react_ms)
+                    epoch_cancel.set()
+                    return
             # 1. Deterministic 0-ms physical disturbance / slip check from executor
             fault = self.executor.pop_disturbance_fault()
             if fault:
-                self._midstream_preemptions += 1
+                if self._last_preempt_epoch != epoch:
+                    self._last_preempt_epoch = epoch
+                    self._midstream_preemptions += 1
                 self._had_fault_prev_turn = True
                 self.feedback.append(f"Mid-stream physical preemption: {fault}. Re-plan from fresh observation.")
                 self._log("midstream_preempt", epoch=epoch, source="proprio_or_track", reason=fault)
@@ -428,7 +480,12 @@ class StreamRUABrain:
         self.feedback = []
         self._turn_actions = []
         thinking = self._thinking_for_turn(turn)
-        messages = [Message("system", SYSTEM_PROMPT), Message("user", ctx)]
+        sys_prompt = build_system_prompt(
+            self.cfg.enable_skill_lane,
+            has_sam3=self.cfg.has_sam3,
+            release_prompt_hint=self.cfg.release_prompt_hint,
+        )
+        messages = [Message("system", sys_prompt), Message("user", ctx)]
         self._log("turn_start", turn=turn, epoch=epoch, frame_seq=frame.seq, thinking=thinking, mode=self.cfg.dispatch_mode)
 
         parser = LineParser()
@@ -474,12 +531,12 @@ class StreamRUABrain:
         disp_before = self._commands_dispatched
         idle_task = asyncio.create_task(idle_ticker())
 
-        # Attach non-privileged SAM3 Set-of-Mark (`o1`, `o2`, ...) overlay on agentview for instant visual grounding
+        # Attach non-privileged SAM3 Set-of-Mark (`o1`, `o2`, ...) overlay unless ablated (--no-som)
         planner_frame = Frame(
             seq=frame.seq,
             t=frame.t,
             sim_step=frame.sim_step,
-            agentview_png=render_som_overlay(frame.agentview_png, plan_snapshot),
+            agentview_png=render_som_overlay(frame.agentview_png, plan_snapshot) if self.cfg.enable_som else frame.agentview_png,
             wrist_png=frame.wrist_png,
             width=frame.width,
             height=frame.height,
@@ -633,6 +690,23 @@ class StreamRUABrain:
         result = RunResult(status="max_turns")
 
         for turn in range(1, self.cfg.max_turns + 1):
+            # Clear any unconsumed physical fault at turn boundary (for blocking baselines without replan_watch)
+            _ = self.executor.pop_disturbance_fault()
+            # Pick up any pending human instruction override if replan_watch was disabled (blocking baseline)
+            pop_ov = getattr(self.executor, "pop_instruction_override", None)
+            if pop_ov is not None:
+                ov = pop_ov()
+                if ov is not None:
+                    new_task, inject_t = ov
+                    self.task = new_task
+                    react_ms = round((self.clock.now() - inject_t) * 1000.0, 1)
+                    if self._override_react_ms is None:
+                        self._override_react_ms = react_ms
+                    self.feedback.append(
+                        f"HUMAN OVERRIDE: Task changed to '{new_task}'. Abandon previous target and execute the new goal."
+                    )
+                    self._log("instruction_override_turn_boundary", turn=turn, new_task=new_task, react_ms=react_ms)
+
             if self.executor.is_success():
                 result.status = "success"
                 result.success = True
@@ -750,6 +824,9 @@ class StreamRUABrain:
         result.safety_denials = self._safety_denials
         result.midstream_preemptions = self._midstream_preemptions
         result.early_done_hits = self._early_done_hits
+        result.vla_skill_calls = self._vla_skill_calls
+        result.vla_skill_steps = self._vla_skill_steps
+        result.override_react_ms = self._override_react_ms
         result.ttfm_ms = self._ttfm_ms
         result.wall_s = round(self.clock.now() - t0, 3)
         result.idle_wait_s = round(self._idle_wait_s, 3)

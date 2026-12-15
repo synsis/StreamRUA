@@ -1,0 +1,20 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o4:1 pregrasp normal           1302    126      0     26      0      1   7096      0  completed
+1.2     1  reach o4:1 grasp slow                1302    126     26    183   6914      -      -      -  invalidated
+1.3     1  close o4:1 firm                      1302    126    209      0      -      -      -      -  flushed
+1.4     1  lift 0.12 slow                       1302    126    209      0      -      -      -      -  flushed
+2.1     2  reach o4:1 pregrasp normal             70    238      0     33      0      1      1   3050  completed
+2.2     2  reach o4:1 grasp slow                  70    238     33     14      0      0   3037      0  completed
+2.3     2  close o4:1 firm                        70    238     47   1599   1438      -      -      -  invalidated
+2.4     2  lift 0.12 slow                         70    238   1646      0      -      -      -      -  flushed
+3.1     3  reach o4:1 pregrasp normal             69    229      0     50      0      1   2290   3258  completed
+3.2     3  reach o4:1 grasp slow                  69    229     51    196   2095      0   1707   1551  completed
+3.3     3  close o4:1 firm                        69    229    247    195   3607      0   1550      0  completed
+3.4     3  lift 0.12 slow                         69    229    442     98   5059      -      -      -  invalidated
+4.1     4  lift 0.12 slow                         66    258      0     11      0      1   2732      1  completed
+5.1     5  reach o2:1 preplace normal             70    500      0      0      0      1   3328      -  completed
+5.2     5  reach o2:1 support slow                70    500      0    190   3138      0   1058      -  task_done
+5.3     5  open o2:1                              70    500    190      0      -      -      -      -  flushed
+5.4     5  lift 0.10 normal                       70    500    190      0      -      -      -      -  flushed
+5.5     5  done "Picked the akita black bo...     70    500    190    289      -      -      -      -  flushed

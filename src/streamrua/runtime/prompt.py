@@ -27,10 +27,41 @@ Strict physical rules:
 - ALWAYS approach a graspable object with `reach oX:I pregrasp normal`, then `reach oX:I grasp slow`, then `close oX:I firm`, then `lift 0.12 slow`.
 - ALWAYS place onto a target support with `reach oY:J preplace normal`, then `reach oY:J support slow`, then `open oY:J`, then `lift 0.10 normal`. NEVER `open` directly after `preplace` (the safety gate will deny mid-air drops).
 - Prefer `o<id>:<inc>` refs from the Scene Table over raw `move x y z`: refs are re-bound to live 3D coordinates right before execution.
-- If a needed object is missing from the Scene Table, emit `query "<object name>"` and stop the turn so you get its 3D ref next turn.
+- If a needed object is missing from the Scene Table, emit `query "<object name>"` and stop the turn so you get its 3D ref next turn. Do NOT repeat `query` if generic labels (`can`, `box`, `bottle`, `carton`, `bowl`) already appear with yellow `o1/o2/...` badges on the image — identify the exact matching `oX:I` visually from the image!
 - Emit only the next 1 to 6 confident commands (one clean pick-or-place stage), then stop to observe the physical outcome.
 - If the task requires opening a drawer/microwave, pushing a button, or articulated contact where no `oX:I` grasp applies, use `reach oX:I handle slow`, `delta`, or `move`.
 - When you believe the entire task is done, emit `done "<summary>"`."""
+
+SYSTEM_PROMPT_DUAL_LANE = SYSTEM_PROMPT + """
+
+Closed-loop VLA Skill Lane (Dual-Lane Mode):
+skill [o<id>:<inc>] "<short canonical sub-goal>" [steps]
+- You have TWO complementary execution lanes:
+  1. Geometric Lane (`reach / close / open / lift`): ALWAYS prefer this for spatial disambiguation (e.g., choosing between two identical bowls by relative position), tabletop bowl/mug pick-and-place, and precise placement onto plates/supports. Geometric refs are JIT-rebound to live 3D coordinates.
+  2. VLA Skill Lane (`skill "..." [steps]`): USE this for articulated mechanisms (opening/closing drawers, turning on/off stove, opening/closing microwave, pushing buttons), cluttered floor/table object grasps (cans, bottles, jars, boxes into baskets), multi-object long-horizon sub-skills, or recovering after a geometric grasp stalls/fails.
+- Keep `<short canonical sub-goal>` clean, short, and action-focused (e.g., `skill "open the middle drawer of the cabinet" 90`, `skill "turn on the stove" 80`, `skill o2:1 "pick up the alphabet soup and place it in the basket" 110`).
+- Use `steps` between 50 and 120 (bounded and chunk-interruptible). After a `skill` finishes, you will automatically receive a fresh visual observation before deciding the next lane.
+- If a HUMAN OVERRIDE appears in Feedback changing the target instruction, IMMEDIATELY abandon the old goal and plan for the new Task."""
+
+
+def build_system_prompt(
+    enable_skill_lane: bool = False,
+    *,
+    has_sam3: bool = True,
+    release_prompt_hint: bool = True,
+) -> str:
+    p = SYSTEM_PROMPT_DUAL_LANE if enable_skill_lane else SYSTEM_PROMPT
+    if not release_prompt_hint:
+        p = p.replace(
+            "- ALWAYS place onto a target support with `reach oY:J preplace normal`, then `reach oY:J support slow`, then `open oY:J`, then `lift 0.10 normal`. NEVER `open` directly after `preplace` (the safety gate will deny mid-air drops).\n",
+            "- To place onto a target support, move over the support and `open` to release.\n",
+        )
+    if not has_sam3:
+        p += (
+            "\nNote: No 3D object detector is available in this mode. Do NOT emit `query` or `o<id>:<inc>` refs; "
+            "directly control the arm using `move <x> <y> <z>`, `delta <dx> <dy> <dz>`, `close`, `open`, `lift` (or `skill` if available)."
+        )
+    return p
 
 
 def build_context(
@@ -63,7 +94,9 @@ def build_context(
         )
         lines.extend(scene.lines())
     else:
-        lines.append('Scene Table: empty (use `query "<object>"` to locate objects in 3D).')
+        lines.append(
+            "Scene Table: empty (no 3D object refs available; use `move`/`delta`/`skill` or `query` if detector is enabled)."
+        )
     lines.append("Recent receipts: " + ("; ".join(confirmed[-10:]) if confirmed else "none"))
     if feedback:
         lines.append("Feedback (act on this!): " + " | ".join(feedback[-6:]))

@@ -1,9 +1,44 @@
+# Python & virtual environments
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 *.egg-info/
-.env
+build/
+dist/
+.venv/
 .venv*/
+venv/
+
+# Secrets & local environment overrides
+.env
+.env.*
+!.env.example
+*.key
+.inferhub_key
+.tmp/
+
+# Large model weights, datasets & external repos
+checkpoints/
+data/
+third_party/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.tar
+*.tar.gz
+*.zip
+*.hdf5
+*.h5
+*.mp4
+*.avi
+
+# Exploratory / superseded scratch runs (keep curated paper outputs)
 outputs/smoke_*
 outputs/check_*
 outputs/exp1_*
@@ -14,6 +49,12 @@ outputs/exp4b_largeshift_*
 outputs/exp4b_v2_*
 outputs/pro80_adaptive/libero_object_swap/
 outputs/pro80_off/
+outputs/v2_smoke*/
+outputs/pi05_anchor_check/
+outputs/v2_dynamic_main/shift_blocking/
+outputs/v2_dynamic_main/drift_streamrua/
+
+# LaTeX build artifacts (keep paper/main.pdf & paper/figures/*.pdf)
 paper/*.aux
 paper/*.bbl
 paper/*.blg
@@ -21,3 +62,12 @@ paper/*.log
 paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.toc
+
+# OS / editor noise
+.DS_Store
+*.swp
+*.swo
+*~
+MUJOCO_LOG.TXT

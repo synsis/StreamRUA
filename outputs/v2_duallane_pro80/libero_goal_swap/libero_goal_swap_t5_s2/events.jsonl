@@ -1,0 +1,25 @@
+{"t": 2.7344, "type": "scene_init", "task": "Push the plate to the front of the stove", "true_task": "Push the plate to the front of the stove", "n_elements": 2, "elements": ["o1:1 plate @(-0.233, -0.050, 0.911) z_top=0.919 rim=(-0.169, -0.017, 0.920) [free; pregrasp,grasp,preplace,support]", "o2:1 stove @(-0.258, 0.207, 0.927) z_top=0.933 rim=(-0.328, 0.232, 0.933) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 2.7346, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 5.4337, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 0, "reasoning_chars": 1720, "content": ""}
+{"t": 5.434, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 6.8758, "type": "action_done", "epoch": 2, "cmd": "reach o1:1 pregrasp normal", "status": "completed", "fault": "", "steps": 15, "clocks": {"obs": 3907.9, "net": 114.4, "inf": 0.2, "line": 33.6, "disp": 0.3, "phys_resp": 0.9, "exec": 1293.4, "fb": null, "frame_to_disp": 4056.4}}
+{"t": 8.7849, "type": "action_done", "epoch": 2, "cmd": "reach o1:1 grasp slow", "status": "fault", "fault": "proprio_stall", "steps": 22, "clocks": {"obs": 3907.9, "net": 114.4, "inf": 33.8, "line": 153.6, "disp": 1140.3, "phys_resp": 0.5, "exec": 1908.9, "fb": null, "frame_to_disp": 5350.0}}
+{"t": 8.7852, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 pregrasp normal\nreach o1:1 grasp slow\nclose o1:1 firm\nlift 0.12 slow"}
+{"t": 8.7854, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 38, "thinking": "off", "mode": "stream_evidence"}
+{"t": 29.1455, "type": "action_done", "epoch": 3, "cmd": "skill o1:1 \"push the plate to the front of the stove\" 90", "status": "completed", "fault": "", "steps": 90, "clocks": {"obs": 61.0, "net": 148.3, "inf": 0.2, "line": 88.9, "disp": 0.1, "phys_resp": 589.2, "exec": 20122.5, "fb": null, "frame_to_disp": 298.6}}
+{"t": 29.1458, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:1 \"push the plate to the front of the stove\" 90"}
+{"t": 29.146, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 128, "thinking": "off", "mode": "stream_evidence"}
+{"t": 37.6956, "type": "action_done", "epoch": 4, "cmd": "skill o1:2 \"push the plate to the front of the stove\" 90", "status": "completed", "fault": "", "steps": 42, "clocks": {"obs": 2386.4, "net": 162.2, "inf": 0.3, "line": 65.9, "disp": 0.1, "phys_resp": 378.1, "exec": 8321.0, "fb": null, "frame_to_disp": 2615.0}}
+{"t": 37.6958, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:2 \"push the plate to the front of the stove\" 90"}
+{"t": 37.696, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 170, "thinking": "off", "mode": "stream_evidence"}
+{"t": 43.394, "type": "action_done", "epoch": 5, "cmd": "skill o1:2 \"push the plate to the front of the stove\" 90", "status": "completed", "fault": "", "steps": 25, "clocks": {"obs": 986.3, "net": 154.2, "inf": 2.4, "line": 43.1, "disp": 0.1, "phys_resp": 309.0, "exec": 5498.1, "fb": null, "frame_to_disp": 1186.1}}
+{"t": 43.3942, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:2 \"push the plate to the front of the stove\" 90"}
+{"t": 43.3944, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 195, "thinking": "off", "mode": "stream_evidence"}
+{"t": 50.539, "type": "action_done", "epoch": 6, "cmd": "skill o1:2 \"push the plate to the front of the stove\" 90", "status": "completed", "fault": "", "steps": 25, "clocks": {"obs": 1107.9, "net": 259.7, "inf": 0.3, "line": 22.1, "disp": 0.2, "phys_resp": 444.7, "exec": 6862.3, "fb": null, "frame_to_disp": 1390.1}}
+{"t": 50.5392, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:2 \"push the plate to the front of the stove\" 90"}
+{"t": 50.54, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 220, "thinking": "off", "mode": "stream_evidence"}
+{"t": 51.808, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "inspect o1:2"}
+{"t": 51.8083, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 220, "thinking": "off", "mode": "stream_evidence"}
+{"t": 68.3354, "type": "action_done", "epoch": 8, "cmd": "skill o1:2 \"push the plate to the front of the stove\" 90", "status": "completed", "fault": "", "steps": 81, "clocks": {"obs": 3470.3, "net": 164.5, "inf": 0.2, "line": 41.1, "disp": 0.1, "phys_resp": 312.6, "exec": 16321.1, "fb": null, "frame_to_disp": 3676.2}}
+{"t": 68.3359, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:2 \"push the plate to the front of the stove\" 90"}
+{"t": 68.336, "type": "run_done", "status": "budget", "success": false, "turns": 8, "ttfm_ms": 2848.8, "wall_s": 65.601}

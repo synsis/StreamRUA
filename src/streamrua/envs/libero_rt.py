@@ -12,6 +12,7 @@ Supports:
 from __future__ import annotations
 
 import asyncio
+import base64
 import csv
 import hashlib
 import importlib
@@ -27,6 +28,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+import httpx
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.spatial.transform import Rotation
@@ -34,7 +36,8 @@ from scipy.spatial.transform import Rotation
 from ..clock import SessionClock
 from ..perception.ring import ObservationRing
 from ..perception.scene_table import SceneTableManager, extract_noun_phrases
-from ..runtime.evidence import AdmittedAction
+from ..runtime.evidence import AdmittedAction, resolve_affordance_pose
+from ..safety.gate import WorkspaceBounds
 from ..types import ActionReceipt, ProprioState, SceneSnapshot
 
 PRO_ASSETS = Path(os.environ.get("LIBERO_PRO_ASSETS", os.environ.get("RUA_PRO_ASSETS", "./data/libero_pro"))).resolve()
@@ -108,6 +111,21 @@ def _topdown_rotation(yaw_deg: float = 0.0) -> Rotation:
     return Rotation.from_matrix(np.column_stack([x_axis, jaw, approach]))
 
 
+def _quat2axisangle(quat: np.ndarray) -> np.ndarray:
+    q = np.asarray(quat, dtype=np.float64)
+    w = float(np.clip(q[3], -1.0, 1.0))
+    den = math.sqrt(max(0.0, 1.0 - w * w))
+    if math.isclose(den, 0.0):
+        return np.zeros(3, dtype=np.float32)
+    return ((q[:3] * 2.0 * math.acos(w)) / den).astype(np.float32)
+
+
+def _encode_pi05_b64(arr: np.ndarray) -> str:
+    buf = io.BytesIO()
+    Image.fromarray(np.ascontiguousarray(arr[::-1, ::-1])).save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
 def _encode_png(arr: np.ndarray, *, annotate_axes: bool = False, wrist_reticle: bool = False) -> bytes:
     img = Image.fromarray(arr[::-1].copy())
     if annotate_axes:
@@ -147,6 +165,12 @@ class LiberoRealtimeExecutor:
         realtime_1x: bool = False,
         disturb_after_steps: int | None = None,
         disturb_shift_xy: tuple[float, float] = (0.0, 0.0),
+        disturb_continuous_steps: int = 0,
+        override_after_steps: int | None = None,
+        override_language: str | None = None,
+        pi05_url: str | None = None,
+        vla_replan_steps: int = 5,
+        live_preempt: bool = True,
     ) -> None:
         os.environ.setdefault("MUJOCO_GL", "egl")
         os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
@@ -163,7 +187,18 @@ class LiberoRealtimeExecutor:
         self.realtime_1x = realtime_1x
         self.disturb_after_steps = disturb_after_steps
         self.disturb_shift_xy = disturb_shift_xy
+        self.disturb_continuous_steps = max(0, int(disturb_continuous_steps))
+        self.override_after_steps = override_after_steps
+        self.override_language = override_language
+        self.pi05_url = pi05_url
+        self.vla_replan_steps = max(1, int(vla_replan_steps))
+        self.live_preempt = bool(live_preempt)
         self._disturbed_already = False
+        self._disturb_steps_applied = 0
+        self._disturb_joint_addr: int | None = None
+        self._override_injected = False
+        self._pending_override: tuple[str, float] | None = None
+        self._workspace_bounds = WorkspaceBounds()
 
         self.pro = suite in PRO_LIMITS
         default_limit = PRO_LIMITS.get(suite, STD_LIMITS.get(suite, 300))
@@ -257,6 +292,10 @@ class LiberoRealtimeExecutor:
         self._held_ref = None
         self._pending_fault = None
         self._disturbed_already = False
+        self._disturb_steps_applied = 0
+        self._disturb_joint_addr = None
+        self._override_injected = False
+        self._pending_override = None
 
         for _ in range(settle_steps):
             self._last_obs, _, _, _ = self.env.step([0.0] * 6 + [-1.0])
@@ -297,20 +336,36 @@ class LiberoRealtimeExecutor:
         f, self._pending_fault = self._pending_fault, None
         return f
 
-    def _maybe_inject_disturbance(self) -> None:
-        """Optional controlled mid-flight tabletop object shift (hidden from policy)."""
+    def pop_instruction_override(self) -> tuple[str, float] | None:
+        ov, self._pending_override = self._pending_override, None
+        return ov
+
+    def _maybe_inject_override(self) -> None:
         if (
-            self._disturbed_already
-            or self.disturb_after_steps is None
-            or self._sim_step < self.disturb_after_steps
-            or (self.disturb_shift_xy[0] == 0.0 and self.disturb_shift_xy[1] == 0.0)
+            self._override_injected
+            or self.override_after_steps is None
+            or not self.override_language
+            or self._sim_step < self.override_after_steps
         ):
             return
-        self._disturbed_already = True
-        sim = self._sim()
-        dx, dy = float(self.disturb_shift_xy[0]), float(self.disturb_shift_xy[1])
-        # Shift the movable free-joint tabletop object closest to the current EEF/active target
-        # (evaluation perturbation harness only; ground-truth shift is NEVER revealed to the policy).
+        self._override_injected = True
+        # Only query SAM3 for genuinely NEW noun phrases not already tracked (avoids arm-occlusion scan corruption)
+        new_phrases = [p for p in extract_noun_phrases(self.override_language) if p not in self._tracked_prompts]
+        for p in new_phrases:
+            self._tracked_prompts.append(p)
+        if self.sam3_url and new_phrases:
+            f = self.ring.newest()
+            self.scene_mgr.scan_robosuite_sam3(
+                sim=self._sim(),
+                sam3_url=self.sam3_url,
+                prompts=new_phrases,
+                frame_seq=f.seq if f else 0,
+                t=self.clock.now(),
+                img_size=self.camera_size,
+            )
+        self._pending_override = (self.override_language, self.clock.now())
+
+    def _select_disturb_joint(self, sim: Any) -> int | None:
         best_addr = None
         best_dist = 1e9
         ref_xy = self._active_target_xy if self._active_target_xy is not None else (
@@ -328,9 +383,59 @@ class LiberoRealtimeExecutor:
             if d < best_dist:
                 best_dist = d
                 best_addr = addr
+        return best_addr
+
+    def _maybe_inject_disturbance(self) -> None:
+        """Optional controlled mid-flight tabletop object shift (impulse or continuous drift, hidden from policy)."""
+        if (
+            self.disturb_after_steps is None
+            or self._sim_step < self.disturb_after_steps
+            or (self.disturb_shift_xy[0] == 0.0 and self.disturb_shift_xy[1] == 0.0)
+        ):
+            return
+        sim = self._sim()
+        dx_tot, dy_tot = float(self.disturb_shift_xy[0]), float(self.disturb_shift_xy[1])
+
+        if self.disturb_continuous_steps > 0:
+            if self._disturb_steps_applied >= self.disturb_continuous_steps:
+                return
+            if self._disturb_joint_addr is None:
+                self._disturb_joint_addr = self._select_disturb_joint(sim)
+            if self._disturb_joint_addr is None:
+                return
+            step_dx = dx_tot / float(self.disturb_continuous_steps)
+            step_dy = dy_tot / float(self.disturb_continuous_steps)
+            sim.data.qpos[self._disturb_joint_addr] += step_dx
+            sim.data.qpos[self._disturb_joint_addr + 1] += step_dy
+            sim.forward()
+            self._disturb_steps_applied += 1
+            # Refresh non-privileged SAM3 every 5 steps and on final drift step
+            if self.sam3_url and self._tracked_prompts and (
+                self._disturb_steps_applied % 5 == 0
+                or self._disturb_steps_applied == self.disturb_continuous_steps
+            ):
+                f = self.ring.newest()
+                _, shifts = self.scene_mgr.scan_robosuite_sam3(
+                    sim=sim,
+                    sam3_url=self.sam3_url,
+                    prompts=self._tracked_prompts,
+                    frame_seq=f.seq if f else 0,
+                    t=self.clock.now(),
+                    img_size=self.camera_size,
+                )
+                big = [(ref, d) for ref, d in shifts if d > self.scene_mgr.incarnation_shift_m]
+                if big:
+                    ref, d = big[0]
+                    self._pending_fault = f"target_shift: {ref} drifted {d*100:.1f}cm mid-execution"
+            return
+
+        if self._disturbed_already:
+            return
+        self._disturbed_already = True
+        best_addr = self._select_disturb_joint(sim)
         if best_addr is not None:
-            sim.data.qpos[best_addr] += dx
-            sim.data.qpos[best_addr + 1] += dy
+            sim.data.qpos[best_addr] += dx_tot
+            sim.data.qpos[best_addr + 1] += dy_tot
             sim.forward()
         # Re-render and push updated frame; if SAM3 is active, refresh Scene Table via non-privileged scan
         self._last_obs, _, _, _ = self.env.step([0.0] * 6 + [self._last_gripper])
@@ -371,6 +476,7 @@ class LiberoRealtimeExecutor:
             self._done = True
         self._push_frame()
         if count_as_active:
+            self._maybe_inject_override()
             self._maybe_inject_disturbance()
         return not self._done
 
@@ -399,7 +505,14 @@ class LiberoRealtimeExecutor:
         )
         await asyncio.sleep(0)
         matched = [el.ref for el in snap.elements.values() if el.label.lower() == p.lower()]
-        return f"found {', '.join(matched)}" if matched else f"no mask for {p!r}"
+        if matched:
+            return f"found {', '.join(matched)}"
+        if snap.elements:
+            return (
+                f"no exact label {p!r}; existing visual badges {', '.join(snap.elements.keys())} "
+                "already cover candidate objects — select the matching oX:I visually or use skill"
+            )
+        return f"no mask for {p!r}"
 
     async def refresh_scene_ref(self, ref: str) -> str:
         el = self.scene_mgr.current().get(ref)
@@ -444,6 +557,18 @@ class LiberoRealtimeExecutor:
             for _ in range(max_steps):
                 if cancel_ev.is_set() or self.is_done():
                     break
+                # Continuous JIT 3D Re-Binding: if the tracked object drifts smoothly mid-motion
+                # within the same incarnation, update the 3D goal without waking the planner!
+                if v == "reach" and a.get("ref") and a.get("affordance") in ("pregrasp", "grasp"):
+                    live_el = self.scene_mgr.current().get(a["ref"])
+                    if live_el is not None and live_el.incarnation == a["incarnation"]:
+                        new_xyz, new_yaw = resolve_affordance_pose(live_el, a["affordance"])
+                        if float(np.linalg.norm(np.asarray(new_xyz) - xyz)) <= 0.06:
+                            xyz = np.asarray(new_xyz, dtype=float)
+                            self._active_target_xy = (float(xyz[0]), float(xyz[1]))
+                            if new_yaw is not None:
+                                self._current_yaw_deg = float(new_yaw)
+                                target_rot = _topdown_rotation(self._current_yaw_deg)
                 cur_p = self._last_proprio
                 cur_pos = np.asarray(cur_p.eef_pos, dtype=float)
                 cur_rot = Rotation.from_quat(cur_p.eef_quat)
@@ -496,8 +621,8 @@ class LiberoRealtimeExecutor:
                 if not keep or cancel_ev.is_set():
                     break
 
-                # Immediate physical fault check (e.g. target_shift detected mid-motion)
-                if self._pending_fault is not None:
+                # Immediate physical fault or human override check mid-motion (only when live preemption enabled)
+                if self.live_preempt and (self._pending_fault is not None or self._pending_override is not None):
                     cancel_ev.set()
                     break
 
@@ -524,7 +649,30 @@ class LiberoRealtimeExecutor:
 
                 moved = float(np.linalg.norm(np.asarray(new_p.eef_pos, dtype=float) - prev_pos))
                 prev_pos = np.asarray(new_p.eef_pos, dtype=float)
-                if moved < 0.0005 and pos_err > 0.025:
+                xy_err = float(np.linalg.norm(xyz[:2] - np.asarray(new_p.eef_pos[:2], dtype=float)))
+                # Gentle downward physical contact during `support` placement is contact achieved, not a stall fault!
+                if (
+                    v == "reach"
+                    and a.get("affordance") == "support"
+                    and moved < 0.0008
+                    and xy_err < 0.045
+                    and (float(new_p.eef_pos[2]) - float(xyz[2])) < 0.055
+                ):
+                    stall_steps += 1
+                    if stall_steps >= 4:
+                        return ActionReceipt(
+                            ok=True,
+                            status="completed",
+                            steps_executed=steps,
+                            phys_onset_t=t_onset or self.clock.now(),
+                            finished_t=self.clock.now(),
+                            detail="support_contact_settled",
+                            rebound_drift_m=admitted.rebound_drift_m,
+                            held_ref=self._held_ref,
+                            end_proprio=new_p,
+                            task_success=self._success,
+                        )
+                elif moved < 0.0005 and pos_err > 0.025:
                     stall_steps += 1
                     if stall_steps >= 10:
                         return ActionReceipt(
@@ -653,6 +801,186 @@ class LiberoRealtimeExecutor:
                     end_proprio=self._last_proprio,
                     task_success=self._success,
                 )
+
+        if v == "skill":
+            if not self.pi05_url:
+                return ActionReceipt(
+                    ok=False,
+                    status="fault",
+                    fault_code="vla_unavailable",
+                    detail="pi05_url not configured for skill lane",
+                    end_proprio=self._last_proprio,
+                )
+            subgoal = str(a["subgoal"]).strip()
+            max_skill_steps = min(int(a.get("max_steps", 60)), self.remaining_steps())
+            if max_skill_steps <= 0:
+                return ActionReceipt(
+                    ok=False,
+                    status="budget",
+                    detail="no remaining episode steps for skill",
+                    end_proprio=self._last_proprio,
+                )
+
+            bound_ref = a.get("ref")
+            action_buf: list[list[float]] = []
+            chunks_queried = 0
+            infer_ms_total = 0.0
+            stall_steps = 0
+            prev_pos = np.asarray(self._last_proprio.eef_pos, dtype=float)
+            prev_gw = float(self._last_proprio.gripper_width)
+
+            async with httpx.AsyncClient(trust_env=False, timeout=30.0) as client:
+                while steps < max_skill_steps and not self.is_done() and not cancel_ev.is_set():
+                    if self.live_preempt and (self._pending_fault is not None or self._pending_override is not None):
+                        cancel_ev.set()
+                        break
+                    if not action_buf:
+                        state = np.concatenate(
+                            [
+                                np.asarray(self._last_obs["robot0_eef_pos"], dtype=np.float32),
+                                _quat2axisangle(self._last_obs["robot0_eef_quat"]),
+                                np.asarray(self._last_obs["robot0_gripper_qpos"], dtype=np.float32),
+                            ]
+                        )
+                        payload = {
+                            "agentview_b64": _encode_pi05_b64(self._last_obs["agentview_image"]),
+                            "wrist_b64": _encode_pi05_b64(self._last_obs["robot0_eye_in_hand_image"]),
+                            "state": state.tolist(),
+                            "prompt": subgoal,
+                            "rotate_180": False,
+                        }
+                        try:
+                            resp = await client.post(f"{self.pi05_url.rstrip('/')}/infer", json=payload)
+                            resp.raise_for_status()
+                            body = resp.json()
+                            action_buf = [list(map(float, act)) for act in body["actions"][: self.vla_replan_steps]]
+                            chunks_queried += 1
+                            infer_ms_total += float(body.get("infer_ms", 0.0))
+                        except Exception as exc:
+                            return ActionReceipt(
+                                ok=False,
+                                status="fault",
+                                steps_executed=steps,
+                                phys_onset_t=t_onset,
+                                finished_t=self.clock.now(),
+                                fault_code="vla_http_error",
+                                detail=f"{type(exc).__name__}: {str(exc)[:120]}",
+                                end_proprio=self._last_proprio,
+                                task_success=self._success,
+                            )
+                        if cancel_ev.is_set() or self.is_done():
+                            break
+
+                    act = action_buf.pop(0)
+                    # Per-step finite + workspace safety guard
+                    if len(act) != 7 or not all(math.isfinite(x) for x in act):
+                        return ActionReceipt(
+                            ok=False,
+                            status="fault",
+                            steps_executed=steps,
+                            phys_onset_t=t_onset,
+                            finished_t=self.clock.now(),
+                            fault_code="vla_nonfinite",
+                            detail="non-finite VLA action",
+                            end_proprio=self._last_proprio,
+                            task_success=self._success,
+                        )
+                    b = self._workspace_bounds
+                    ex, ey, ez = self._last_proprio.eef_pos
+                    if not (b.x_min <= ex <= b.x_max and b.y_min <= ey <= b.y_max and b.z_min <= ez <= b.z_max):
+                        return ActionReceipt(
+                            ok=False,
+                            status="fault",
+                            steps_executed=steps,
+                            phys_onset_t=t_onset,
+                            finished_t=self.clock.now(),
+                            fault_code="vla_workspace_violation",
+                            detail=f"VLA EEF ({ex:.3f},{ey:.3f},{ez:.3f}) outside bounds",
+                            end_proprio=self._last_proprio,
+                            task_success=self._success,
+                        )
+
+                    if t_onset is None:
+                        t_onset = self.clock.now()
+                    keep = self._step_env(act, count_as_active=True)
+                    steps += 1
+                    await asyncio.sleep(0)
+                    if not keep or cancel_ev.is_set():
+                        break
+                    if self.live_preempt and (self._pending_fault is not None or self._pending_override is not None):
+                        cancel_ev.set()
+                        break
+
+                    # Action-conditioned gentle stall guard (never kills slow contact or gripper motion)
+                    cur_p = self._last_proprio
+                    moved = float(np.linalg.norm(np.asarray(cur_p.eef_pos, dtype=float) - prev_pos))
+                    gw_delta = abs(float(cur_p.gripper_width) - prev_gw)
+                    prev_pos = np.asarray(cur_p.eef_pos, dtype=float)
+                    prev_gw = float(cur_p.gripper_width)
+                    if moved < 0.0004 and gw_delta < 0.0005:
+                        stall_steps += 1
+                        if stall_steps >= 25:
+                            break
+                    else:
+                        stall_steps = 0
+
+            # Reconcile held_ref from live proprioception after closed-loop skill
+            cur_p = self._last_proprio
+            if cur_p is not None and cur_p.holding_object:
+                self._held_ref = bound_ref or self._held_ref or "skill_held"
+            else:
+                self._held_ref = None
+                self._held_obj_id = None
+                self.scene_mgr.set_attached(None, frame_seq=self.ring.newest().seq, t=self.clock.now())
+
+            # Refresh scene table after VLA skill moves objects so planner gets fresh 3D refs
+            if self.sam3_url and self._tracked_prompts and not self._success:
+                f = self.ring.newest()
+                self.scene_mgr.scan_robosuite_sam3(
+                    sim=self._sim(),
+                    sam3_url=self.sam3_url,
+                    prompts=self._tracked_prompts,
+                    frame_seq=f.seq if f else 0,
+                    t=self.clock.now(),
+                    img_size=self.camera_size,
+                )
+
+            if self._success:
+                return ActionReceipt(
+                    ok=True,
+                    status="task_done",
+                    steps_executed=steps,
+                    phys_onset_t=t_onset,
+                    finished_t=self.clock.now(),
+                    detail=f"vla_chunks={chunks_queried} infer={infer_ms_total:.0f}ms",
+                    held_ref=self._held_ref,
+                    end_proprio=cur_p,
+                    task_success=True,
+                )
+            if cancel_ev.is_set():
+                return ActionReceipt(
+                    ok=False,
+                    status="preempted",
+                    steps_executed=steps,
+                    phys_onset_t=t_onset,
+                    finished_t=self.clock.now(),
+                    fault_code="epoch_preempted",
+                    detail=self._pending_fault or ("instruction_override" if self._pending_override else "skill preempted"),
+                    held_ref=self._held_ref,
+                    end_proprio=cur_p,
+                    task_success=False,
+                )
+            return ActionReceipt(
+                ok=True,
+                status="completed",
+                steps_executed=steps,
+                phys_onset_t=t_onset,
+                finished_t=self.clock.now(),
+                detail=f"vla_chunks={chunks_queried} infer={infer_ms_total:.0f}ms stalled={stall_steps>=25}",
+                held_ref=self._held_ref,
+                end_proprio=cur_p,
+                task_success=False,
+            )
 
         return ActionReceipt(ok=False, status="error", detail=f"unsupported verb {v!r}")
 

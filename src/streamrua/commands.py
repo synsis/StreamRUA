@@ -27,7 +27,7 @@ AFFORDANCES = frozenset({"pregrasp", "grasp", "preplace", "support", "handle"})
 PROFILES = frozenset({"slow", "normal"})
 GRIP_PROFILES = frozenset({"gentle", "firm"})
 
-MUTATING_VERBS = frozenset({"reach", "move", "delta", "close", "open", "lift", "yaw"})
+MUTATING_VERBS = frozenset({"reach", "move", "delta", "close", "open", "lift", "yaw", "skill"})
 IRREVERSIBLE_VERBS = frozenset({"open"})
 READONLY_VERBS = frozenset({"inspect", "query", "observe", "done"})
 ALL_VERBS = MUTATING_VERBS | READONLY_VERBS
@@ -168,6 +168,33 @@ def parse_line(raw_line: str, index: int = 0) -> Command | Rejected | None:
             if prof not in PROFILES:
                 return Rejected(s_clean, f"invalid profile {prof!r}")
             return Command("yaw", {"deg": deg, "profile": prof}, s_clean, index)
+
+        if verb == "skill":
+            if not rest:
+                return Rejected(s_clean, 'skill requires: skill [o<id>:<inc>] "<subgoal>" [steps]')
+            idx = 0
+            ref, oid, inc = None, None, None
+            if REF_RE.match(rest[0]):
+                ref, oid, inc = _parse_ref(rest[0])
+                idx = 1
+            rem = rest[idx:]
+            if not rem:
+                return Rejected(s_clean, "skill missing subgoal")
+            max_steps = 60
+            if len(rem) >= 2 and re.match(r"^\d+$", rem[-1]):
+                max_steps = int(rem[-1])
+                rem = rem[:-1]
+            subgoal = " ".join(rem).strip()
+            if not subgoal or len(subgoal) > 160:
+                return Rejected(s_clean, "skill subgoal empty or too long")
+            if max_steps < 10 or max_steps > 180:
+                return Rejected(s_clean, f"skill steps {max_steps} outside [10, 180]")
+            return Command(
+                "skill",
+                {"ref": ref, "obj_id": oid, "incarnation": inc, "subgoal": subgoal, "max_steps": max_steps},
+                s_clean,
+                index,
+            )
 
         if verb == "inspect":
             if len(rest) != 1:

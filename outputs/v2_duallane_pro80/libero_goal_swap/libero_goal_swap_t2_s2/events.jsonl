@@ -1,0 +1,30 @@
+{"t": 6.4854, "type": "scene_init", "task": "Put the wine bottle on the top of the drawer", "true_task": "Put the wine bottle on the top of the drawer", "n_elements": 1, "elements": ["o1:1 wine bottle @(-0.093, -0.013, 0.968) z_top=1.050 rim=(-0.101, -0.006, 1.021) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 6.4865, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 8.4827, "type": "action_done", "epoch": 1, "cmd": "reach o1:1 pregrasp normal", "status": "completed", "fault": "", "steps": 13, "clocks": {"obs": 5030.4, "net": 154.2, "inf": 773.9, "line": 27.7, "disp": 0.4, "phys_resp": 1.3, "exec": 1039.9, "fb": null, "frame_to_disp": 5986.6}}
+{"t": 11.5894, "type": "action_done", "epoch": 1, "cmd": "reach o1:1 grasp slow", "status": "fault", "fault": "proprio_stall", "steps": 39, "clocks": {"obs": 5030.4, "net": 154.2, "inf": 801.6, "line": 152.3, "disp": 888.6, "phys_resp": 0.8, "exec": 3106.3, "fb": null, "frame_to_disp": 7027.1}}
+{"t": 11.5897, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 4, "reasoning_chars": 696, "content": "reach o1:1 pregrasp normal\nreach o1:1 grasp slow\nclose o1:1 firm\nlift 0.12 slow"}
+{"t": 11.59, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 53, "thinking": "off", "mode": "stream_evidence"}
+{"t": 12.2193, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "inspect o1:1"}
+{"t": 12.2196, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 53, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.6627, "type": "action_done", "epoch": 3, "cmd": "reach o1:1 grasp slow", "status": "fault", "fault": "proprio_stall", "steps": 20, "clocks": {"obs": 684.9, "net": 860.6, "inf": 0.3, "line": 0.0, "disp": 0.3, "phys_resp": 0.9, "exec": 1581.9, "fb": null, "frame_to_disp": 1546.0}}
+{"t": 14.663, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 3, "reasoning_chars": 0, "content": "reach o1:1 grasp slow\nclose o1:1 firm\nlift 0.12 slow"}
+{"t": 14.6632, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 73, "thinking": "off", "mode": "stream_evidence"}
+{"t": 38.4102, "type": "action_done", "epoch": 4, "cmd": "skill o1:1 \"pick up the wine bottle and place it on top of the drawer\" 110", "status": "completed", "fault": "", "steps": 110, "clocks": {"obs": 54.8, "net": 329.2, "inf": 0.2, "line": 95.2, "disp": 0.1, "phys_resp": 511.1, "exec": 23322.2, "fb": null, "frame_to_disp": 479.5}}
+{"t": 38.4105, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:1 \"pick up the wine bottle and place it on top of the drawer\" 110"}
+{"t": 38.4109, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 183, "thinking": "off", "mode": "stream_evidence"}
+{"t": 39.3081, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "inspect o1:1\nobserve"}
+{"t": 39.3085, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 183, "thinking": "off", "mode": "stream_evidence"}
+{"t": 40.3736, "type": "action_done", "epoch": 6, "cmd": "reach o1:1 pregrasp normal", "status": "completed", "fault": "", "steps": 11, "clocks": {"obs": 2310.3, "net": 157.8, "inf": 0.4, "line": 28.6, "disp": 0.4, "phys_resp": 1.5, "exec": 878.0, "fb": null, "frame_to_disp": 2497.4}}
+{"t": 41.7581, "type": "action_done", "epoch": 6, "cmd": "reach o1:1 grasp slow", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 2310.3, "net": 157.8, "inf": 28.9, "line": 167.1, "disp": 711.5, "phys_resp": 0.7, "exec": 1384.3, "fb": null, "frame_to_disp": 3375.7}}
+{"t": 42.9938, "type": "action_done", "epoch": 6, "cmd": "close o1:1 firm", "status": "fault", "fault": "empty_grasp", "steps": 16, "clocks": {"obs": 2310.3, "net": 157.8, "inf": 196.1, "line": 0.2, "disp": 2095.8, "phys_resp": 0.0, "exec": 1235.4, "fb": null, "frame_to_disp": 4760.2}}
+{"t": 42.9941, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 pregrasp normal\nreach o1:1 grasp slow\nclose o1:1 firm\nlift 0.12 slow"}
+{"t": 42.9949, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 228, "thinking": "off", "mode": "stream_evidence"}
+{"t": 43.4827, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "inspect o1:1\nobserve"}
+{"t": 43.4829, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 228, "thinking": "off", "mode": "stream_evidence"}
+{"t": 44.5779, "type": "action_done", "epoch": 8, "cmd": "reach o1:2 pregrasp normal", "status": "completed", "fault": "", "steps": 9, "clocks": {"obs": 546.0, "net": 241.9, "inf": 0.2, "line": 47.4, "disp": 1.1, "phys_resp": 1.1, "exec": 804.4, "fb": null, "frame_to_disp": 836.5}}
+{"t": 47.514, "type": "action_done", "epoch": 8, "cmd": "reach o1:2 grasp slow", "status": "fault", "fault": "proprio_stall", "steps": 33, "clocks": {"obs": 546.0, "net": 241.9, "inf": 47.6, "line": 143.5, "disp": 662.2, "phys_resp": 0.7, "exec": 2935.8, "fb": null, "frame_to_disp": 1641.2}}
+{"t": 47.5143, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:2 pregrasp normal\nreach o1:2 grasp slow\nclose o1:2 firm\nlift 0.12 slow"}
+{"t": 47.5145, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 270, "thinking": "off", "mode": "stream_evidence"}
+{"t": 56.026, "type": "action_done", "epoch": 9, "cmd": "skill o1:2 \"pick up the wine bottle and place it on top of the drawer\" 110", "status": "completed", "fault": "", "steps": 31, "clocks": {"obs": 53.1, "net": 189.1, "inf": 0.2, "line": 78.8, "disp": 0.2, "phys_resp": 466.9, "exec": 8243.2, "fb": null, "frame_to_disp": 321.4}}
+{"t": 56.0264, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:2 \"pick up the wine bottle and place it on top of the drawer\" 110"}
+{"t": 56.0265, "type": "run_done", "status": "budget", "success": false, "turns": 9, "ttfm_ms": 957.8, "wall_s": 49.54}
