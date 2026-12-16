@@ -60,6 +60,9 @@ def _build_responses_input(messages: list[Message], images: Sequence[Frame]) -> 
                 if frame.wrist_png:
                     wr_b64 = base64.b64encode(frame.wrist_png).decode("ascii")
                     content.append({"type": "input_image", "image_url": f"data:image/png;base64,{wr_b64}"})
+                for extra_png in frame.extra_pngs:
+                    ex_b64 = base64.b64encode(extra_png).decode("ascii")
+                    content.append({"type": "input_image", "image_url": f"data:image/png;base64,{ex_b64}"})
             items.append({"role": m.role, "content": content})
         else:
             items.append({"role": m.role, "content": [{"type": "input_text", "text": m.content}]})

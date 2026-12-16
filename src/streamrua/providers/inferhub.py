@@ -55,6 +55,9 @@ def _build_messages(messages: list[Message], images: Sequence[Frame]) -> list[di
                 if frame.wrist_png:
                     wr_b64 = base64.b64encode(frame.wrist_png).decode("ascii")
                     parts.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{wr_b64}"}})
+                for extra_png in frame.extra_pngs:
+                    ex_b64 = base64.b64encode(extra_png).decode("ascii")
+                    parts.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{ex_b64}"}})
             out.append({"role": m.role, "content": parts})
         else:
             out.append({"role": m.role, "content": m.content})

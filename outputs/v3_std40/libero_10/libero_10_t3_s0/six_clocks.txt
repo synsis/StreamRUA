@@ -1,0 +1,20 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o5:1 pregrasp normal           6561    280    208     42      0      1   2092   3422  completed
+1.2     1  reach o5:1 grasp slow                6561    280    250    153   2046      1   1476   1839  completed
+1.3     1  close o5:1 firm                      6561    280    403      0   3522      0    951    888  completed
+1.4     1  lift 0.12 slow                       6561    280    403      0   4473      0    781    107  completed
+2.1     2  reach o3:1 preplace normal            107    327      0      0      0      1   3736   4887  completed
+2.2     2  reach o3:1 support slow               107    327      0    135   3601      0   3151   1736  completed
+2.3     2  open o3:1                             107    327    136      0   6752      0    832    904  completed
+2.4     2  lift 0.10 normal                      107    327    136      0   7794      0    595     99  completed
+3.1     3  skill "close the bottom drawer ...     99    308      0     43      0    458  16528      1  completed
+4.1     4  skill "close the bottom drawer ...   6471    948      0     77      0    360  15982      0  completed
+5.1     5  skill "close the bottom drawer ...   7227    381      0     53      0   1114  13779      0  completed
+6.1     6  skill "close the bottom drawer ...   9262    370      0     61      0    345   8754      0  completed
+7.1     7  skill "close the bottom drawer ...   5905    843      0     19      0    354  10042      0  completed
+8.1     8  skill "close the bottom drawer ...   6263    333      0     52      0    348  14526      0  completed
+9.1     9  move 0.09 0.12 1.10 normal           5960    289      0     69      0      1    513      -  completed
+9.2     9  move 0.09 0.12 0.99 slow             5960    289     69    193    415      0    702      -  budget
+9.3     9  delta 0.06 0.0 0.0 slow              5960    289    262      0      -      -      -      -  flushed
+9.4     9  observe                              5960    289    262      0      -      -      -      -  flushed

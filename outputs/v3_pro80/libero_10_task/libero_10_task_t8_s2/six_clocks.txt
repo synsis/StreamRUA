@@ -1,0 +1,23 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal           4849    511    688     26      0      1   1087   1316  completed
+1.2     1  reach o2:1 grasp slow                4849    511    714    112   1054      0   1151     85  fault
+1.3     1  close o2:1 firm                      4849    511    826      0      -      -      -      -  flushed
+1.4     1  lift 0.12 slow                       4849    511    826    127      -      -      -      -  flushed
+2.1     2  reach o2:1 pregrasp normal             85    228      0     28      0      1    367   1781  completed
+2.2     2  reach o2:1 grasp slow                  85    228     28    112    256      0   1600    181  fault
+2.3     2  close o2:1 firm                        85    228    140      0      -      -      -      -  flushed
+2.4     2  lift 0.12 slow                         85    228    140      0      -      -      -      -  flushed
+3.1     3  skill o2:1 "pick up the coffee ...    181   1184      0      0      0    916  13952      0  completed
+4.1     4  reach o1:1 pregrasp normal           6898    254      0      6      0      1   2449   1275  completed
+4.2     4  reach o1:1 grasp slow                6898    254      6    501   2028      1   1117     78  fault
+4.3     4  close o1:1 firm                      6898    254    507      0      -      -      -      -  flushed
+4.4     4  lift 0.12 slow                       6898    254    507      0      -      -      -      -  flushed
+5.1     5  close o1:1 firm                        78    296      0     34      0      0    624      1  fault
+6.1     6  open                                   78    294      0     11      0      0    507  23348  completed
+6.2     6  skill o1:1 "pick up the left mo...     78    294     12    105    480    388  23270      0  completed
+7.1     7  reach o3:1 preplace normal           5755    969      0     27      0      1   2190      -  completed
+7.2     7  reach o3:1 support slow              5755    969      0     27   2270      0    314      -  task_done
+7.3     7  open o3:1                            5755    969     27    110      -      -      -      -  flushed
+7.4     7  lift 0.10 normal                     5755    969    137      0      -      -      -      -  flushed
+7.5     7  observe                              5755    969    137      0      -      -      -      -  flushed

@@ -119,6 +119,7 @@ class ObservationRing:
         height: int = 256,
         rois: Sequence[tuple[int, int, int, int]] = (),
         meta: dict | None = None,
+        extra_pngs: Sequence[bytes] = (),
     ) -> Frame:
         self._seq += 1
         changed, score, roi_score = self._gate.evaluate(agentview_png, wrist_png, t, rois=rois)
@@ -138,6 +139,7 @@ class ObservationRing:
             change_score=round(score, 2),
             proprio=proprio,
             meta=m,
+            extra_pngs=tuple(extra_pngs),
         )
         self._frames.append(frame)
         if self._event is not None:

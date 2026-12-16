@@ -1,0 +1,14 @@
+{"t": 4.8056, "type": "scene_init", "task": "open the top drawer and put the bowl inside", "true_task": "open the top drawer and put the bowl inside", "n_elements": 2, "elements": ["o1:1 bowl inside @(-0.097, 0.014, 0.928) z_top=0.950 rim=(-0.028, -0.000, 0.950) [free; pregrasp,grasp,preplace,support]", "o2:1 top drawer @(0.023, -0.243, 1.127) z_top=1.128 rim=(-0.057, -0.193, 1.127) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 4.806, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 24.1775, "type": "action_done", "epoch": 1, "cmd": "skill o2:1 \"open the top drawer of the cabinet\" 90", "status": "completed", "fault": "", "steps": 90, "clocks": {"obs": 2803.3, "net": 756.9, "inf": 594.8, "line": 51.9, "disp": 0.1, "phys_resp": 410.3, "exec": 17967.7, "fb": null, "frame_to_disp": 4207.0}}
+{"t": 24.1778, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 357, "content": "skill o2:1 \"open the top drawer of the cabinet\" 90"}
+{"t": 24.178, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 25, "thinking": "off", "mode": "stream_evidence"}
+{"t": 40.6438, "type": "action_done", "epoch": 2, "cmd": "skill o2:1 \"open the top drawer of the cabinet\" 90", "status": "completed", "fault": "", "steps": 90, "clocks": {"obs": 7127.8, "net": 247.5, "inf": 0.4, "line": 72.4, "disp": 0.1, "phys_resp": 426.6, "exec": 16145.4, "fb": null, "frame_to_disp": 7448.1}}
+{"t": 40.6442, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "skill o2:1 \"open the top drawer of the cabinet\" 90"}
+{"t": 40.6444, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 49, "thinking": "off", "mode": "stream_evidence"}
+{"t": 59.2465, "type": "action_done", "epoch": 3, "cmd": "skill o2:1 \"open the top drawer of the cabinet\" 90", "status": "completed", "fault": "", "steps": 90, "clocks": {"obs": 5334.5, "net": 468.7, "inf": 0.3, "line": 10.4, "disp": 0.1, "phys_resp": 1008.2, "exec": 18122.6, "fb": null, "frame_to_disp": 5814.0}}
+{"t": 59.2469, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "skill o2:1 \"open the top drawer of the cabinet\" 90"}
+{"t": 59.2471, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 73, "thinking": "off", "mode": "stream_evidence"}
+{"t": 60.9353, "type": "action_done", "epoch": 4, "cmd": "reach o1:2 pregrasp normal", "status": "budget", "fault": "", "steps": 30, "clocks": {"obs": 2895.1, "net": 252.2, "inf": 0.2, "line": 219.8, "disp": 0.4, "phys_resp": 1.2, "exec": 1215.6, "fb": null, "frame_to_disp": 3367.7}}
+{"t": 60.9356, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:2 pregrasp normal\nreach o1:2 grasp slow\nclose o1:2 firm\nlift 0.12 slow"}
+{"t": 60.9357, "type": "run_done", "status": "budget", "success": false, "turns": 4, "ttfm_ms": 1814.1, "wall_s": 56.13}

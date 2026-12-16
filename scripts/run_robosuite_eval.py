@@ -29,7 +29,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from streamrua.clock import SessionClock, timing_table
 from streamrua.decide.local import LocalDecider
 from streamrua.decide.vlm import VLMDecider
-from streamrua.envs.robosuite_rt import CAPGYM_TASKS, RoboSuiteRealtimeExecutor, resolve_capgym_task_id
+from streamrua.envs.robosuite_rt import (
+    CAPGYM_TASKS,
+    RoboSuiteEvidenceAdmission,
+    RoboSuiteRealtimeExecutor,
+    resolve_capgym_task_id,
+)
 from streamrua.perception.ring import ObservationRing
 from streamrua.perception.scene_table import SceneTableManager
 from streamrua.providers.inferhub import InferHubStreamProvider
@@ -133,7 +138,8 @@ async def run_one_episode(args: argparse.Namespace, task_id: int, seed: int, out
         enable_release_guard=not args.no_release_guard,
         enable_vlm_risk=args.enable_vlm_risk,
     )
-    admission = EvidenceAdmission(
+    admission = RoboSuiteEvidenceAdmission(
+        executor=executor,
         global_invalidation_only=(args.dispatch_mode == "stream_global"),
     )
     cfg = BrainConfig(

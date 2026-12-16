@@ -1,0 +1,8 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal           5785    257   1533     24      0      1    503   3049  completed
+1.2     1  reach o1:1 grasp slow                5785    257   1557    101    470      0    625   2356  completed
+1.3     1  close o1:1 firm                      5785    257   1658      0   1161      0   1161   1129  completed
+1.4     1  lift 0.12 slow                       5785    257   1658      0   2322      0    916    213  completed
+2.1     2  query "wine rack"                     213   2808      0      8      0      -   3084      0  ok
+3.1     3  skill o1:1 "place the held wine...   6114    389      0     37      0    430   5732      -  task_done

@@ -1,0 +1,16 @@
+{"t": 12.1395, "type": "scene_init", "task": "pick up the chocolate pudding and place it in the basket", "true_task": "pick up the chocolate pudding and place it in the basket", "n_elements": 3, "elements": ["o1:1 basket @(0.019, 0.249, 0.095) z_top=0.141 rim=(0.061, 0.332, 0.142) [free; pregrasp,grasp,preplace,support]", "o2:1 box @(-0.118, -0.238, 0.029) z_top=0.029 rim=(-0.144, -0.259, 0.029) [free; pregrasp,grasp,preplace,support]", "o3:1 box @(0.063, -0.100, 0.082) z_top=0.134 rim=(0.050, -0.123, 0.138) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 12.1398, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 19.958, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 359, "content": "query \"chocolate pudding\""}
+{"t": 19.9582, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 23.0986, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding box\""}
+{"t": 23.0988, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 26.4425, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding box\""}
+{"t": 26.4427, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 60.8336, "type": "action_done", "epoch": 4, "cmd": "skill \"pick up the chocolate pudding box and place it in the basket\" 110", "status": "completed", "fault": "", "steps": 110, "clocks": {"obs": 24598.6, "net": 389.0, "inf": 0.4, "line": 69.9, "disp": 0.1, "phys_resp": 508.4, "exec": 33931.5, "fb": null, "frame_to_disp": 25058.0}}
+{"t": 60.8339, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the chocolate pudding box and place it in the basket\" 110"}
+{"t": 60.834, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 30, "thinking": "off", "mode": "stream_evidence"}
+{"t": 63.3602, "type": "action_done", "epoch": 5, "cmd": "reach o1:1 preplace normal", "status": "completed", "fault": "", "steps": 41, "clocks": {"obs": 13115.4, "net": 461.0, "inf": 0.2, "line": 39.1, "disp": 0.2, "phys_resp": 0.8, "exec": 1919.2, "fb": null, "frame_to_disp": 13616.0}}
+{"t": 64.3344, "type": "action_done", "epoch": 5, "cmd": "reach o1:1 support slow", "status": "completed", "fault": "", "steps": 19, "clocks": {"obs": 13115.4, "net": 461.0, "inf": 39.4, "line": 210.8, "disp": 1815.2, "phys_resp": 0.5, "exec": 867.9, "fb": null, "frame_to_disp": 15641.8}}
+{"t": 64.8738, "type": "action_done", "epoch": 5, "cmd": "open o1:1", "status": "task_done", "fault": "", "steps": 7, "clocks": {"obs": 13115.4, "net": 461.0, "inf": 250.2, "line": 0.1, "disp": 2789.3, "phys_resp": 0.0, "exec": 539.2, "fb": null, "frame_to_disp": 16616.0}}
+{"t": 64.874, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 5, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow\nopen o1:1\nlift 0.10 normal\nobserve"}
+{"t": 64.8741, "type": "run_done", "status": "success", "success": true, "turns": 5, "ttfm_ms": 15270.8, "wall_s": 52.734}

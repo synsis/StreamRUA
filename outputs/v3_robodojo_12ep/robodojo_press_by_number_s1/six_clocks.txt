@@ -1,0 +1,11 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  press o4:1 8                          161   1017    720     51      0      0  32654      0  completed
+2.1     2  inspect o1:1                          160   2302   2009     37      0      -   2447      0  ok
+3.1     3  move -0.30 -0.25 0.95 normal          180    417   8630    117      0     14   1501   2390  completed
+3.2     3  inspect o1:1                          180    417   8747     46   1455      -   2390      0  ok
+4.1     4  press o3:1 1                          160    414    871     53      0    160  10272      0  completed
+5.1     5  press o5:1 7                          150    431    528     32      0     14  22693      0  completed
+6.1     6  press o3:1 1                          157   1062    676     44      0     13   4458      1  completed
+7.1     7  open                                  151   1118    577      9      0      0    829      -  completed
+7.2     7  done "Pressed left red button 8...    151   1118    586    156    673      -      0      -  done_claimed

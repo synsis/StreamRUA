@@ -1,0 +1,11 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal           6351    270    302    192      0      1    386   3061  completed
+1.2     1  reach o2:1 grasp slow                6351    270    494    158    352      1    845   2092  completed
+1.3     1  close o2:1 firm                      6351    270    652      0   1319      0    610   1361  completed
+1.4     1  lift 0.12 slow                       6351    270    652      0   1928      1    969    392  completed
+2.1     2  reach o1:1 preplace normal            392    444      0     30      0      1   2619      -  completed
+2.2     2  reach o1:1 support slow               392    444     30    155   2587      1    927      -  completed
+2.3     2  open o1:1                             392    444    185      0   3635      0    817      -  completed
+2.4     2  lift 0.10 normal                      392    444    185      0   4556      1    601      -  completed
+2.5     2  done "Picked the bbq sauce bott...    392    444    185      0   5262      -      0      -  done_claimed

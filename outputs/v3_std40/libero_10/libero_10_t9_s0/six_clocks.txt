@@ -1,0 +1,15 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "yellow and white mug"         4341   1303    302     31      0      -   1156      0  ok
+2.1     2  reach o1:1 pregrasp normal           7133    186      0     30      0      1   1262      0  fault
+2.2     2  reach o1:1 grasp slow                7133    186     30     82      -      -      -      -  flushed
+2.3     2  close o1:1 firm                      7133    186    111      0      -      -      -      -  flushed
+2.4     2  lift 0.12 slow                       7133    186    111     92      -      -      -      -  flushed
+3.1     3  skill o1:1 "pick up the yellow ...     52   1025      0     13      0    347  15996      0  completed
+4.1     4  skill o1:2 "place the yellow an...   5413    585      0      9      0    351  13560      0  completed
+5.1     5  skill o1:2 "place the yellow an...   4681    210      0     66      0    344  14810      0  completed
+6.1     6  skill o1:2 "place the yellow an...   5410    326      0     94      0    414   8023      0  completed
+7.1     7  skill o1:2 "place the yellow an...   5298    878      0     10      0    321  12506      1  completed
+8.1     8  skill o1:2 "place the yellow an...   5233    309      0     78      0    514   8084      1  completed
+9.1     9  skill o1:2 "place the yellow an...   5380    338      0     60      0    323   8731      0  completed
+10.1    10  skill o1:2 "place the yellow an...   6172    932      0      8      0    327   9722      -  completed

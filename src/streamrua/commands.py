@@ -8,6 +8,7 @@ Parses terse, typed single-line robot commands directly out of SSE chunks:
     open [o<id>:<inc>]
     lift <dz> [slow|normal]
     yaw <deg> [slow|normal]
+    press o<id>:<inc> [count]
     inspect o<id>:<inc>
     query "<noun phrase>"
     observe
@@ -27,7 +28,7 @@ AFFORDANCES = frozenset({"pregrasp", "grasp", "preplace", "support", "handle"})
 PROFILES = frozenset({"slow", "normal"})
 GRIP_PROFILES = frozenset({"gentle", "firm"})
 
-MUTATING_VERBS = frozenset({"reach", "move", "delta", "close", "open", "lift", "yaw", "skill"})
+MUTATING_VERBS = frozenset({"reach", "move", "delta", "close", "open", "lift", "yaw", "press", "skill"})
 IRREVERSIBLE_VERBS = frozenset({"open"})
 READONLY_VERBS = frozenset({"inspect", "query", "observe", "done"})
 ALL_VERBS = MUTATING_VERBS | READONLY_VERBS
@@ -168,6 +169,24 @@ def parse_line(raw_line: str, index: int = 0) -> Command | Rejected | None:
             if prof not in PROFILES:
                 return Rejected(s_clean, f"invalid profile {prof!r}")
             return Command("yaw", {"deg": deg, "profile": prof}, s_clean, index)
+
+        if verb == "press":
+            if len(rest) not in (1, 2):
+                return Rejected(s_clean, "press requires: press o<id>:<inc> [count]")
+            ref, oid, inc = _parse_ref(rest[0])
+            count = 1
+            if len(rest) == 2:
+                if not re.match(r"^\d+$", rest[1]):
+                    return Rejected(s_clean, f"invalid press count {rest[1]!r}")
+                count = int(rest[1])
+                if count < 1 or count > 9:
+                    return Rejected(s_clean, f"press count {count} outside [1, 9]")
+            return Command(
+                "press",
+                {"ref": ref, "obj_id": oid, "incarnation": inc, "count": count},
+                s_clean,
+                index,
+            )
 
         if verb == "skill":
             if not rest:

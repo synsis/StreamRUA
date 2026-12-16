@@ -68,6 +68,7 @@ class BrainConfig:
     release_prompt_hint: bool = True
     verify_done: bool = True
     replan_poll_s: float = 0.05
+    env_prompt_notes: str = ""
 
 
 @dataclass
@@ -129,6 +130,9 @@ class StreamRUABrain:
         self.timings: list[ActionTiming] = []
 
         self._had_fault_prev_turn: bool = False
+        self._stage_completed_prev_turn: bool = False
+        self._turn_stage_completed: bool = False
+        self._turn_inspects: int = 0
         self._turn_mutated: bool = False
         self._done_summary: str | None = None
         self._prev_actions: list[str] = []
@@ -159,8 +163,8 @@ class StreamRUABrain:
         pol = self.cfg.thinking_policy.lower()
         if pol in ("off", "low", "high"):
             return pol
-        # Adaptive: use low reasoning on Turn 1 or right after a fault/denial; off on smooth continuations
-        if turn == 1 or self._had_fault_prev_turn:
+        # Adaptive: use low reasoning on Turn 1, post-fault, or post-stage completion (to verify `done`)
+        if turn == 1 or self._had_fault_prev_turn or self._stage_completed_prev_turn:
             return "low"
         return "off"
 
@@ -218,6 +222,16 @@ class StreamRUABrain:
             epoch_cancel.set()
             return False
 
+        # Enforce strict queue boundary after inspect: allow up to 2 consecutive inspects,
+        # then yield BEFORE dispatching any non-inspect command in the same turn.
+        if self._turn_inspects > 0 and cmd.verb != "inspect":
+            prelim_task.cancel()
+            timing.dispatched_t = self.clock.now()
+            timing.extra["status"] = "flushed_after_inspect"
+            self.timings.append(timing)
+            epoch_cancel.set()
+            return False
+
         if cmd.verb == "inspect":
             prelim_task.cancel()
             timing.dispatched_t = self.clock.now()
@@ -226,8 +240,11 @@ class StreamRUABrain:
             timing.extra["status"] = "ok"
             self.confirmed.append(f"{cmd.canonical} ({msg})")
             self.timings.append(timing)
-            epoch_cancel.set()
-            return False
+            self._turn_inspects += 1
+            if self._turn_inspects >= 2:
+                epoch_cancel.set()
+                return False
+            return True
 
         if cmd.verb == "observe":
             prelim_task.cancel()
@@ -375,9 +392,13 @@ class StreamRUABrain:
                 self._midstream_preemptions += 1
                 self._log("midstream_preempt", epoch=epoch, source="executor_inline", reason=receipt.detail)
             self._had_fault_prev_turn = True
+            self._turn_stage_completed = False
             self.feedback.append(f"{cmd.canonical} stopped ({receipt.status}/{receipt.fault_code}): {receipt.detail}")
             epoch_cancel.set()
             return False
+
+        if cmd.verb in ("open", "press"):
+            self._turn_stage_completed = True
 
         # After a closed-loop VLA skill completes, cleanly yield to re-observe before lane switch
         if cmd.verb == "skill":
@@ -465,6 +486,8 @@ class StreamRUABrain:
             if t.feedback_t is None and (t.exec_done_t is not None or t.phys_resp_t is not None):
                 t.feedback_t = request_t
 
+        status_fn = getattr(self.executor, "status_note", None)
+        extra_status = str(status_fn()) if callable(status_fn) else ""
         ctx = build_context(
             task=self.task,
             frame=frame,
@@ -476,6 +499,7 @@ class StreamRUABrain:
             confirmed=self.confirmed,
             feedback=self.feedback,
             remaining_steps=self.executor.remaining_steps(),
+            extra_status=extra_status,
         )
         self.feedback = []
         self._turn_actions = []
@@ -484,6 +508,7 @@ class StreamRUABrain:
             self.cfg.enable_skill_lane,
             has_sam3=self.cfg.has_sam3,
             release_prompt_hint=self.cfg.release_prompt_hint,
+            env_prompt_notes=self.cfg.env_prompt_notes,
         )
         messages = [Message("system", sys_prompt), Message("user", ctx)]
         self._log("turn_start", turn=turn, epoch=epoch, frame_seq=frame.seq, thinking=thinking, mode=self.cfg.dispatch_mode)
@@ -532,6 +557,8 @@ class StreamRUABrain:
         idle_task = asyncio.create_task(idle_ticker())
 
         # Attach non-privileged SAM3 Set-of-Mark (`o1`, `o2`, ...) overlay unless ablated (--no-som)
+        pop_extras = getattr(self.executor, "pop_extra_pngs", None)
+        extra_pngs = tuple(pop_extras()) if callable(pop_extras) else frame.extra_pngs
         planner_frame = Frame(
             seq=frame.seq,
             t=frame.t,
@@ -544,11 +571,13 @@ class StreamRUABrain:
             change_score=frame.change_score,
             proprio=frame.proprio,
             meta=frame.meta,
+            extra_pngs=extra_pngs,
         )
+        turn_max_tokens = max(self.cfg.max_tokens, 2048) if thinking in ("low", "high") else self.cfg.max_tokens
         stream = self.provider.stream(
             messages,
             images=[planner_frame],
-            max_tokens=self.cfg.max_tokens,
+            max_tokens=turn_max_tokens,
             thinking_mode=thinking,
         )
         line_start: float | None = None
@@ -620,6 +649,54 @@ class StreamRUABrain:
                     break
             else:
                 enqueue_parsed(parser.flush(), self.clock.now(), line_start)
+
+            # If a thinking turn exhausted tokens before producing any DSL line, retry once with thinking="off"
+            if (
+                n_cmds == 0
+                and thinking in ("low", "high")
+                and not epoch_cancel.is_set()
+                and not self.executor.is_done()
+            ):
+                retry_msgs = [
+                    Message("system", sys_prompt),
+                    Message("user", ctx + "\nOutput valid DSL command lines ONLY, starting immediately on line 1."),
+                ]
+                retry_parser = LineParser()
+                retry_stream = self.provider.stream(
+                    retry_msgs,
+                    images=[planner_frame],
+                    max_tokens=self.cfg.max_tokens,
+                    thinking_mode="off",
+                )
+                r_line_start: float | None = None
+                r_stopped = False
+                try:
+                    async for chunk in retry_stream:
+                        now = self.clock.now()
+                        raw_text_parts.append(chunk)
+                        if epoch_cancel.is_set() or self.executor.is_done():
+                            r_stopped = True
+                            break
+                        if r_line_start is None and chunk.strip():
+                            r_line_start = now
+                        if "\n" in chunk:
+                            parsed = retry_parser.feed(chunk)
+                            enqueue_parsed(parsed, now, r_line_start)
+                            r_line_start = now if retry_parser.buffer.strip() else None
+                        else:
+                            retry_parser.feed(chunk)
+                        if done_queued or n_cmds >= self.cfg.max_lines_per_turn:
+                            r_stopped = True
+                            break
+                    else:
+                        enqueue_parsed(retry_parser.flush(), self.clock.now(), r_line_start)
+                finally:
+                    r_aclose = getattr(retry_stream, "aclose", None)
+                    if r_stopped and r_aclose is not None:
+                        try:
+                            await r_aclose()
+                        except Exception:
+                            pass
 
             # Complete-response ablation: only dispatch AFTER entire LLM response finishes
             if self.cfg.dispatch_mode == "complete" and not epoch_cancel.is_set():
@@ -731,6 +808,8 @@ class StreamRUABrain:
 
             self._turn_mutated = False
             self._had_fault_prev_turn = False
+            self._turn_stage_completed = False
+            self._turn_inspects = 0
             self._done_summary = None
             changes0 = self.ring.changes
 
@@ -761,6 +840,9 @@ class StreamRUABrain:
                 result.turns = turn
                 break
 
+            self._stage_completed_prev_turn = (
+                (self._turn_stage_completed or self._turn_inspects > 0) and not self._had_fault_prev_turn
+            )
             result.turns = turn
             if self.executor.is_success():
                 result.status = "success"

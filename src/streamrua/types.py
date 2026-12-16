@@ -42,6 +42,7 @@ class Frame:
     change_score: float = 0.0
     proprio: ProprioState | None = None
     meta: dict[str, Any] = field(default_factory=dict)
+    extra_pngs: tuple[bytes, ...] = ()
 
 
 @dataclass
@@ -62,6 +63,7 @@ class SceneElement:
     attached: bool = False
     visible: bool = True
     mask_bbox_px: tuple[int, int, int, int] | None = None  # (x1, y1, x2, y2)
+    provenance: str = "measured"  # "measured" | "monocular_prior" | "stereo_verified" | "provisional_release"
 
     @property
     def ref(self) -> str:

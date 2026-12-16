@@ -142,7 +142,7 @@ def _encode_png(arr: np.ndarray, *, annotate_axes: bool = False, wrist_reticle: 
         r = max(10, min(w, h) // 10)
         d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 60, 60), width=2)
     buf = io.BytesIO()
-    img.save(buf, format="PNG")
+    img.save(buf, format="PNG", compress_level=1)
     return buf.getvalue()
 
 
@@ -241,6 +241,7 @@ class LiberoRealtimeExecutor:
         self._last_proprio: ProprioState | None = None
         self._active_target_xy: tuple[float, float] | None = None
         self._last_step_wall = time.monotonic()
+        self._last_pushed_tick: tuple[int, int] = (-1, -1)
 
     def _sim(self) -> Any:
         holder = getattr(self.env, "env", self.env)
@@ -278,7 +279,17 @@ class LiberoRealtimeExecutor:
             height=self.camera_size,
             rois=self.scene_mgr.rois(),
         )
+        self._last_pushed_tick = (self._sim_step, self._idle_hold_steps)
         return p
+
+    def _ensure_frame_pushed(self) -> ProprioState | None:
+        """Guarantee the ring holds the latest visual frame without duplicating the current tick."""
+        if not self._last_obs:
+            return self._last_proprio
+        tick = (self._sim_step, self._idle_hold_steps)
+        if self._last_pushed_tick != tick:
+            return self._push_frame()
+        return self._last_proprio
 
     def reset(self, settle_steps: int = 10) -> SceneSnapshot:
         self._last_obs = self.env.reset()
@@ -298,6 +309,7 @@ class LiberoRealtimeExecutor:
         self._disturb_joint_addr = None
         self._override_injected = False
         self._pending_override = None
+        self._last_pushed_tick = (-1, -1)
 
         for _ in range(settle_steps):
             self._last_obs, _, _, _ = self.env.step([0.0] * 6 + [-1.0])
@@ -461,7 +473,7 @@ class LiberoRealtimeExecutor:
                 ref, d = big[0]
                 self._pending_fault = f"target_shift: {ref} displaced by {d*100:.1f}cm mid-execution"
 
-    def _step_env(self, act: list[float], *, count_as_active: bool = True) -> bool:
+    def _step_env(self, act: list[float], *, count_as_active: bool = True, push_frame: bool = True) -> bool:
         if self.is_done():
             return False
         if self.realtime_1x:
@@ -480,7 +492,18 @@ class LiberoRealtimeExecutor:
             self._done = True
         elif done or self._sim_step >= self.max_episode_steps:
             self._done = True
-        self._push_frame()
+        must_push = (
+            push_frame
+            or self._done
+            or self._success
+            or self.realtime_1x
+            or self.disturb_after_steps is not None
+            or self.override_after_steps is not None
+        )
+        if must_push:
+            self._push_frame()
+        else:
+            self._read_proprio()
         if count_as_active or self.realtime_1x:
             self._maybe_inject_override()
             self._maybe_inject_disturbance()
@@ -499,6 +522,7 @@ class LiberoRealtimeExecutor:
             self._tracked_prompts.append(p)
         if not self.sam3_url:
             return "no sam3_url configured"
+        self._ensure_frame_pushed()
         f = self.ring.newest()
         # Keep sim.render() on the main thread that owns the MuJoCo EGL context
         snap, _ = self.scene_mgr.scan_robosuite_sam3(
@@ -528,7 +552,13 @@ class LiberoRealtimeExecutor:
 
     # -------------------------------------------------------- physical motion
     async def execute_admitted(self, admitted: AdmittedAction, *, epoch: int, cancel_ev: asyncio.Event) -> ActionReceipt:
-        """Execute admitted primitive on the EGL-owning main thread, yielding to the asyncio loop every step."""
+        """Execute admitted primitive on the EGL-owning main thread, guaranteeing fresh frame capture on exit."""
+        try:
+            return await self._execute_admitted_inner(admitted, epoch=epoch, cancel_ev=cancel_ev)
+        finally:
+            self._ensure_frame_pushed()
+
+    async def _execute_admitted_inner(self, admitted: AdmittedAction, *, epoch: int, cancel_ev: asyncio.Event) -> ActionReceipt:
         cmd = admitted.cmd
         v, a = cmd.verb, cmd.args
         t_onset: float | None = None
@@ -557,6 +587,7 @@ class LiberoRealtimeExecutor:
             else:
                 g = self._last_gripper
             stall_steps = 0
+            contact_steps = 0
             prev_pos = np.asarray(self._last_proprio.eef_pos, dtype=float)
             slip_streak = 0
             # Latched 3-phase transit clearance for loaded preplace:
@@ -573,7 +604,7 @@ class LiberoRealtimeExecutor:
                 # within the same incarnation, update the 3D goal without waking the planner!
                 if v == "reach" and a.get("ref") and a.get("affordance") in ("pregrasp", "grasp"):
                     live_el = self.scene_mgr.current().get(a["ref"])
-                    if live_el is not None and live_el.incarnation == a["incarnation"]:
+                    if live_el is not None and live_el.visible and live_el.incarnation == a["incarnation"]:
                         new_xyz, new_yaw = resolve_affordance_pose(live_el, a["affordance"])
                         if float(np.linalg.norm(np.asarray(new_xyz) - xyz)) <= 0.06:
                             xyz = np.asarray(new_xyz, dtype=float)
@@ -630,7 +661,7 @@ class LiberoRealtimeExecutor:
                 act = [float(vel[0]), float(vel[1]), float(vel[2]), float(w[0]), float(w[1]), float(w[2]), g]
                 if t_onset is None:
                     t_onset = self.clock.now()
-                keep = self._step_env(act, count_as_active=True)
+                keep = self._step_env(act, count_as_active=True, push_frame=(steps == 0 or (steps + 1) % 4 == 0))
                 steps += 1
                 await asyncio.sleep(0)  # allow SSE stream, SafetyGate, and replan_watch to run every 20Hz tick!
                 if not keep or cancel_ev.is_set():
@@ -645,15 +676,21 @@ class LiberoRealtimeExecutor:
                 if self._held_ref is not None and new_p.gripper_cmd > 0.0 and new_p.gripper_width < 0.0028:
                     slip_streak += 1
                     if slip_streak >= 3:
+                        slipped_oid = self._held_obj_id
                         self._held_ref = None
                         self._held_obj_id = None
-                        self.scene_mgr.set_attached(None, frame_seq=self.ring.newest().seq, t=self.clock.now())
+                        self._ensure_frame_pushed()
+                        fseq = self.ring.newest().seq if self.ring.newest() else 0
+                        now_t = self.clock.now()
+                        self.scene_mgr.set_attached(None, frame_seq=fseq, t=now_t)
+                        if slipped_oid is not None:
+                            self.scene_mgr.retire_object(slipped_oid, frame_seq=fseq, t=now_t)
                         return ActionReceipt(
                             ok=False,
                             status="fault",
                             steps_executed=steps,
                             phys_onset_t=t_onset,
-                            finished_t=self.clock.now(),
+                            finished_t=now_t,
                             fault_code="proprio_slip",
                             detail="object slipped out of closed gripper",
                             end_proprio=new_p,
@@ -665,16 +702,20 @@ class LiberoRealtimeExecutor:
                 moved = float(np.linalg.norm(np.asarray(new_p.eef_pos, dtype=float) - prev_pos))
                 prev_pos = np.asarray(new_p.eef_pos, dtype=float)
                 xy_err = float(np.linalg.norm(xyz[:2] - np.asarray(new_p.eef_pos[:2], dtype=float)))
-                # Gentle downward physical contact during `support` placement is contact achieved, not a stall fault!
+                z_diff = float(new_p.eef_pos[2]) - float(xyz[2])
+                # Gentle downward physical contact during `support` placement within release-gate height margin
+                # (z_diff <= 0.032 guarantees eef_z - z_top <= 0.077m < SafetyGate max_release_height_m 0.085m)
                 if (
                     v == "reach"
                     and a.get("affordance") == "support"
                     and moved < 0.0008
                     and xy_err < 0.045
-                    and (float(new_p.eef_pos[2]) - float(xyz[2])) < 0.055
+                    and delta[2] <= 0.005
+                    and -0.025 <= z_diff <= 0.032
                 ):
-                    stall_steps += 1
-                    if stall_steps >= 4:
+                    contact_steps += 1
+                    stall_steps = 0
+                    if contact_steps >= 4:
                         return ActionReceipt(
                             ok=True,
                             status="completed",
@@ -687,22 +728,24 @@ class LiberoRealtimeExecutor:
                             end_proprio=new_p,
                             task_success=self._success,
                         )
-                elif moved < 0.0005 and pos_err > 0.025:
-                    stall_steps += 1
-                    if stall_steps >= 10:
-                        return ActionReceipt(
-                            ok=False,
-                            status="fault",
-                            steps_executed=steps,
-                            phys_onset_t=t_onset,
-                            finished_t=self.clock.now(),
-                            fault_code="proprio_stall",
-                            detail=f"EEF stalled {pos_err*100:.1f}cm from target",
-                            end_proprio=new_p,
-                            task_success=self._success,
-                        )
                 else:
-                    stall_steps = 0
+                    contact_steps = 0
+                    if moved < 0.0005 and pos_err > 0.025:
+                        stall_steps += 1
+                        if stall_steps >= 10:
+                            return ActionReceipt(
+                                ok=False,
+                                status="fault",
+                                steps_executed=steps,
+                                phys_onset_t=t_onset,
+                                finished_t=self.clock.now(),
+                                fault_code="proprio_stall",
+                                detail=f"EEF stalled {pos_err*100:.1f}cm from target",
+                                end_proprio=new_p,
+                                task_success=self._success,
+                            )
+                    else:
+                        stall_steps = 0
 
             if self._success:
                 return ActionReceipt(
@@ -751,10 +794,10 @@ class LiberoRealtimeExecutor:
                     break
                 if t_onset is None:
                     t_onset = self.clock.now()
-                keep = self._step_env([0.0] * 6 + [g], count_as_active=True)
+                keep = self._step_env([0.0] * 6 + [g], count_as_active=True, push_frame=(i == 0 or (i + 1) % 4 == 0))
                 steps += 1
                 await asyncio.sleep(0)
-                if not keep:
+                if not keep or cancel_ev.is_set():
                     break
                 w = self._last_proprio.gripper_width
                 ambiguous = g > 0 and 0.0028 <= w < 0.0045
@@ -767,6 +810,30 @@ class LiberoRealtimeExecutor:
                 prev_w = w
 
             cur_p = self._last_proprio
+            if cancel_ev.is_set() and not self._success:
+                # Reconcile held state strictly from live proprioception on mid-gripper preemption
+                if cur_p is not None and not cur_p.holding_object and self._held_ref is not None and steps > 0:
+                    released_oid = self._held_obj_id
+                    self._held_ref = None
+                    self._held_obj_id = None
+                    self._ensure_frame_pushed()
+                    fseq = self.ring.newest().seq if self.ring.newest() else 0
+                    now_t = self.clock.now()
+                    self.scene_mgr.set_attached(None, frame_seq=fseq, t=now_t)
+                    if released_oid is not None:
+                        self.scene_mgr.retire_object(released_oid, frame_seq=fseq, t=now_t)
+                return ActionReceipt(
+                    ok=False,
+                    status="preempted",
+                    steps_executed=steps,
+                    phys_onset_t=t_onset,
+                    finished_t=self.clock.now(),
+                    fault_code="epoch_preempted",
+                    detail=self._pending_fault or ("instruction_override" if self._pending_override else f"{v} preempted"),
+                    held_ref=self._held_ref,
+                    end_proprio=cur_p,
+                    task_success=self._success,
+                )
             if v == "close":
                 if cur_p.gripper_width < 0.0032:
                     self._held_ref = None
@@ -784,7 +851,9 @@ class LiberoRealtimeExecutor:
                     )
                 self._held_ref = a.get("ref") or "held_obj"
                 self._held_obj_id = a.get("obj_id")
-                self.scene_mgr.set_attached(self._held_obj_id, frame_seq=self.ring.newest().seq, t=self.clock.now())
+                self._ensure_frame_pushed()
+                fseq = self.ring.newest().seq if self.ring.newest() else 0
+                self.scene_mgr.set_attached(self._held_obj_id, frame_seq=fseq, t=self.clock.now())
                 return ActionReceipt(
                     ok=True,
                     status="completed",
@@ -797,13 +866,19 @@ class LiberoRealtimeExecutor:
                     task_success=self._success,
                 )
             else:
+                released_oid = self._held_obj_id
                 self._held_ref = None
                 self._held_obj_id = None
-                self.scene_mgr.set_attached(None, frame_seq=self.ring.newest().seq, t=self.clock.now())
+                self._ensure_frame_pushed()
+                fseq = self.ring.newest().seq if self.ring.newest() else 0
+                now_t = self.clock.now()
+                self.scene_mgr.set_attached(None, frame_seq=fseq, t=now_t)
+                if released_oid is not None:
+                    self.scene_mgr.retire_object(released_oid, frame_seq=fseq, t=now_t)
                 for _ in range(4):
-                    if self.is_done():
+                    if self.is_done() or cancel_ev.is_set():
                         break
-                    self._step_env([0.0] * 6 + [-1.0], count_as_active=True)
+                    self._step_env([0.0] * 6 + [-1.0], count_as_active=True, push_frame=False)
                     steps += 1
                     await asyncio.sleep(0)
                 return ActionReceipt(
@@ -917,7 +992,7 @@ class LiberoRealtimeExecutor:
 
                     if t_onset is None:
                         t_onset = self.clock.now()
-                    keep = self._step_env(act, count_as_active=True)
+                    keep = self._step_env(act, count_as_active=True, push_frame=(steps == 0 or (steps + 1) % 4 == 0))
                     steps += 1
                     await asyncio.sleep(0)
                     if not keep or cancel_ev.is_set():
@@ -950,6 +1025,7 @@ class LiberoRealtimeExecutor:
 
             # Refresh scene table after VLA skill moves objects so planner gets fresh 3D refs
             if self.sam3_url and self._tracked_prompts and not self._success:
+                self._ensure_frame_pushed()
                 f = self.ring.newest()
                 self.scene_mgr.scan_robosuite_sam3(
                     sim=self._sim(),

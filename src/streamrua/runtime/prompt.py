@@ -26,6 +26,7 @@ done "<short summary>"                (only when the full task is visibly comple
 Strict physical rules:
 - ALWAYS approach a graspable object with `reach oX:I pregrasp normal`, then `reach oX:I grasp slow`, then `close oX:I firm`, then `lift 0.12 slow`.
 - ALWAYS place onto a target support with `reach oY:J preplace normal`, then `reach oY:J support slow`, then `open oY:J`, then `lift 0.10 normal`. NEVER `open` directly after `preplace` (the safety gate will deny mid-air drops).
+- In the calibrated agentview table frame, +x is front (closer), -x is back (farther), +y is right, -y is left (wrist-image axes differ). For beside/front/left/right-of goals relative to `oY:J`, transit high above obstacles with `move <x> <y> <z+0.15> normal`, descend to observed table/support height with `move <x> <y> <z+0.04> slow`, then emit bare `open` (`reach oY:J support` places ON TOP of `oY:J`).
 - Prefer `o<id>:<inc>` refs from the Scene Table over raw `move x y z`: refs are re-bound to live 3D coordinates right before execution.
 - If a needed object is missing from the Scene Table, emit `query "<object name>"` and stop the turn so you get its 3D ref next turn. Do NOT repeat `query` if generic labels (`can`, `box`, `bottle`, `carton`, `bowl`) already appear with yellow `o1/o2/...` badges on the image — identify the exact matching `oX:I` visually from the image!
 - Emit only the next 1 to 6 confident commands (one clean pick-or-place stage), then stop to observe the physical outcome.
@@ -49,6 +50,7 @@ def build_system_prompt(
     *,
     has_sam3: bool = True,
     release_prompt_hint: bool = True,
+    env_prompt_notes: str = "",
 ) -> str:
     p = SYSTEM_PROMPT_DUAL_LANE if enable_skill_lane else SYSTEM_PROMPT
     if not release_prompt_hint:
@@ -63,6 +65,16 @@ def build_system_prompt(
             "and your live `eef=(x,y,z)` proprioception to visually servo directly with `move <x> <y> <z>`, `delta <dx> <dy> <dz>`, "
             "`close`, `open`, `lift` (for hollow bowls, pinch the rim wall rather than empty center air)."
         )
+    if env_prompt_notes:
+        p = p.replace(
+            "You control a 7-DoF parallel-jaw robot arm over continuous RGB-D + proprioception.\n",
+            "You control a dual-arm parallel-jaw robot over continuous calibrated RGB + proprioception.\n",
+        )
+        p = p.replace(
+            "- In the calibrated agentview table frame, +x is front (closer), -x is back (farther), +y is right, -y is left (wrist-image axes differ). For beside/front/left/right-of goals relative to `oY:J`, transit high above obstacles with `move <x> <y> <z+0.15> normal`, descend to observed table/support height with `move <x> <y> <z+0.04> slow`, then emit bare `open` (`reach oY:J support` places ON TOP of `oY:J`).\n",
+            "",
+        )
+        p = p + "\n\n" + env_prompt_notes.strip()
     return p
 
 
@@ -78,6 +90,7 @@ def build_context(
     confirmed: list[str],
     feedback: list[str],
     remaining_steps: int,
+    extra_status: str = "",
 ) -> str:
     lines = [
         f"Task: {task}",
@@ -90,6 +103,8 @@ def build_context(
             f"Robot proprio: eef=({ex:.3f}, {ey:.3f}, {ez:.3f}), gripper={g_str} "
             f"(width={proprio.gripper_width:.4f}m, holding={proprio.holding_object}, held_ref={held_ref or 'none'})."
         )
+    if extra_status:
+        lines.append(extra_status)
     if scene.elements:
         lines.append(
             f"Scene Table (snapshot #{scene.snapshot_id}, yellow o1/o2/... badges are drawn on the first image):"

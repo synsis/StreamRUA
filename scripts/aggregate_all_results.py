@@ -131,35 +131,24 @@ def main() -> None:
     _fmt("RegC Override s=15: Blocking v2", "v2_dynamic_main/override_blocking_v2")
     _fmt("RegC Override s=15: StreamRUA v3", "v2_dynamic_main/override_streamrua_v3")
 
-    print("\n=== 5. LIBERO-PRO 4-SUITE (80 TASKS, state=2) ===")
-    _fmt("StreamRUA Spatial-Swap (256px*)", "exp3_spatial_swap_stream_adaptive", expected_n=10)
-    _fmt("StreamRUA Spatial-Task (256px*)", "pro80_adaptive/libero_spatial_task", expected_n=10)
-    _fmt("StreamRUA Object-Swap (512px v1)", "v2_duallane_512px/libero_object_swap", expected_n=10)
-    _fmt("StreamRUA Object-Swap (512px v2*)", "v2_duallane_512px/libero_object_swap_v2", expected_n=10)
-    _fmt("StreamRUA Object-Task (512px*)", "v2_duallane_512px/libero_object_task", expected_n=10)
-    _fmt("StreamRUA Goal-Swap (512px v1)", "v2_duallane_512px/libero_goal_swap", expected_n=10)
-    _fmt("StreamRUA Goal-Task (512px v1)", "v2_duallane_512px/libero_goal_task", expected_n=10)
-    _fmt("StreamRUA Goal-Swap (512px v2*)", "v2_duallane_512px/libero_goal_swap_v2", expected_n=10)
-    _fmt("StreamRUA Goal-Task (512px v2*)", "v2_duallane_512px/libero_goal_task_v2", expected_n=10)
-    _fmt("StreamRUA Long10-Swap (512px*)", "v2_duallane_512px/libero_10_swap", expected_n=10)
-    _fmt("StreamRUA Long10-Task (512px*)", "v2_duallane_512px/libero_10_task", expected_n=10)
-    canon = [
-        "exp3_spatial_swap_stream_adaptive",
-        "pro80_adaptive/libero_spatial_task",
-        "v2_duallane_512px/libero_object_swap_v2",
-        "v2_duallane_512px/libero_object_task",
-        "v2_duallane_512px/libero_goal_swap_v2",
-        "v2_duallane_512px/libero_goal_task_v2",
-        "v2_duallane_512px/libero_10_swap",
-        "v2_duallane_512px/libero_10_task",
+    print("\n=== 5. LIBERO-PRO 4-SUITE (80 TASKS, state=2, CANONICAL v3_pro80) ===")
+    canon_v3 = [
+        ("Spatial-Swap (512px v3*)", "v3_pro80/libero_spatial_swap"),
+        ("Spatial-Task (512px v3*)", "v3_pro80/libero_spatial_task"),
+        ("Object-Swap  (512px v3*)", "v3_pro80/libero_object_swap"),
+        ("Object-Task  (512px v3*)", "v3_pro80/libero_object_task"),
+        ("Goal-Swap    (512px v3*)", "v3_pro80/libero_goal_swap"),
+        ("Goal-Task    (512px v3*)", "v3_pro80/libero_goal_task"),
+        ("Long10-Swap  (512px v3*)", "v3_pro80/libero_10_swap"),
+        ("Long10-Task  (512px v3*)", "v3_pro80/libero_10_task"),
     ]
-    c_aggs = [_load_episodes_dir(r) for r in canon]
+    for label, rel in canon_v3:
+        _fmt(f"StreamRUA {label}", rel, expected_n=10)
+    c_aggs = [_load_episodes_dir(r) for _, r in canon_v3]
     if all(c_aggs):
-        cw = sum(a["wins"] for a in c_aggs)
-        cn = sum(a["n"] for a in c_aggs)
-        cwall = sum(a["mean_wall_s"] * a["n"] for a in c_aggs) / cn
-        cturn = sum(a["mean_turns"] * a["n"] for a in c_aggs) / cn
-        print(f"  CANONICAL PRO-80 (*8 splits)              : {cw:2d}/{cn:2d} ({100*cw/cn:5.1f}%) wall={cwall:5.2f}s turns={cturn:4.2f}")
+        all_eps = [e for a in c_aggs for e in a.get("episodes", [])]
+        s = _summarize_episodes(all_eps)
+        print(f"  CANONICAL PRO-80 v3 (8 splits)            : {s['wins']:2d}/{s['n']:2d} ({s['sr_pct']:5.1f}%) wall={s['mean_wall_s']:5.2f}s turns={s['mean_turns']:4.2f}")
 
     print("\n=== 6. STANDALONE pi0.5 ON LIBERO-PRO 80 TASKS (state=2) ===")
     tot_w, tot_n = 0, 0
@@ -178,9 +167,15 @@ def main() -> None:
     if tot_n:
         print(f"  pi0.5 OVERALL                             : {tot_w:2d}/{tot_n:2d} ({100*tot_w/tot_n:5.1f}%)")
 
-    print("\n=== 7. STANDARD LIBERO 4-SUITE (40 TASKS, state=0, 512px) ===")
+    print("\n=== 7. STANDARD LIBERO 4-SUITE (40 TASKS, state=0, 512px v3) ===")
+    std_aggs = []
     for suite in ("libero_spatial", "libero_object", "libero_goal", "libero_10"):
-        _fmt(f"Std {suite}", f"v2_standard_libero40/{suite}", expected_n=10)
+        _fmt(f"Std v3 {suite}", f"v3_std40/{suite}", expected_n=10)
+        std_aggs.append(_load_episodes_dir(f"v3_std40/{suite}"))
+    if all(std_aggs):
+        all_eps = [e for a in std_aggs for e in a.get("episodes", [])]
+        s = _summarize_episodes(all_eps)
+        print(f"  CANONICAL STD-40 v3 (4 suites)            : {s['wins']:2d}/{s['n']:2d} ({s['sr_pct']:5.1f}%) wall={s['mean_wall_s']:5.2f}s turns={s['mean_turns']:4.2f}")
 
     print("\n=== 8. FRONTIER BACKEND (GPT-6.3-Astra) ===")
     _fmt("GPT-6.3-Astra Spatial-Swap zero-plugin", "v2_gpt63_astra/spatial_swap_zero_plugin", expected_n=10)
@@ -191,8 +186,19 @@ def main() -> None:
     print("\n=== 9. 1x REAL-TIME DYNAMIC REGIMES (v2_rt1x_dynamic/*) ===")
     _fmt_dynamic_group("v2_rt1x_dynamic", "rt1x_dyn", expected_n=10)
 
-    print("\n=== 10. CAP-GYM ROBOSUITE 25 (v2_robosuite25/*) ===")
-    _fmt_dynamic_group("v2_robosuite25", "robosuite25", expected_n=5)
+    print("\n=== 10. CAP-GYM ROBOSUITE 25 (CANONICAL 5 TASKS x 5 SEEDS) ===")
+    rs_canon = ["cube_lifting", "cube_stack", "cube_restack_v2", "nut_assembly_v2", "spill_wipe_v2"]
+    rs_aggs = []
+    for sub in rs_canon:
+        _fmt(f"robosuite25/{sub}", f"v2_robosuite25/{sub}", expected_n=5)
+        rs_aggs.append(_load_episodes_dir(f"v2_robosuite25/{sub}"))
+    if all(rs_aggs):
+        all_eps = [e for a in rs_aggs for e in a.get("episodes", [])]
+        s = _summarize_episodes(all_eps)
+        print(f"  CANONICAL ROBOSUITE-25 (5 tasks)          : {s['wins']:2d}/{s['n']:2d} ({s['sr_pct']:5.1f}%) wall={s['mean_wall_s']:5.2f}s turns={s['mean_turns']:4.2f}")
+
+    print("\n=== 11. OFFICIAL ROBODOJO DUAL-ARM ARX-X5 (12 EPISODES, PURE RGB) ===")
+    _fmt("RoboDojo v3 (6 tasks x 2 seeds)", "v3_robodojo_12ep", expected_n=12)
 
 
 if __name__ == "__main__":

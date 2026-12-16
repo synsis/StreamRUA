@@ -1,0 +1,19 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal            122    581   1413     34      1     26   7832   4772  completed
+1.2     1  reach o2:1 grasp slow                 122    581   1447     18   7815     15   1808   2964  completed
+1.3     1  close o2:1 firm                       122    581   1465     22   9601      0   1163   1801  completed
+1.4     1  lift 0.12 slow                        122    581   1524     39  10688     11   1800      0  completed
+2.1     2  reach o3:1 preplace normal            123   1329      0      0      0     73   2884   3194  completed
+2.2     2  reach o3:1 support slow               123   1329      0     10   2875     12   1408   1786  completed
+2.3     2  open o3:1                             123   1329     10     15   4268      0    947    839  completed
+2.4     2  lift 0.10 normal                      123   1329     25     25   5190     57    838      0  completed
+3.1     3  reach o1:1 pregrasp normal            129   1099   2285     37      0    159   7779  12117  completed
+3.2     3  reach o1:1 grasp slow                 129   1099   2322    132   7649   7026   9039   3077  completed
+3.3     3  close o1:1 firm                       129   1099   2453      0  16688      0   1254   1823  completed
+3.4     3  lift 0.12 slow                        129   1099   2453      0  17942     12   1822      0  completed
+4.1     4  reach o2:2 preplace normal            123    448      0     47      0     81   2193   2996  completed
+4.2     4  reach o2:2 support slow               123    448     48     69   2124     11   1268   1728  completed
+4.3     4  open o2:2                             123    448    117     24   3368      0    911    817  completed
+4.4     4  lift 0.10 normal                      123    448    141     37   4242     53    816      0  completed
+5.1     5  done "All three bowls nested up...    128    388   1848    236      0      -      0      -  done_claimed

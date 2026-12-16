@@ -1,0 +1,21 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+2.1     2  reach o2:1 pregrasp normal           9147    304      0      0      0      1   1199   3477  completed
+2.2     2  reach o2:1 grasp slow                9147    304      1    118   1082      0   1151   2327  completed
+2.3     2  close o2:1 firm                      9147    304    118      0   2233      0    529   1798  completed
+2.4     2  lift 0.12 slow                       9147    304    118      0   2761      1   1508    290  completed
+3.1     3  move -0.261 0.208 1.082 normal        290    284      0     64      0      1   1167   2898  completed
+3.2     3  move -0.261 0.208 0.972 slow          290    284     64    114   1337      1    904   1711  completed
+3.3     3  open o1:1                             290    284    178      0   2318      0   1122    510  completed
+3.4     3  lift 0.10 normal                      290    284    179    128   3376      1    446      1  completed
+3.5     3  observe                               290    284    307     19   3804      -      0      0  observe
+4.1     4  reach o1:1 pregrasp normal             66    269      0      1      0      1    214   2686  completed
+4.2     4  reach o1:1 grasp slow                  66    269      1     99    117      1   2684      1  budget
+4.3     4  close o1:1 firm                        66    269    100      0      -      -      -      -  flushed
+4.4     4  lift 0.12 slow                         66    269    100      0      -      -      -      -  flushed
+4.5     4  observe                                66    269    100      0      -      -      -      -  flushed
+5.1     5  reach o1:1 grasp slow                  62    514      0      0      0      1   1570      0  budget
+5.2     5  close o1:1 firm                        62    514      0      0      -      -      -      -  flushed
+5.3     5  lift 0.12 slow                         62    514      0     99      -      -      -      -  flushed
+5.4     5  observe                                62    514     99      0      -      -      -      -  flushed
+6.1     6  skill o1:1 "push the cream chee...     61    918      0      8      0    417  20374      -  completed

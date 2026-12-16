@@ -1723,5 +1723,79 @@
         "status": "smoke_only (1 trial cube_stack_smoke: 1/1, wall=26.55s, code_blocks=1.0)"
       }
     }
+  },
+  "robodojo_6task_12ep": {
+    "ds1214_same_model": {
+      "flashrua_ds1214_robodojo_5dim20_v3_matched6": {
+        "source_dir": "reference_baselines/flashrua_ds1214_robodojo_5dim20_v3",
+        "harness": "flashrua-robodojo-5dim (planner+glm-5-3-flash spotter+SAM3, pure RGB dual-arm ARX-X5)",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 10:16:23",
+        "perturbation_scope": "Official RoboDojo Isaac Sim 5.1, 6 matched tasks x 2 episodes (12 episodes, seeds 0-1)",
+        "status": "complete",
+        "calls_metric": "planner wakeups (per-episode sim.log wake count)",
+        "timing_note": "Both exclude Isaac Sim startup. FlashRUA mean_wall_s averages per-episode execution-loop wall times printed to 0.1s precision in sim.log (excluding initial setup); StreamRUA wall_s spans reset() + initial SAM3 scan through official scoring and teardown (slightly more inclusive).",
+        "overall": {
+          "n": 12,
+          "wins": 5,
+          "sr_pct": 41.7,
+          "errors": 0,
+          "mean_wall_s": 489.92,
+          "wall_valid_n": 12,
+          "mean_calls": 30.75,
+          "calls_valid_n": 12
+        },
+        "by_task": {
+          "general_pickup": {
+            "dimension": "open",
+            "n": 2,
+            "wins": 2,
+            "sr_pct": 100.0,
+            "mean_wall_s": 199.95,
+            "mean_calls": 11.0
+          },
+          "stack_blocks": {
+            "dimension": "generalization",
+            "n": 2,
+            "wins": 1,
+            "sr_pct": 50.0,
+            "mean_wall_s": 721.9,
+            "mean_calls": 38.0
+          },
+          "stack_bowls": {
+            "dimension": "generalization",
+            "n": 2,
+            "wins": 1,
+            "sr_pct": 50.0,
+            "mean_wall_s": 504.65,
+            "mean_calls": 29.0
+          },
+          "press_by_number": {
+            "dimension": "memory",
+            "n": 2,
+            "wins": 1,
+            "sr_pct": 50.0,
+            "mean_wall_s": 409.5,
+            "mean_calls": 42.0
+          },
+          "put_bottles_into_dustbin": {
+            "dimension": "long-horizon",
+            "n": 2,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "mean_wall_s": 838.0,
+            "mean_calls": 53.0
+          },
+          "stack_blocks_by_language": {
+            "dimension": "open",
+            "n": 2,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "mean_wall_s": 265.5,
+            "mean_calls": 11.5
+          }
+        }
+      }
+    }
   }
 }

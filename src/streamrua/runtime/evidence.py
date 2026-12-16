@@ -15,12 +15,37 @@ Core distinction from desktop CUA streaming and turn-blocking robot queues:
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 
 from ..commands import Command
 from ..types import ProprioState, SceneElement, SceneSnapshot
 
-HOLLOW_HINTS = ("bowl", "mug", "cup", "ramekin", "basket", "caddy", "pot")
+HOLLOW_HINTS = ("bowl", "mug", "cup", "ramekin", "basket", "caddy", "plate")
+_HOLLOW_TOKENS = frozenset(HOLLOW_HINTS)
+_CLOSED_VESSEL_TOKENS = frozenset({"moka", "coffee", "espresso"})
+_RECEPTACLE_TOKENS = frozenset({"basket", "caddy", "compartment", "dustbin", "bin", "trash", "bucket"})
+_SINGULAR_KEEP = frozenset({"scissors", "glasses", "grapes", "noodles", "pliers", "tweezers", "tongs", "compass"})
+
+
+def _label_tokens(label: str) -> set[str]:
+    out: set[str] = set()
+    for tok in re.findall(r"[a-z]+", label.lower()):
+        out.add(tok)
+        if tok in _SINGULAR_KEEP or len(tok) <= 3:
+            continue
+        if tok.endswith(("xes", "shes", "ches")):
+            out.add(tok[:-2])
+        elif tok.endswith("s") and not tok.endswith(("ss", "us", "is")):
+            out.add(tok[:-1])
+    return out
+
+
+def _is_rim_grasp_label(label: str) -> bool:
+    toks = _label_tokens(label)
+    if toks & _CLOSED_VESSEL_TOKENS:
+        return False
+    return bool(toks & _HOLLOW_TOKENS)
 
 
 def _dist3(a: tuple[float, float, float], b: tuple[float, float, float]) -> float:
@@ -43,9 +68,10 @@ def resolve_affordance_pose(
     """
     cx, cy, cz = el.center_xyz
     rx, ry, rz = el.rim_xyz
-    z_top = el.z_top
-    z_min = el.z_min
-    is_hollow = any(h in el.label.lower() for h in HOLLOW_HINTS)
+    z_top = max(float(el.z_top), float(el.z_min))
+    z_min = min(float(el.z_top), float(el.z_min))
+    dz = max(0.0, z_top - z_min)
+    is_hollow = _is_rim_grasp_label(el.label)
 
     radial_yaw: float | None = None
     if is_hollow:
@@ -64,21 +90,21 @@ def resolve_affordance_pose(
         return (round(gx, 4), round(gy, 4), round(max(z_top + 0.09, cz + 0.11), 4)), radial_yaw
     if affordance == "grasp":
         if is_hollow:
-            # Pinch radially across the bowl/mug rim wall at mid-height
-            grasp_z = max(z_min + 0.010, min(z_top - 0.028, 0.5 * (z_top + z_min)))
+            # Continuous depth ramp respecting Panda finger-to-palm clearance (~3.4cm max):
+            # flat-rimmed plates (dz~1cm) -> z_top - 1.0cm; bowls (dz~4.2cm) -> z_top - 2.7cm; tall mugs -> z_top - 3.4cm
+            rim_depth = min(0.034, max(0.010, 0.65 * dz))
+            grasp_z = z_top - rim_depth
             return (round(rx, 4), round(ry, 4), round(grasp_z, 4)), radial_yaw
-        # For solid objects: flat boxes (butter/cream cheese/book) mostly expose only their top face
-        # in the depth map (z_top - z_min < 3.5cm), so grasp 1.5cm below z_top instead of z_min + 1.5cm!
-        if (z_top - z_min) < 0.035:
-            solid_z = z_top - 0.015
-        else:
-            solid_z = max(z_min + 0.012, min(z_top - 0.020, 0.5 * (cz + z_top) - 0.010))
+        # Continuous solid depth ramp bounded by Panda finger-to-palm clearance (~2.8cm max):
+        # flat boxes (dz<4cm) -> z_top - 1.5cm; cans -> z_top - 2.6cm; tall bottles -> z_top - 2.8cm (neck grasp)
+        solid_depth = min(0.028, max(0.015, 0.35 * dz))
+        solid_z = z_top - solid_depth
         return (round(cx, 4), round(cy, 4), round(solid_z, 4)), None
     if affordance == "preplace":
         return (round(cx + ox, 4), round(cy + oy, 4), round(z_top + 0.15, 4)), None
     if affordance == "support":
-        is_basket = "basket" in el.label.lower()
-        sup_z = z_top + (0.025 if is_basket else 0.045)
+        is_receptacle = bool(_label_tokens(el.label) & _RECEPTACLE_TOKENS)
+        sup_z = z_top + (0.025 if is_receptacle else 0.045)
         return (round(cx + ox, 4), round(cy + oy, 4), round(sup_z, 4)), None
     if affordance == "handle":
         return (round(cx, 4), round(cy, 4), round(cz, 4)), None
@@ -152,7 +178,7 @@ class EvidenceAdmission:
             oid = a["obj_id"]
             plan_el = plan_snapshot.get(ref) or plan_snapshot.by_obj_id(oid)
             live_el = live_snapshot.get(ref) or live_snapshot.by_obj_id(oid)
-            if live_el is None:
+            if live_el is None or not live_el.visible:
                 return AdmittedAction(
                     ok=False,
                     cmd=cmd,
@@ -176,7 +202,30 @@ class EvidenceAdmission:
                 )
             drift = _dist3(plan_el.center_xyz, live_el.center_xyz) if plan_el is not None else 0.0
             tol = self._tol_for(cmd)
-            if drift > tol:
+            # One-time verified monocular->stereo calibration shift is admitted within separate XY/Z bounds
+            # without false disturbance invalidation; post-calibration shifts keep strict disturbance tol.
+            is_stereo_cal = (
+                plan_el is not None
+                and plan_el.provenance in ("monocular_prior", "provisional_release")
+                and live_el.provenance == "stereo_verified"
+            )
+            if is_stereo_cal:
+                xy_shift = math.hypot(
+                    live_el.center_xyz[0] - plan_el.center_xyz[0],
+                    live_el.center_xyz[1] - plan_el.center_xyz[1],
+                )
+                z_shift = abs(live_el.center_xyz[2] - plan_el.center_xyz[2])
+                xy_lim = 0.055 if plan_el.provenance == "provisional_release" else 0.08
+                z_lim = 0.06 if plan_el.provenance == "provisional_release" else 0.10
+                if xy_shift > xy_lim or z_shift > z_lim:
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        rebound_drift_m=drift,
+                        reason=f"stale_target: {ref} stereo calibration shifted xy={xy_shift*100:.1f}cm z={z_shift*100:.1f}cm",
+                        invalidate_epoch=True,
+                    )
+            elif drift > tol:
                 return AdmittedAction(
                     ok=False,
                     cmd=cmd,
@@ -188,6 +237,92 @@ class EvidenceAdmission:
                 live_el, a["affordance"], held_grasp_offset_xy=held_grasp_offset_xy
             )
             return AdmittedAction(ok=True, cmd=cmd, target_xyz=xyz, target_yaw_deg=yaw_deg, rebound_drift_m=drift)
+
+        if v == "press":
+            ref = a["ref"]
+            oid = a["obj_id"]
+            plan_el = plan_snapshot.get(ref) or plan_snapshot.by_obj_id(oid)
+            live_el = live_snapshot.get(ref) or live_snapshot.by_obj_id(oid)
+            if live_el is None or not live_el.visible:
+                return AdmittedAction(
+                    ok=False,
+                    cmd=cmd,
+                    reason=f"stale_target: {ref} no longer present in live scene table",
+                    invalidate_epoch=True,
+                )
+            if live_el.incarnation != a["incarnation"]:
+                return AdmittedAction(
+                    ok=False,
+                    cmd=cmd,
+                    reason=f"stale_target: {ref} incarnation bumped to {live_el.ref}",
+                    invalidate_epoch=True,
+                )
+            age = now_t - live_el.measured_t
+            if age > self.max_evidence_age_s:
+                return AdmittedAction(
+                    ok=False,
+                    cmd=cmd,
+                    reason=f"stale_evidence: {ref} age {age:.1f}s > {self.max_evidence_age_s}s",
+                    invalidate_epoch=True,
+                )
+            drift = _dist3(plan_el.center_xyz, live_el.center_xyz) if plan_el is not None else 0.0
+            is_stereo_cal = (
+                plan_el is not None
+                and plan_el.provenance in ("monocular_prior", "provisional_release")
+                and live_el.provenance == "stereo_verified"
+            )
+            if is_stereo_cal:
+                xy_shift = math.hypot(
+                    live_el.center_xyz[0] - plan_el.center_xyz[0],
+                    live_el.center_xyz[1] - plan_el.center_xyz[1],
+                )
+                z_shift = abs(live_el.center_xyz[2] - plan_el.center_xyz[2])
+                xy_lim = 0.055 if plan_el.provenance == "provisional_release" else 0.08
+                z_lim = 0.06 if plan_el.provenance == "provisional_release" else 0.10
+                if xy_shift > xy_lim or z_shift > z_lim:
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        rebound_drift_m=drift,
+                        reason=f"stale_target: {ref} stereo calibration shifted xy={xy_shift*100:.1f}cm z={z_shift*100:.1f}cm",
+                        invalidate_epoch=True,
+                    )
+            elif drift > self.rebind_grasp_m:
+                return AdmittedAction(
+                    ok=False,
+                    cmd=cmd,
+                    rebound_drift_m=drift,
+                    reason=f"stale_target: {ref} shifted {drift*100:.1f}cm > {self.rebind_grasp_m*100:.1f}cm tol",
+                    invalidate_epoch=True,
+                )
+            cx, cy, _ = live_el.center_xyz
+            return AdmittedAction(
+                ok=True,
+                cmd=cmd,
+                target_xyz=(round(cx, 4), round(cy, 4), round(float(live_el.z_top), 4)),
+                rebound_drift_m=drift,
+            )
+
+        if v in ("close", "open"):
+            ref = a.get("ref")
+            if ref is not None:
+                oid = a["obj_id"]
+                live_el = live_snapshot.get(ref) or live_snapshot.by_obj_id(oid)
+                if live_el is None or not live_el.visible:
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        reason=f"stale_target: {ref} missing before {v}",
+                        invalidate_epoch=True,
+                    )
+                if live_el.incarnation != a["incarnation"]:
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        reason=f"stale_target: {ref} incarnation bumped to {live_el.ref}",
+                        invalidate_epoch=True,
+                    )
+            return AdmittedAction(ok=True, cmd=cmd, target_xyz=None)
 
         if v == "move":
             return AdmittedAction(ok=True, cmd=cmd, target_xyz=(a["x"], a["y"], a["z"]))
@@ -210,7 +345,7 @@ class EvidenceAdmission:
                 oid = a["obj_id"]
                 plan_el = plan_snapshot.get(ref) or plan_snapshot.by_obj_id(oid)
                 live_el = live_snapshot.get(ref) or live_snapshot.by_obj_id(oid)
-                if live_el is None:
+                if live_el is None or not live_el.visible:
                     return AdmittedAction(
                         ok=False,
                         cmd=cmd,

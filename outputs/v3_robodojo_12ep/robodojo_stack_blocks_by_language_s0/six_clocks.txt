@@ -1,0 +1,35 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "orange block"                  121    639    821     35      0      -    872      0  ok
+2.1     2  reach o1:1 pregrasp normal            119   1044      0      0      0    144   7030   5128  completed
+2.2     2  reach o1:1 grasp slow                 119   1044      0      0   7031     12   1629   3499  completed
+2.3     2  close o1:1 firm                       119   1044      0    119   8540      0   1440   2060  completed
+2.4     2  lift 0.12 slow                        119   1044    120      0   9980     11   2059      0  completed
+3.1     3  move 0.078 -0.133 0.800 slow          127   1178      0     23      0     10   1451   3162  completed
+3.2     3  open o1:1                             127   1178     23     45   1407      0    976   2187  completed
+3.3     3  lift 0.10 normal                      127   1178     68     14   2369     11   1251    936  completed
+3.4     3  query "orange block"                  127   1178     82     24   3596      -    935      0  ok
+4.1     4  move 0.35 -0.15 0.95 normal           129   1077   7943     52      0     18   2224  12229  completed
+4.2     4  reach o3:1 pregrasp normal            129   1077   7995     19   2207    145   6750   5477  completed
+4.3     4  reach o3:1 grasp slow                 129   1077   8161    123   8688     13   2741   2736  completed
+4.4     4  close o3:1 firm                       129   1077   8284     99  11330      0   1109   1627  completed
+4.5     4  lift 0.12 slow                        129   1077   8383    247  12192     11   1626      0  completed
+5.1     5  reach o1:1 preplace normal            118    414      0     35      0     65   3058   3256  completed
+5.2     5  reach o1:1 support slow               118    414     36     38   3020     13   1638   1618  completed
+5.3     5  open o1:1                             118    414     74    142   4516      0    837    781  completed
+5.4     5  lift 0.10 normal                      118    414    216     40   5314     35    780      0  completed
+6.1     6  reach o2:1 pregrasp normal            128   1103   1921     36      0   7572  10711   4178  completed
+6.2     6  reach o2:1 grasp slow                 128   1103   1957     29  10682     12   1454   2723  completed
+6.3     6  close o2:1 firm                       128   1103   1986     12  12125      0   1095   1628  completed
+6.4     6  lift 0.12 slow                        128   1103   2036     36  13145     12   1628      0  completed
+7.1     7  reach o3:2 preplace normal            128    706      0      1      0     56    947   3595  completed
+7.2     7  reach o3:2 support slow               128    706      1     38    909     11   1137   2458  completed
+7.3     7  open o3:2                             128    706     40     19   2028      0    856   1602  completed
+7.4     7  lift 0.10 normal                      128    706     59     50   2833     11   1601      0  completed
+8.1     8  inspect o2:2                          128    504   8232     66      0      -   2417      0  ok
+9.1     9  query "orange block"                  130  18266      0     41      0      -    970      0  ok
+10.1    10  reach o2:2 pregrasp normal            134   1614      0     37      0      3   1798      -  completed
+10.2    10  reach o2:2 grasp slow                 134   1614      0     37   1798     11   1584      -  completed
+10.3    10  close o2:2 firm                       134   1614      0     37      -      -      -      -  cancelled
+10.4    10  lift 0.12 slow                        134   1614      0     37      -      -      -      -  flushed
+10.5    10  observe                               134   1614     37     17      -      -      -      -  flushed

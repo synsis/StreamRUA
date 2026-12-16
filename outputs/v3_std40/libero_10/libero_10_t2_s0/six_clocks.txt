@@ -1,0 +1,22 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  skill o2:1 "turn on the stove" 80    5916   1350    495     66      0    374  15933      1  completed
+2.1     2  skill o2:1 "turn on the stove" 80    5928    420      0     14      0    472  16196      0  completed
+3.1     3  skill o2:1 "turn on the stove" 80    6045    229      0     77      0    429  14163      1  completed
+4.1     4  reach o1:1 pregrasp normal           4980    259      0     48      0      1    894   1422  completed
+4.2     4  reach o1:1 grasp slow                4980    259     48    103    791      0   1421      0  fault
+4.3     4  close o1:1 firm                      4980    259    152      0      -      -      -      -  flushed
+4.4     4  lift 0.12 slow                       4980    259    152      0      -      -      -      -  flushed
+5.1     5  skill o1:1 "pick up the moka po...     66    324      1     86      0    499  15235      0  completed
+6.1     6  reach o1:1 pregrasp normal          12287    350      0      1      0      1    375   1392  completed
+6.2     6  reach o1:1 grasp slow               12287    350      1    117    259      1   1312     79  fault
+6.3     6  close o1:1 firm                     12287    350    118      0      -      -      -      -  flushed
+6.4     6  lift 0.12 slow                      12287    350    118      0      -      -      -      -  flushed
+7.1     7  skill o1:1 "pick up the moka po...     79    942      0     59      0    640  12322      0  completed
+8.1     8  skill o1:1 "pick up the moka po...   7746    541      0    172      0    368  12986      0  completed
+9.1     9  reach o2:1 preplace normal           9523    295      0     52      0      1    754      0  fault
+9.2     9  reach o2:1 support slow              9523    295     53    118      -      -      -      -  flushed
+9.3     9  open o2:1                            9523    295    171      0      -      -      -      -  flushed
+9.4     9  lift 0.10 normal                     9523    295    171      0      -      -      -      -  flushed
+9.5     9  observe                              9523    295    171      0      -      -      -      -  flushed
+10.1    10  skill o1:1 "pick up the moka po...     94    314      0    106      0    368  18150      -  completed

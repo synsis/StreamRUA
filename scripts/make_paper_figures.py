@@ -33,26 +33,26 @@ plt.rcParams.update({
 
 
 def load_agg(name: str) -> dict:
-    p = OUT_ROOT / name / "aggregate.json"
-    if p.is_file():
-        return json.loads(p.read_text(encoding="utf-8"))
-    # Compute from per-task summaries if aggregate.json not written
+    # Prefer raw per-episode summaries first for full-precision, single-round aggregation
     subs = sorted((OUT_ROOT / name).glob("*/summary.json"))
-    eps = [json.loads(s.read_text(encoding="utf-8")) for s in subs]
-    wins = sum(1 for e in eps if e["success"])
-    ttfms = [e["ttfm_ms"] for e in eps if e.get("ttfm_ms") is not None]
-    return {
-        "n": len(eps),
-        "wins": wins,
-        "sr_pct": round(100.0 * wins / max(1, len(eps)), 1),
-        "mean_ttfm_ms": round(sum(ttfms) / len(ttfms), 1) if ttfms else 0.0,
-        "mean_wall_s": round(sum(e["wall_s"] for e in eps) / max(1, len(eps)), 2),
-        "mean_turns": round(sum(e["turns"] for e in eps) / max(1, len(eps)), 2),
-        "total_rebound": sum(e.get("commands_rebound", 0) for e in eps),
-        "total_invalidated": sum(e.get("commands_invalidated", 0) for e in eps),
-        "total_preemptions": sum(e.get("midstream_preemptions", 0) for e in eps),
-        "episodes": eps,
-    }
+    if subs:
+        eps = [json.loads(s.read_text(encoding="utf-8")) for s in subs]
+        wins = sum(1 for e in eps if e.get("success"))
+        ttfms = [e["ttfm_ms"] for e in eps if e.get("ttfm_ms") is not None]
+        return {
+            "n": len(eps),
+            "wins": wins,
+            "sr_pct": 100.0 * wins / max(1, len(eps)),
+            "mean_ttfm_ms": sum(ttfms) / len(ttfms) if ttfms else 0.0,
+            "mean_wall_s": sum(e["wall_s"] for e in eps) / max(1, len(eps)),
+            "mean_turns": sum(e["turns"] for e in eps) / max(1, len(eps)),
+            "total_rebound": sum(e.get("commands_rebound", 0) for e in eps),
+            "total_invalidated": sum(e.get("commands_invalidated", 0) for e in eps),
+            "total_preemptions": sum(e.get("midstream_preemptions", 0) for e in eps),
+            "episodes": eps,
+        }
+    p = OUT_ROOT / name / "aggregate.json"
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def make_arch_diagram() -> None:
@@ -97,7 +97,7 @@ def make_arch_diagram() -> None:
     # Top Row: Main Full-Duplex Pipeline (generous 0.62 gaps between outer borders)
     box(
         0.18, 2.82, 2.22, 1.84, "1. Live Ring & Scene Table",
-        "RGB-D + Wrist + Proprio (20 Hz)\nNon-privileged SAM3 SoM (o1..)\nVersioned o<id>:<inc> 3D table\nBBox midpoint + radial rim yaw\nZero privileged simulator state",
+        "RGB-D or Pure-RGB Stereo + Proprio\nNon-privileged SAM3 SoM (o1..)\nVersioned o<id>:<inc> 3D table\nBBox midpoint + rim/OBB geometry\nZero privileged simulator state",
         "#eff6ff", "#2563eb", "#1d4ed8",
     )
 
@@ -119,8 +119,8 @@ def make_arch_diagram() -> None:
         "#fdf2f8", "#db2777", "#be185d", pad=0.05, pad_top=0.10,
     )
     box(
-        9.42, 3.63, 2.84, 0.78, "Lane A: Geometric OSC_POSE",
-        "7D OSC_POSE | 20 Hz live pose refresh\nInline slip/stall check | grasp-offset receipt",
+        9.42, 3.63, 2.84, 0.78, "Lane A: Geometric & Bimanual IK",
+        "7D/6D OSC_POSE or 14D ARX-X5 IK\n20 Hz refresh | slip/stall | grasp offset",
         "#ffffff", "#e11d48", "#9f1239", title_fs=8.1, body_fs=7.0, pad=0.03, pad_top=0.09, body_gap=0.33,
     )
     box(
@@ -446,45 +446,54 @@ def make_dynamic_realtime_figure() -> None:
 
 
 def make_suites_and_ablations_figure() -> None:
-    """Figure 3: Full 80-task LIBERO-PRO Pareto, Cross-Simulator RoboSuite 25, & Controlled Ablations."""
+    """Figure 3: Full 80-task LIBERO-PRO Pareto, Cross-Sim RoboSuite 25, & Dual-Arm Pure-RGB RoboDojo 12."""
     vb = json.loads((OUT_ROOT / "verified_baselines.json").read_text(encoding="utf-8"))
     pro = vb["libero_pro_80_s2"]["ds1214_same_model_swap_task"]
 
-    # StreamRUA LIBERO-PRO-80 verified totals (Spatial 17/20, Object 14/20, Goal v2 7/20, Long10 5/20 = 43/80 = 53.75%)
-    s_sp_s = load_agg("exp3_spatial_swap_stream_adaptive")
-    s_sp_t = load_agg("pro80_adaptive/libero_spatial_task")
-    s_ob_s = load_agg("v2_duallane_512px/libero_object_swap_v2")
-    s_ob_t = load_agg("v2_duallane_512px/libero_object_task")
-    s_go_s = load_agg("v2_duallane_512px/libero_goal_swap_v2")
-    s_go_t = load_agg("v2_duallane_512px/libero_goal_task_v2")
-    s_lo_s = load_agg("v2_duallane_512px/libero_10_swap")
-    s_lo_t = load_agg("v2_duallane_512px/libero_10_task")
-    s_splits = [s_sp_s, s_sp_t, s_ob_s, s_ob_t, s_go_s, s_go_t, s_lo_s, s_lo_t]
+    # StreamRUA LIBERO-PRO-80 canonical v3 totals (51/80 = 63.8%, 25.7s)
+    pro_suites = [
+        "v3_pro80/libero_spatial_swap",
+        "v3_pro80/libero_spatial_task",
+        "v3_pro80/libero_object_swap",
+        "v3_pro80/libero_object_task",
+        "v3_pro80/libero_goal_swap",
+        "v3_pro80/libero_goal_task",
+        "v3_pro80/libero_10_swap",
+        "v3_pro80/libero_10_task",
+    ]
+    s_splits = [load_agg(s) for s in pro_suites]
     sr_pro80 = 100.0 * sum(x["wins"] for x in s_splits) / sum(x["n"] for x in s_splits)
     wall_pro80 = sum(x["mean_wall_s"] * x["n"] for x in s_splits) / sum(x["n"] for x in s_splits)
 
-    fig, axes = plt.subplots(1, 3, figsize=(11.6, 3.45))
+    fig, axes = plt.subplots(1, 3, figsize=(12.2, 3.55))
+
+    # Compute standalone pi0.5 PRO-80 exact raw mean wall and SR from embedded episode rows
+    pi_rows = []
+    for sp in sorted((OUT_ROOT / "v2_pi05_standalone_pro80").glob("*/summary.json")):
+        pi_rows.extend(json.loads(sp.read_text(encoding="utf-8")).get("episodes", []))
+    pi_wall = sum(r["wall_s"] for r in pi_rows) / len(pi_rows) if pi_rows else 28.25
+    pi_sr = 100.0 * sum(1 for r in pi_rows if r.get("success")) / len(pi_rows) if pi_rows else 17.5
 
     # Panel A: LIBERO-PRO-80 Accuracy vs Wall-Clock Pareto (same-model ds1214 + pi0.5)
     ax = axes[0]
     pts = [
         ("CaP-X", pro["baseline_capx_ds1214_pro80_s2"]["overall"]["mean_wall_s"], pro["baseline_capx_ds1214_pro80_s2"]["overall"]["sr_pct"], "#94a3b8", (6, 4)),
-        ("pi0.5\n(VLA)", 28.2, 17.5, "#a855f7", (6, -12)),
+        ("pi0.5\n(VLA)", pi_wall, pi_sr, "#a855f7", (7, -6)),
         ("uni-robot", pro["baseline_uni_ds1214_pro_s2"]["overall"]["mean_wall_s"], pro["baseline_uni_ds1214_pro_s2"]["overall"]["sr_pct"], "#64748b", (-42, -14)),
         ("HexaShell", pro["baseline_hexashell_ds1214_t100_pro_s2"]["overall"]["mean_wall_s"], pro["baseline_hexashell_ds1214_t100_pro_s2"]["overall"]["sr_pct"], "#64748b", (-52, -13)),
         ("K1", pro["baseline_k1_ds1214_pro_s2"]["overall"]["mean_wall_s"], pro["baseline_k1_ds1214_pro_s2"]["overall"]["sr_pct"], "#f59e0b", (-8, -15)),
-        ("Fast-RUA", pro["baseline_fastrua_ds1214_t100_pro_s2"]["overall"]["mean_wall_s"], pro["baseline_fastrua_ds1214_t100_pro_s2"]["overall"]["sr_pct"], "#0ea5e9", (-18, 8)),
+        ("Fast-RUA", pro["baseline_fastrua_ds1214_t100_pro_s2"]["overall"]["mean_wall_s"], pro["baseline_fastrua_ds1214_t100_pro_s2"]["overall"]["sr_pct"], "#0ea5e9", (-14, 9)),
         ("FlashRUA v2\n(static queue)", pro["flashrua_v2_ds1214_pro_s2_r5_full"]["overall"]["mean_wall_s"], pro["flashrua_v2_ds1214_pro_s2_r5_full"]["overall"]["sr_pct"], "#10b981", (7, 2)),
     ]
     for name, wl, sr, col, off in pts:
         ax.scatter(wl, sr, s=62, color=col, edgecolor="#1e293b", linewidth=0.7, zorder=3)
         ax.annotate(name, (wl, sr), xytext=off, textcoords="offset points", fontsize=7.4, color="#334155")
     # Highlight StreamRUA
-    ax.scatter(wall_pro80, sr_pro80, s=135, marker="*", color="#2563eb", edgecolor="#0f172a", linewidth=0.8, zorder=5)
+    ax.scatter(wall_pro80, sr_pro80, s=150, marker="*", color="#2563eb", edgecolor="#0f172a", linewidth=0.8, zorder=5)
     ax.annotate(
-        f"StreamRUA\n({sr_pro80:.1f}%, {wall_pro80:.0f}s)\n[Spatial: 85%]",
+        f"StreamRUA\n({sr_pro80:.1f}%, {wall_pro80:.1f}s)\n[4.8x-40.2x faster]",
         (wall_pro80, sr_pro80),
-        xytext=(-38, 11),
+        xytext=(8, 4),
         textcoords="offset points",
         fontsize=7.6,
         fontweight="bold",
@@ -498,59 +507,74 @@ def make_suites_and_ablations_figure() -> None:
     ax.set_title("(a) LIBERO-PRO 80 Accuracy vs. Speed")
     ax.grid(True, linestyle=":", alpha=0.45)
 
-    # Panel B: Cross-Simulator CaP-Gym RoboSuite 25 (StreamRUA vs K1)
+    # Panel B: Cross-Simulator CaP-Gym RoboSuite 25 (K1 vs FlashRUA vs StreamRUA)
     ax = axes[1]
     rs_k1 = vb["capgym_robosuite_25"]["ds1214_same_model"]["baseline_k1_ds1214_robosuite25"]["by_task"]
+    rs_fl = vb["capgym_robosuite_25"]["ds1214_same_model"]["flashrua_ds1214_capgym25"]["by_task"]
     rs_tasks = ["cube_lifting", "cube_stack", "cube_restack", "nut_assembly", "spill_wipe"]
-    rs_dirs = ["cube_lifting", "cube_stack", "cube_restack_v2", "nut_assembly", "spill_wipe"]
+    rs_dirs = ["cube_lifting", "cube_stack", "cube_restack_v2", "nut_assembly_v2", "spill_wipe_v2"]
     rs_labels = ["Lift", "Stack", "Restack", "Nut", "Wipe"]
     k1_sr = [rs_k1[t]["sr_pct"] for t in rs_tasks]
-    k1_wl = [rs_k1[t]["mean_wall_s"] for t in rs_tasks]
+    fl_sr = [rs_fl[t]["sr_pct"] for t in rs_tasks]
     st_aggs = [load_agg(f"v2_robosuite25/{d}") for d in rs_dirs]
     st_sr = [a["sr_pct"] for a in st_aggs]
     st_wl = [a["mean_wall_s"] for a in st_aggs]
+    st_tot_sr = 100.0 * sum(a["wins"] for a in st_aggs) / sum(a["n"] for a in st_aggs)
+    st_tot_wl = sum(a["mean_wall_s"] * a["n"] for a in st_aggs) / sum(a["n"] for a in st_aggs)
 
     x = np.arange(len(rs_labels))
-    w = 0.36
-    b1 = ax.bar(x - w / 2, k1_sr, w, label="K1 (56%, 685s)", color="#94a3b8")
-    b2 = ax.bar(x + w / 2, st_sr, w, label="StreamRUA (56%, 72s)", color="#2563eb")
-    for idx, (r2, sr, wl, kwl) in enumerate(zip(b2, st_sr, st_wl, k1_wl)):
-        if sr > 0:
-            ax.text(r2.get_x() + r2.get_width() / 2, sr + 2.5, f"{kwl/wl:.1f}x\nfaster", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color="#1d4ed8")
-        else:
-            ax.text(x[idx], 4.0, "0% both", ha="center", va="bottom", fontsize=7.0, color="#64748b")
+    w = 0.27
+    ax.bar(x - w, k1_sr, w, label="K1 (56%, 685s)", color="#94a3b8")
+    ax.bar(x, fl_sr, w, label="FlashRUA (64%, 203s)", color="#10b981")
+    b3 = ax.bar(x + w, st_sr, w, label=f"StreamRUA ({st_tot_sr:.0f}%, {st_tot_wl:.0f}s)", color="#2563eb")
+    for idx, (r3, sr, wl) in enumerate(zip(b3, st_sr, st_wl)):
+        dx = 0.06 if idx == 2 else 0.0
+        ax.text(r3.get_x() + r3.get_width() / 2 + dx, sr + 2.2, f"{sr:.0f}%\n{wl:.0f}s", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color="#1d4ed8")
     ax.set_xticks(x)
     ax.set_xticklabels(rs_labels)
     ax.set_ylabel("Success Rate (%, 5 seeds/task)")
-    ax.set_ylim(0, 122)
-    ax.set_title("(b) Cross-Sim RoboSuite 25 (9.5x Faster)")
-    ax.legend(frameon=False, loc="upper right", fontsize=7.4)
+    ax.set_ylim(0, 145)
+    ax.set_title("(b) Cross-Sim RoboSuite 25 (88% SR)")
+    ax.legend(frameon=False, loc="upper center", fontsize=6.9, ncol=2, columnspacing=0.9, handlelength=1.4)
 
-    # Panel C: Controlled Dispatch & Plugin/Safety Ablations (Spatial-Swap N=10)
+    # Panel C: Official RoboDojo Dual-Arm ARX-X5 (Pure RGB, Isaac Sim 5.1, 12 eps)
     ax = axes[2]
-    ab_specs = [
-        ("Full\n(adapt)", "exp3_spatial_swap_stream_adaptive", "#16a34a"),
-        ("Comp.\n(low)", "exp3_spatial_swap_complete_low", "#94a3b8"),
-        ("Stream\n(off)", "exp3_spatial_swap_stream_off", "#2563eb"),
-        ("w/o SoM\n(off)", "v2_plugin_ablations_v2/no_som_off", "#f59e0b"),
-        ("w/o Gate\n(adapt)", "v2_plugin_ablations/no_guard_adaptive", "#f97316"),
-        ("w/o SAM3\n(adapt)", "v2_plugin_ablations_v2/no_sam3_fair", "#ef4444"),
+    rd_fl = vb["robodojo_6task_12ep"]["ds1214_same_model"]["flashrua_ds1214_robodojo_5dim20_v3_matched6"]
+    rd_tasks = [
+        ("general_pickup", "Pickup"),
+        ("stack_blocks", "Blocks"),
+        ("stack_bowls", "Bowls"),
+        ("press_by_number", "Press#"),
+        ("put_bottles_into_dustbin", "Bottles"),
+        ("stack_blocks_by_language", "LangBlk"),
     ]
-    ab_labels = [s[0] for s in ab_specs]
-    ab_aggs = [load_agg(s[1]) for s in ab_specs]
-    ab_srs = [a["sr_pct"] for a in ab_aggs]
-    ab_cols = [s[2] for s in ab_specs]
-    x = np.arange(len(ab_labels))
-    bars = ax.bar(x, ab_srs, 0.56, color=ab_cols)
-    for rect, a in zip(bars, ab_aggs):
-        sr = a["sr_pct"]
-        wl = a["mean_wall_s"]
-        ax.text(rect.get_x() + rect.get_width() / 2, sr + 2.5, f"{sr:.0f}%\n{wl:.1f}s", ha="center", va="bottom", fontsize=7.1, fontweight="bold")
+    rd_eps = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((OUT_ROOT / "v3_robodojo_12ep").glob("*/summary.json"))]
+    fl_rd_sr, st_rd_sr, fl_rd_wl, st_rd_wl = [], [], [], []
+    for tkey, _ in rd_tasks:
+        fl_rd_sr.append(rd_fl["by_task"][tkey]["sr_pct"])
+        fl_rd_wl.append(rd_fl["by_task"][tkey]["mean_wall_s"])
+        teps = [e for e in rd_eps if e.get("task_name") == tkey]
+        st_rd_sr.append(100.0 * sum(1 for e in teps if e["success"]) / max(1, len(teps)))
+        st_rd_wl.append(sum(e["wall_s"] for e in teps) / max(1, len(teps)))
+    st_rd_tot_sr = 100.0 * sum(1 for e in rd_eps if e["success"]) / len(rd_eps)
+    st_rd_tot_wl = sum(e["wall_s"] for e in rd_eps) / len(rd_eps)
+
+    x = np.arange(len(rd_tasks))
+    w = 0.36
+    ax.bar(x - w / 2, fl_rd_sr, w, label=f"FlashRUA ({rd_fl['overall']['sr_pct']:.1f}%, {rd_fl['overall']['mean_wall_s']:.0f}s)", color="#10b981")
+    b2 = ax.bar(x + w / 2, st_rd_sr, w, label=f"StreamRUA ({st_rd_tot_sr:.1f}%, {st_rd_tot_wl:.0f}s)", color="#2563eb")
+    for idx, (r2, sr, wl, fwl) in enumerate(zip(b2, st_rd_sr, st_rd_wl, fl_rd_wl)):
+        sp = fwl / wl if wl > 0 else 0
+        if sr > 0:
+            ax.text(r2.get_x() + r2.get_width() / 2, sr + 2.2, f"{sr:.0f}%\n{sp:.1f}x", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color="#1d4ed8")
+        else:
+            ax.text(x[idx], 3.5, f"0% both\n({sp:.1f}x)", ha="center", va="bottom", fontsize=6.4, color="#64748b")
     ax.set_xticks(x)
-    ax.set_xticklabels(ab_labels, fontsize=7.4)
-    ax.set_ylabel("Spatial-Swap SR (%, N=10)")
-    ax.set_ylim(0, 106)
-    ax.set_title("(c) Controlled Dispatch & Plugin Ablations")
+    ax.set_xticklabels([t[1] for t in rd_tasks], fontsize=7.6)
+    ax.set_ylabel("Success Rate (%, 2 seeds/task)")
+    ax.set_ylim(0, 145)
+    ax.set_title("(c) Dual-Arm Pure-RGB RoboDojo (14-DoF)")
+    ax.legend(frameon=False, loc="upper center", fontsize=6.9, ncol=1)
 
     fig.tight_layout(pad=0.8)
     fig.savefig(FIG_DIR / "suites_and_ablations.pdf", bbox_inches="tight")

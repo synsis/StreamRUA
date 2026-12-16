@@ -1,0 +1,23 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+2.1     2  reach o1:1 pregrasp normal           7306    425      0     29      0      2   1340   3488  completed
+2.2     2  reach o1:1 grasp slow                7306    425     29    249   1172      1    641   2766  completed
+2.3     2  close o1:1 firm                      7306    425    278      0   1813      0   1113   1653  completed
+2.4     2  lift 0.12 slow                       7306    425    278      0   2926      1   1572     81  completed
+3.1     3  reach o2:1 preplace normal             81    238      0     28      1      1   2065   2277  completed
+3.2     3  reach o2:1 support slow                81    238     28    262   1883      0   1108   1090  completed
+3.3     3  open o2:1                              81    238    290      0   3068      0    530    482  completed
+3.4     3  lift 0.10 normal                       81    238    291      0   3663      1    353     65  completed
+3.5     3  observe                                81    238    291      0   4081      -      0      0  observe
+4.1     4  query "plate"                          65   1176      0      9      0      -   1484      0  ok
+5.1     5  reach o3:1 pregrasp normal           2735    272      0     36      0      1   2698      1  budget
+5.2     5  reach o3:1 grasp slow                2735    272     36    110      -      -      -      -  flushed
+5.3     5  close o3:1 firm                      2735    272    146      0      -      -      -      -  flushed
+5.4     5  lift 0.12 slow                       2735    272    146      0      -      -      -      -  flushed
+5.5     5  observe                              2735    272    146      0      -      -      -      -  flushed
+6.1     6  move -0.187 0.227 1.10 normal         154    506      0    144      0      1   1421     83  fault
+6.2     6  move -0.187 0.227 0.99 slow           154    506    144    114      -      -      -      -  flushed
+6.3     6  close o3:1 firm                       154    506    258      0      -      -      -      -  flushed
+6.4     6  lift 0.12 slow                        154    506    258     14      -      -      -      -  flushed
+6.5     6  observe                               154    506    272    203      -      -      -      -  flushed
+7.1     7  skill o3:1 "push the plate to t...     83    413      0     85      0    661  11488      -  completed

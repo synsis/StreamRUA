@@ -1,0 +1,5 @@
+{"t": 3.6553, "type": "scene_init", "task": "Turn off the stove", "true_task": "Turn off the stove", "n_elements": 1, "elements": ["o1:1 stove @(-0.261, 0.208, 0.926) z_top=0.932 rim=(-0.323, 0.231, 0.932) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 3.6557, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 12.5234, "type": "action_done", "epoch": 1, "cmd": "skill o1:1 \"turn off the stove\" 80", "status": "task_done", "fault": "", "steps": 45, "clocks": {"obs": 1692.7, "net": 2454.4, "inf": 488.4, "line": 45.6, "disp": 0.2, "phys_resp": 507.6, "exec": 5879.0, "fb": null, "frame_to_disp": 4681.4}}
+{"t": 12.5237, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 687, "content": "skill o1:1 \"turn off the stove\" 80"}
+{"t": 12.5238, "type": "run_done", "status": "success", "success": true, "turns": 1, "ttfm_ms": 3496.4, "wall_s": 8.868}

@@ -1,0 +1,42 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal            122    443   2295     37      0    198   8527   3100  completed
+1.2     1  reach o2:1 grasp slow                 122    443   2333    121   8406      7    908   2191  completed
+1.3     1  close o2:1 firm                       122    443   2454      0   9315      0   1216    974  completed
+1.4     1  lift 0.12 slow                        122    443   2541    170  10274     46    974      0  completed
+2.1     2  reach o1:1 preplace normal            133   1036      0      0      0     61   1997   3328  completed
+2.2     2  reach o1:1 support slow               133   1036      0     12   1986     39   1398   1930  completed
+2.3     2  open o1:1                             133   1036     12     17   3368      0    925   1005  completed
+2.4     2  lift 0.10 normal                      133   1036     28     46   4248     58   1004      0  completed
+3.1     3  reach o3:1 pregrasp normal            127    486    596     33      0    170   6407   3151  completed
+3.2     3  reach o3:1 grasp slow                 127    486    629    130   6279     11   1753   1398  completed
+3.3     3  close o3:1 firm                       127    486    758      0   8031      0   1397      0  fault
+3.4     3  lift 0.12 slow                        127    486    758      0      -      -      -      -  flushed
+4.1     4  inspect o3:1                          147   4123      0    122      0      -   2496      1  ok
+4.2     4  observe                               147   4123    122   2496      0      -      -      -  flushed_after_inspect
+5.1     5  open                                  126    410   2906     16      0      0   1152   6001  completed
+5.2     5  reach o3:1 pregrasp normal            126    410   2944     32   1099     10   3086   2915  completed
+5.3     5  reach o3:1 grasp slow                 126    410   2977     30   4155     11   1754   1161  completed
+5.4     5  close o3:1 firm                       126    410   3006     18   5891      0   1160      0  fault
+5.5     5  lift 0.12 slow                        126    410   3025     38      -      -      -      -  flushed
+6.1     6  inspect o3:1                          124   2016      0     56      0      -   2339      0  ok
+7.1     7  delta 0 -0.008 -0.012 slow            125   1038  17308     74      0      3    527   1194  completed
+7.2     7  close o3:1 firm                       125   1038  17385     19    505      0   1194      0  fault
+7.3     7  lift 0.12 slow                        125   1038  17404     66      -      -      -      -  flushed
+8.1     8  reach o3:1 pregrasp normal            126    842      0     46      0     11   2951   3039  completed
+8.2     8  reach o3:1 grasp slow                 126    842     46     32   2919     11   1807   1231  completed
+8.3     8  close o3:1 firm                       126    842     78     23   4704      0   1230      0  fault
+8.4     8  lift 0.12 slow                        126    842    101     23      -      -      -      -  flushed
+9.1     9  inspect o3:1                          135   1064      0    107      0      -   2318      0  ok
+10.1    10  delta 0 -0.012 -0.006 slow            125   1357   5601     37      0      2    521   1164  completed
+10.2    10  close o3:1 firm                       125   1357   5661     17    482      0   1164      0  fault
+10.3    10  observe                               125   1357   5678     45      -      -      -      -  flushed
+11.1    11  reach o3:1 pregrasp normal            125    391      0     74      0     11   3046   5477  completed
+11.2    11  reach o3:1 grasp slow                 125    391     74     38   3009     12   2033   3444  completed
+11.3    11  close o3:1 firm                       125    391    112     38   5004      0   1445   1999  completed
+11.4    11  lift 0.12 slow                        125    391    150     42   6406     11   1999      0  completed
+12.1    12  reach o2:2 preplace normal            126    504      0      0      0   8272  12303   3659  completed
+12.2    12  reach o2:2 support slow               126    504      0      8  12296     11   1572   2086  completed
+12.3    12  open o2:2                             126    504      8     39  13829      0    932   1154  completed
+12.4    12  lift 0.10 normal                      126    504     46     39  14724     54   1153      0  completed
+13.1    13  done "All three bowls nested up...    131   1255   1363    178      0      -      0      -  done_claimed
