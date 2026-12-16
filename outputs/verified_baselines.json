@@ -833,7 +833,7 @@
         "model": "deepseek-v41-flash-1017",
         "date": "2026-12-15 11:55:43",
         "init_state": 2,
-        "perturbation_scope": "object+lan (80 tasks \u2014 DIFFERENT SCOPE from swap+task!)",
+        "perturbation_scope": "object+lan (80 tasks — DIFFERENT SCOPE from swap+task!)",
         "status": "complete",
         "note": "PRIOR MODEL deepseek-v41-flash-1017 AND DIFFERENT PERTURBATION SCOPE (object+lan, NOT swap+task). Do NOT compare directly against swap+task!",
         "calls_metric": "planner wakeups",
@@ -1004,48 +1004,43 @@
         "date": "2026-12-16 07:59:36",
         "init_state": 1,
         "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
-        "status": "partial_in_progress (21/40, in_progress_dirs=['libero_goal_t0', 'libero_goal_t2'])",
+        "status": "complete",
         "calls_metric": "LLM planner calls/turns",
         "overall": {
-          "n": 21,
-          "wins": 16,
-          "sr_pct": 76.19,
-          "errors": 0,
-          "mean_wall_s": 175.19,
-          "wall_valid_n": 21,
-          "mean_calls": 21.52,
-          "calls_valid_n": 21
+          "wins": 29,
+          "n": 40,
+          "sr_pct": 72.5,
+          "mean_wall_s": 269.26,
+          "mean_calls": 26.38
         },
         "by_suite": {
+          "libero_10": {
+            "wins": 6,
+            "n": 10,
+            "sr_pct": 60.0,
+            "mean_wall_s": 417.06,
+            "mean_calls": 37.7
+          },
           "libero_goal": {
-            "n": 1,
-            "wins": 1,
-            "sr_pct": 100.0,
-            "errors": 0,
-            "mean_wall_s": 58.2,
-            "wall_valid_n": 1,
-            "mean_calls": 6.0,
-            "calls_valid_n": 1
+            "wins": 8,
+            "n": 10,
+            "sr_pct": 80.0,
+            "mean_wall_s": 297.9,
+            "mean_calls": 23.2
           },
           "libero_object": {
-            "n": 10,
             "wins": 10,
+            "n": 10,
             "sr_pct": 100.0,
-            "errors": 0,
             "mean_wall_s": 121.56,
-            "wall_valid_n": 10,
-            "mean_calls": 22.2,
-            "calls_valid_n": 10
+            "mean_calls": 22.2
           },
           "libero_spatial": {
-            "n": 10,
             "wins": 5,
+            "n": 10,
             "sr_pct": 50.0,
-            "errors": 0,
             "mean_wall_s": 240.51,
-            "wall_valid_n": 10,
-            "mean_calls": 22.4,
-            "calls_valid_n": 10
+            "mean_calls": 22.4
           }
         },
         "in_progress_dirs": [

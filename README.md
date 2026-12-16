@@ -112,7 +112,7 @@ All StreamRUA results enforce strict unmodified 20 Hz `OSC_POSE` control, zero p
 
 ### 3. Standard `LIBERO` (40 Tasks), Cross-Simulator `RoboSuite 1.5` (25 Tasks), & `GPT-6.3-Astra` Transfer
 
-- **Standard `LIBERO` (40 tasks, `state=0`)**: **`60.0% (24/40)`** (`Spatial 80% | Object 60% | Goal 70% | Long-10 30%`) in **`72.6 s`** and **`4.13` turns** (for reference, same-model `K1` on `state=1` attains `60.0%` in `900.9 s`).
+- **Standard `LIBERO` (40 tasks, `state=0`)**: **`60.0% (24/40)`** (`Spatial 80% | Object 60% | Goal 70% | Long-10 30%`) in **`72.64 s`** and **`4.13` turns** — same-machine `state=1` reference baselines: $\pi_{0.5}$ `95.0% (60.6 s)`, `FlashRUA` `70.0% (181.5 s, 9.5 wakeups)`, `Fast-RUA` `72.5% (269.3 s, 26.4 calls)`, `Robo-Harness K1` `60.0% (900.9 s, 38.8 calls)`.
 - **Cross-Simulator CaP-Gym `RoboSuite 1.5` (25 tasks, seeds `0..4`)**: **`56.0% (14/25)`** (`cube_lifting 5/5 @ 10.3 s [17.3×↓]`, `cube_stack 5/5 @ 29.2 s [12.1×↓]`, `cube_restack 4/5 @ 87.3 s [7.6×↓]`, `nut_assembly 0/5`, `spill_wipe 0/5`) in **`72.4 s`** and **`7.96` turns** — matching `Robo-Harness K1` (`56.0%, 685.2 s, 38.0 calls`) at **9.5× faster wall-clock**.
 - **Frontier Backend Transfer (`GPT-6.3-Astra` via OpenAI `/v1/responses` SSE)**: **`100% (2/2)`** on Spatial-Swap + SAM3/SoM, **`20.0% (2/10, 0 errors)`** on complete 10-task `LIBERO-Long` Swap (solving `t5` where `DeepSeek-V4.1-Flash` failed and beating standalone $\pi_{0.5}$'s `0/10`), and **`0/3`** without SAM3/SoM (including 1/3 HTTP `ReadError`).
 

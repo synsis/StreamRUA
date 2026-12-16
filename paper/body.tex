@@ -283,7 +283,7 @@ $\pi_{0.5}$ (standalone VLA)~\cite{black2024pi0} & 50.0 (10/20) & 5.0 (1/20) & 1
 \end{figure*}
 
 \paragraph{Standard \textsc{LIBERO} (40 Tasks) and Cross-Simulator \textsc{RoboSuite} 1.5 (25 Tasks).}
-On Standard \textsc{LIBERO} (\texttt{state=0}, Table~\ref{tab:std_robosuite}), StreamRUA attains \textbf{60.0\% (24/40)} in \textbf{72.6\,s} and \textbf{4.13} turns—including \textbf{80.0\%} Spatial, \textbf{60.0\%} Object, and \textbf{70.0\%} Goal where geometric primitives and in-distribution $\pi_{0.5}$ skills combine seamlessly (13 skill calls on Goal). For context, same-model \texttt{Robo-Harness K1} evaluated on a different initial state (\texttt{state=1}) attains 60.0\% (24/40) in 900.9\,s and 38.8 calls (reported as a reference rather than a matched-state comparison). To test simulator independence beyond \textsc{LIBERO}, we evaluate StreamRUA zero-shot on all 25 official CaP-Gym \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} episodes (5 tasks $\times$ 5 seeds). StreamRUA reaches \textbf{100\% (5/5)} on \texttt{cube\_lifting} in 1.0 streamed turn and \textbf{10.3\,s} (\textbf{17.3$\times$} faster than \texttt{K1}'s 178.1\,s), \textbf{100\% (5/5)} on \texttt{cube\_stack} in 2.0 turns and \textbf{29.2\,s} (\textbf{12.1$\times$} faster), and \textbf{80\% (4/5)} on \texttt{cube\_restack} in \textbf{87.3\,s} (\textbf{7.6$\times$} faster) after height-aware deduplication preserved vertically stacked cubes. Both StreamRUA and \texttt{K1} score 0/5 on fine-tolerance peg insertion (\texttt{nut\_assembly}) and 6-DoF continuous wiping (\texttt{spill\_wipe}), yielding a matched-seed \textbf{56.0\% (14/25)} tie with \texttt{K1} at \textbf{9.5$\times$} lower wall-clock (72.4\,s vs.\ 685.2\,s) and \textbf{4.8$\times$} fewer planner calls (7.96 vs.\ 38.0).
+On Standard \textsc{LIBERO} (\texttt{state=0}, Table~\ref{tab:std_robosuite}), StreamRUA attains \textbf{60.0\% (24/40)} in \textbf{72.64\,s} and \textbf{4.13} turns—including \textbf{80.0\%} Spatial, \textbf{60.0\%} Object, and \textbf{70.0\%} Goal where geometric primitives and in-distribution $\pi_{0.5}$ skills combine seamlessly (13 skill calls on Goal). For context, same-machine \texttt{state=1} reference baselines report 95.0\% in 60.64\,s for in-distribution standalone $\pi_{0.5}$, 70.0\% in 181.53\,s (9.53 wakeups) for \texttt{FlashRUA}, 72.5\% in 269.26\,s (26.38 calls) for \texttt{Fast-RUA}, and 60.0\% in 900.92\,s (38.75 calls) for \texttt{Robo-Harness K1} (noted as \texttt{state=1} references rather than matched-state pairings; StreamRUA's 72.64\,s wall-clock is 2.5$\times$--12.4$\times$ lower than these turn-blocking RUAs). To test simulator independence beyond \textsc{LIBERO}, we evaluate StreamRUA zero-shot on all 25 official CaP-Gym \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} episodes (5 tasks $\times$ 5 seeds). StreamRUA reaches \textbf{100\% (5/5)} on \texttt{cube\_lifting} in 1.0 streamed turn and \textbf{10.3\,s} (\textbf{17.3$\times$} faster than \texttt{K1}'s 178.1\,s), \textbf{100\% (5/5)} on \texttt{cube\_stack} in 2.0 turns and \textbf{29.2\,s} (\textbf{12.1$\times$} faster), and \textbf{80\% (4/5)} on \texttt{cube\_restack} in \textbf{87.3\,s} (\textbf{7.6$\times$} faster) after height-aware deduplication preserved vertically stacked cubes. Both StreamRUA and \texttt{K1} score 0/5 on fine-tolerance peg insertion (\texttt{nut\_assembly}) and 6-DoF continuous wiping (\texttt{spill\_wipe}), yielding a matched-seed \textbf{56.0\% (14/25)} tie with \texttt{K1} at \textbf{9.5$\times$} lower wall-clock (72.4\,s vs.\ 685.2\,s) and \textbf{4.8$\times$} fewer planner calls (7.96 vs.\ 38.0).
 
 \begin{table}[t]
 \centering
@@ -294,12 +294,15 @@ On Standard \textsc{LIBERO} (\texttt{state=0}, Table~\ref{tab:std_robosuite}), S
 \toprule
 Benchmark & Split / Method & SR (\%) & Mean TTFM (ms) & Mean Turns/Calls & Mean Wall (s) \\
 \midrule
-\multirow{6}{*}{Standard \textsc{LIBERO} (40)}
+\multirow{9}{*}{Standard \textsc{LIBERO} (40)}
   & StreamRUA \texttt{libero\_spatial} (10) & 80.0 (8/10) & 933.2 & 2.20 & 39.21 \\
   & StreamRUA \texttt{libero\_object} (10) & 60.0 (6/10) & 2822.5 & 2.70 & 57.08 \\
   & StreamRUA \texttt{libero\_goal} (10) & 70.0 (7/10) & 1116.6 & 3.20 & 51.62 \\
   & StreamRUA \texttt{libero\_10} (10) & 30.0 (3/10) & 2277.3 & 8.40 & 142.64 \\
-  & \textbf{StreamRUA Overall (40, \texttt{state=0})} & \textbf{60.0} (24/40) & 1787.4 & \textbf{4.13} & \textbf{72.64} \\
+  & \textbf{StreamRUA Overall (40, \texttt{state=0})} & 60.0 (24/40) & 1787.4 & \textbf{4.13} & \textbf{72.64} \\
+  & $\pi_{0.5}$ Standalone Ref.\ (40, \texttt{state=1}) & \textbf{95.0} (38/40) & --- & --- & 60.64 \\
+  & \texttt{FlashRUA} Ref.\ (40, \texttt{state=1}) & 70.0 (28/40) & --- & 9.53 & 181.53 \\
+  & \texttt{Fast-RUA} Ref.\ (40, \texttt{state=1}) & 72.5 (29/40) & --- & 26.38 & 269.26 \\
   & \texttt{Robo-Harness K1} Ref.\ (40, \texttt{state=1}) & 60.0 (24/40) & --- & 38.75 & 900.92 \\
 \midrule
 \multirow{7}{*}{CaP-Gym \textsc{RoboSuite} (25)}
