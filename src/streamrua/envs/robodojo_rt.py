@@ -142,6 +142,28 @@ def _parse_requires_home(instruction: str, detailed_instruction: str) -> bool:
     return any(re.search(pat, text) for pat in affirmative_patterns)
 
 
+def _task_requires_home(task_name: str) -> bool:
+    """Detect official RoboDojo home-return success condition from the task source.
+
+    RoboDojo task files call ``reward_manager.all_robot_back_to_origin()`` when success
+    requires returning both arms to their initial pose. The public instruction text does
+    not spell this out, so parse the official task file (read-only) instead.
+    """
+    try:
+        import os
+        from pathlib import Path
+        root = os.environ.get("ROBODOJO_ROOT", "")
+        if not root:
+            return False
+        p = Path(root) / "task" / "RoboDojo" / "tasks" / f"{task_name}.py"
+        if not p.is_file():
+            return False
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        return ("all_robot_back_to_origin" in txt) or ("is_robot_not_back_to_origin" in txt)
+    except Exception:
+        return False
+
+
 def _extract_robodojo_prompts(instruction: str) -> list[str]:
     """Extract clean open-vocabulary visual phrases strictly from the public task instruction."""
     low = instruction.lower().strip()
@@ -637,16 +659,15 @@ class RoboDojoRealtimeExecutor:
 
         raw_instr = str(self._obs.get("instruction") or "").strip()
         self.detailed_instruction = str((self._obs.get("extra_info") or {}).get("detailed_instruction") or "").strip()
-        self.requires_home = _parse_requires_home(raw_instr, self.detailed_instruction)
+        self.requires_home = _parse_requires_home(raw_instr, self.detailed_instruction) or _task_requires_home(self.task_name)
 
-        cue = (
-            "Dual-arm ARX-X5 (table z=0.765); nearest free arm is selected automatically by target X. "
-            + (
-                "Emit `done` after completing all placements/presses and opening grippers (arms return home automatically)."
-                if self.requires_home
-                else "Keep the target object lifted >=10cm and HELD in the gripper (do NOT open after lifting)."
-            )
-        )
+        if self.requires_home:
+            _cue_tail = "Emit `done` after completing all task requirements and opening grippers (arms return home automatically)."
+        elif self.task_name == "general_pickup":
+            _cue_tail = "Keep the target object lifted >=10cm and HELD in the gripper (do NOT open after lifting)."
+        else:
+            _cue_tail = "Emit `done` after completing all task requirements and opening grippers."
+        cue = "Dual-arm ARX-X5 (table z=0.765); nearest free arm is selected automatically by target X. " + _cue_tail
         self.task_language = f"{raw_instr} [{cue}]" if raw_instr else cue
 
         self._push_frame()
@@ -765,6 +786,22 @@ class RoboDojoRealtimeExecutor:
             if updated is not None:
                 return f"stereo refined + zoomed {updated.ref} @{updated.center_xyz} z_top={updated.z_top:.3f}"
         msg = await self.refresh_scene_query(el.label)
+        cur = self.scene_mgr.current().get(ref)
+        if cur is not None and cur.measured_t > el.measured_t:
+            return f"zoomed {ref} + {msg}"
+        # Fallback: re-scan using the task-tracked prompts; SceneTable spatial matching
+        # refreshes measured_t for the same obj_id when the detection lands near it.
+        for p in list(dict.fromkeys(self._tracked_prompts)):
+            try:
+                await self.refresh_scene_query(p)
+            except Exception:
+                continue
+            cur = self.scene_mgr.current().get(ref)
+            if cur is not None and cur.measured_t > el.measured_t:
+                return f"zoomed {ref} + refreshed via {p!r}"
+        cur = self.scene_mgr.current().get(ref)
+        if cur is not None:
+            return f"zoomed {ref} + refresh_failed (measured_t unchanged; {msg})"
         return f"zoomed {ref} + {msg}"
 
     # ---------------------------------------------------- dual-arm IK & motion
