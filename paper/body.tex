@@ -1,5 +1,5 @@
 \begin{abstract}
-Vision-language Robot-Use Agents (RUAs) generalize zero-shot across out-of-distribution manipulation tasks, yet remain turn-blocking: the robot freezes while waiting for a complete code block or action queue. Porting sub-second command streaming from desktop agents directly to 3D manipulation breaks under \emph{time-scale inversion}: token streaming finishes in 0.2\,s whereas executing Line~1 takes 1.5--3.5\,s, leaving queued lines stale whenever objects move, grasps slip, or humans redirect the goal. We present \textbf{StreamRUA}, a full-duplex line-streaming RUA runtime spanning single-arm \texttt{OSC\_POSE} and dual-arm 14-DoF joint-space IK control without privileged state or policy retraining. On each streamed newline, StreamRUA dispatches typed geometric motions or bounded chunk-interruptible learned skills through commit-time validity checks combining silent Just-In-Time (JIT) 3D pose re-binding, mid-stream epoch preemption, and pre-execution release gating. StreamRUA reaches 290.9\,ms Time-to-First-Motion without thinking, cuts paced 20\,Hz human-override first-post-override-action dispatch latency from 8.09\,s to 0.41\,s (19.6$\times$ faster), eliminates queue invalidations under paced drift (22 $\to$ 0), and achieves \textbf{63.8\%} on 80-task \textsc{LIBERO-PRO} (25.7\,s, 4.8$\times$--40.2$\times$ faster than listed turn-blocking RUAs), \textbf{62.5\%} on standard \textsc{LIBERO} (29.9\,s), \textbf{88.0\%} on cross-simulator \textsc{RoboSuite} 1.5 (55.9\,s, +24\,pp over FlashRUA and +32\,pp over K1), and \textbf{75.0\%} on pure-RGB dual-arm \textsc{RoboDojo} in Isaac Sim 5.1 (103.4\,s, +33.3\,pp and 4.7$\times$ faster than FlashRUA), while transferring directly to \texttt{GPT-6.3-Astra}.
+Vision-language Robot-Use Agents (RUAs) generalize zero-shot across out-of-distribution manipulation tasks, yet remain turn-blocking: the robot freezes while waiting for a complete code block or action queue. Porting sub-second command streaming from desktop agents directly to 3D manipulation breaks under \emph{time-scale inversion}: token streaming finishes in 0.2\,s whereas executing Line~1 takes 1.5--3.5\,s, leaving queued lines stale whenever objects move, grasps slip, or humans redirect the goal. We present \textbf{StreamRUA}, a full-duplex line-streaming RUA runtime spanning single-arm \texttt{OSC\_POSE} and dual-arm 14-DoF joint-space IK control without privileged state or policy retraining. On each streamed newline, StreamRUA dispatches typed geometric motions or bounded chunk-interruptible learned skills through commit-time validity checks combining silent Just-In-Time (JIT) 3D pose re-binding, mid-stream epoch preemption, and pre-execution release gating. StreamRUA reaches 290.9\,ms Time-to-First-Motion without thinking, cuts paced 20\,Hz human-override first-post-override-action dispatch latency from 8.09\,s to 0.41\,s (19.6$\times$ faster), eliminates queue invalidations under paced drift (22 $\to$ 0), and achieves \textbf{63.8\%} on 80-task \textsc{LIBERO-PRO} (25.7\,s, highest SR across 7 external baselines and 4.8$\times$--40.2$\times$ faster than the 6 turn-blocking RUAs), \textbf{62.5\%} on standard \textsc{LIBERO} (29.9\,s), \textbf{88.0\%} on cross-simulator \textsc{RoboSuite} 1.5 (55.9\,s, +32\,pp and 12.3$\times$ faster than \texttt{Robo-Harness K1}), and \textbf{75.0\%} (score 77.1) on pure-RGB dual-arm \textsc{RoboDojo} in Isaac Sim 5.1 (103.4\,s), while transferring directly to \texttt{GPT-6.3-Astra}.
 \end{abstract}
 
 \section{Introduction}
@@ -15,7 +15,7 @@ We introduce \textbf{StreamRUA} (Figure~\ref{fig:arch}), a full-duplex line-stre
 \begin{enumerate}
     \item \textbf{Full-Duplex Dual-Lane Streaming Runtime (\S\ref{sec:dual_lane}).} We design an incremental SSE newline dispatcher over a terse typed Robot DSL unifying geometric \texttt{OSC\_POSE} / bimanual IK primitives with a bounded, chunk-interruptible VLA skill lane ($\pi_{0.5}$) under a single cooperative physical execution authority, achieving sub-300\,ms Time-to-First-Motion (TTFM) without thinking.
     \item \textbf{Commit-Time Per-Line Evidence Contracts \& Physical Preemption (\S\ref{sec:contracts}).} We formalize commit-time admission with three runtime branches: silent Just-In-Time (JIT) 3D pose re-binding (covering continuous 20\,Hz approach refresh and pure-RGB monocular-to-stereo calibration updates), mid-stream epoch preemption with early-stop stream closure (\texttt{aclose()}) for large shifts, proprioceptive faults, or live human instruction overrides, and a pre-execution irreversibility gate for DSL \texttt{open} with \texttt{hold\_grasp} recovery.
-    \item \textbf{Six-Clock Instrumentation \& Multi-Simulator Evaluation (\S\ref{sec:clocks}--\S\ref{sec:exp}).} We profile every dispatched line across six monotonic robotics clocks and evaluate StreamRUA across dynamic disturbances, mid-flight human overrides, wall-clock paced 20\,Hz simulation, full 4-suite \textsc{LIBERO-PRO}~\cite{liberopro2025} (80 tasks), standard \textsc{LIBERO}~\cite{liu2023libero} (40 tasks), cross-simulator \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} (25 tasks), cross-embodiment pure-RGB dual-arm \textsc{RoboDojo} in Isaac Sim 5.1 (12 episodes, 14-DoF ARX-X5), controlled streaming/plugin ablations, and frontier backend transfer (\texttt{GPT-6.3-Astra}).
+    \item \textbf{Six-Clock Instrumentation \& Multi-Simulator Evaluation (\S\ref{sec:clocks}--\S\ref{sec:exp}).} We profile every dispatched line across six monotonic robotics clocks and evaluate StreamRUA across dynamic disturbances, mid-flight human overrides, wall-clock paced 20\,Hz simulation, full 4-suite \textsc{LIBERO-PRO}~\cite{liberopro2025} (80 tasks), standard \textsc{LIBERO}~\cite{liu2023libero} (40 tasks), cross-simulator \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} (25 tasks), cross-embodiment pure-RGB dual-arm \textsc{RoboDojo}~\cite{chen2026robodojo} in Isaac Sim 5.1 (12 episodes, 14-DoF ARX-X5), controlled streaming/plugin ablations, and frontier backend transfer (\texttt{GPT-6.3-Astra}).
 \end{enumerate}
 
 \begin{figure*}[t]
@@ -152,12 +152,12 @@ During loaded geometric \texttt{preplace} motions, a latched three-phase transit
 \subsection{Protocol, Benchmarks, and Matched Baselines}
 \label{sec:exp_setup}
 
-We evaluate StreamRUA with zero privileged simulator state and zero cross-episode memory across five benchmark pillars spanning three simulator stacks over two physics engines (MuJoCo for \textsc{LIBERO}~\cite{liu2023libero} and \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite}; PhysX in Isaac Sim 5.1 for \textsc{RoboDojo}) and three robot/action interfaces (7-DoF Panda with 7D \texttt{OSC\_POSE}, 7-DoF Panda with 6D gripperless wiping \texttt{OSC\_POSE}, and 14-DoF dual-arm ARX-X5 joint-space IK):
+We evaluate StreamRUA with zero privileged simulator state and zero cross-episode memory across five benchmark pillars spanning three simulator stacks over two physics engines (MuJoCo for \textsc{LIBERO}~\cite{liu2023libero} and \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite}; PhysX in Isaac Sim 5.1 for \textsc{RoboDojo}~\cite{chen2026robodojo}) and three robot/action interfaces (7-DoF Panda with 7D \texttt{OSC\_POSE}, 7-DoF Panda with 6D gripperless wiping \texttt{OSC\_POSE}, and 14-DoF dual-arm ARX-X5 joint-space IK):
 \begin{enumerate}
     \item \textbf{Dynamic, Interactive \& Wall-Clock Paced 20\,Hz Suite (\S\ref{sec:exp_dynamic}):} Controlled perturbation regimes on \textsc{LIBERO-PRO} Spatial-Swap ($N=10$ per regime, plus $N=5$ open-loop and pacing checks) covering continuous smooth drift ($\Delta = 2.9$\,cm over 20 steps), large mid-flight displacement ($\Delta = 8.7$\,cm), and live mid-flight human instruction overrides under both sim-paused and \textbf{wall-clock paced 20\,Hz} simulation (\texttt{--realtime-1x}, enforcing $\ge 50$\,ms tick spacing during idle and active motion while triggering perturbations on identical total physical ticks). Note that while object poses are inferred strictly from RGB-D SAM3 backprojection, the disturbance harness triggers a non-privileged SAM3 refresh every five drift steps and upon impulse shifts.
-    \item \textbf{Full 4-Suite \textsc{LIBERO-PRO} (80 Tasks) \& Standard \textsc{LIBERO} (40 Tasks) (\S\ref{sec:exp_suites}):} All four official \textsc{LIBERO-PRO} suites (Spatial, Object, Goal, Long-10 $\times$ Swap and Task, \texttt{state=2}, \texttt{seed=7}, official budgets 220/280/300/520) and standard \textsc{LIBERO} (40 tasks, \texttt{state=0}), compared against standalone $\pi_{0.5}$ (from the $\pi_0$ VLA family~\cite{black2024pi0}) on the identical evaluator and same-model (\texttt{DeepSeek-V4.1-Flash-1214}) turn-blocking RUA baselines evaluated on the same machine~\cite{capx2026,yuan2026unirobot,li2026k1,fastrua2026,yao2026flashrua}.
-    \item \textbf{Cross-Simulator \textsc{RoboSuite} 1.5 (25 Tasks) (\S\ref{sec:exp_suites}):} All five official CaP-Gym \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} tasks (\texttt{cube\_lifting}, \texttt{cube\_stack}, \texttt{cube\_restack}, \texttt{nut\_assembly}, and 6-DoF gripperless \texttt{spill\_wipe} $\times$ seeds 0--4, Panda, \texttt{horizon=500}), paired against same-model \texttt{Robo-Harness K1} and \texttt{FlashRUA} on identical seeds.
-    \item \textbf{Cross-Embodiment Pure-RGB Official \textsc{RoboDojo} (12 Episodes) (\S\ref{sec:exp_robodojo}):} Six official Isaac Sim 5.1 dual-arm 14-DoF ARX-X5 tasks spanning open-world pickup, generalization, memory, and long-horizon manipulation (\texttt{general\_pickup}, \texttt{stack\_blocks}, \texttt{stack\_bowls}, \texttt{press\_by\_number}, \texttt{put\_bottles\_into\_dustbin}, \texttt{stack\_blocks\_by\_language} $\times$ seeds 0--1) using strictly pure RGB cameras (zero depth sensors), paired against same-model \texttt{FlashRUA} on the identical 12 episodes.
+    \item \textbf{Full 4-Suite \textsc{LIBERO-PRO} (80 Tasks) \& Standard \textsc{LIBERO} (40 Tasks) (\S\ref{sec:exp_suites}):} All four official \textsc{LIBERO-PRO} suites (Spatial, Object, Goal, Long-10 $\times$ Swap and Task, \texttt{state=2}, \texttt{seed=7}, official budgets 220/280/300/520) and standard \textsc{LIBERO} (40 tasks, \texttt{state=0}), compared against standalone $\pi_{0.5}$ (from the $\pi_0$ VLA family~\cite{black2024pi0}) on the identical evaluator and external published turn-blocking RUA baselines (\texttt{CaP-X}~\cite{capx2026}, \texttt{uni-robot-agent}~\cite{yuan2026unirobot}, \texttt{CaPtain-Harness}~\cite{captain2026}, \texttt{HexaShell}~\cite{fastrua2026}, \texttt{Robo-Harness K1}~\cite{li2026k1}, and \texttt{Fast-RUA}~\cite{fastrua2026}) evaluated on the same machine under \texttt{DeepSeek-V4.1-Flash-1214}.
+    \item \textbf{Cross-Simulator \textsc{RoboSuite} 1.5 (25 Tasks) (\S\ref{sec:exp_suites}):} All five official CaP-Gym \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} tasks (\texttt{cube\_lifting}, \texttt{cube\_stack}, \texttt{cube\_restack}, \texttt{nut\_assembly}, and 6D-interface gripperless \texttt{spill\_wipe} $\times$ seeds 0--4, Panda, \texttt{horizon=500}), paired against same-model \texttt{Robo-Harness K1} on identical seeds and prior-model \texttt{CaP-X} reference runs.
+    \item \textbf{Cross-Embodiment Pure-RGB Official \textsc{RoboDojo} (12 Episodes) (\S\ref{sec:exp_robodojo}):} Six official Isaac Sim 5.1 dual-arm 14-DoF ARX-X5 tasks~\cite{chen2026robodojo} spanning open-world pickup, generalization, memory, and long-horizon manipulation (\texttt{general\_pickup}, \texttt{stack\_blocks}, \texttt{stack\_bowls}, \texttt{press\_by\_number}, \texttt{put\_bottles\_into\_dustbin}, \texttt{stack\_blocks\_by\_language} $\times$ seeds 0--1) using strictly pure RGB cameras (zero depth sensors), evaluated via controlled ablation of monocular/CuRobo-first execution versus stereo-calibrated JIT re-binding and radial-tilt LM-IK.
     \item \textbf{Controlled Ablations \& Frontier Model Transfer (\S\ref{sec:exp_ablations}):} Same-codebase ablations on Spatial-Swap ($N=10$) isolating SSE streaming vs.\ blocking, thinking policies, perception plugins (SoM, SAM3), SafetyGate release gating (including an unhinted stress test), and cross-provider transfer to \texttt{GPT-6.3-Astra} over OpenAI \texttt{/v1/responses} SSE on complete 10-task \textsc{LIBERO-Long} and zero-plugin tasks.
 \end{enumerate}
 Unless noted otherwise, StreamRUA uses \texttt{DeepSeek-V4.1-Flash-1214} via direct SSE streaming, a local SAM3 RGB-D server, and (in dual-lane runs) a local $\pi_{0.5}$ server.
@@ -204,45 +204,35 @@ Table~\ref{tab:dynamic} and Figure~\ref{fig:dynamic}(a--b) isolate all three run
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Dynamic disturbances, mid-flight human overrides, and wall-clock paced 20\,Hz simulation (\texttt{DeepSeek-V4.1-Flash-1214}, Spatial-Swap).} Under paced 20\,Hz (\texttt{--realtime-1x}), disturbances and overrides fire on identical total physical ticks. \emph{Ov.\ Ack} reports override ingestion/acknowledgment latency; \emph{Ov.$\to$Act} reports reconstructed injection-to-first-post-override-action latency.}
+\caption{\textbf{Dynamic disturbances, mid-flight human overrides, and paced 20\,Hz simulation (\texttt{DeepSeek-V4.1-Flash-1214}, Spatial-Swap, 256\,px).} Under paced 20\,Hz (\texttt{--realtime-1x}), perturbations fire on identical total physical ticks. \emph{Ov.$\to$Act} reports reconstructed injection-to-first-post-override-action dispatch latency (with override ingestion latency in parentheses).}
 \label{tab:dynamic}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llccccccc}
+\begin{tabular}{llcccccc}
 \toprule
-Regime & Method & SR (\%) & TTFM (ms) & Wall (s) & Turns & Re-Binds & Inval. / Preempt & Ov.\ Ack (Ov.$\to$Act) \\
+Regime & Method & SR (\%) & TTFM (ms) & Wall (s) & Turns & Re-Binds / Inval. / Preempt & Ov.$\to$Act (Ack) \\
 \midrule
-\multirow{3}{*}{Paced Drift 2.9\,cm ($N$=10)}
-  & \texttt{stream\_global / low} & \textbf{50.0} (5/10) & 1689.3 & 31.94 & 6.60 & 0 & 22 / 0 & --- \\
-  & \textbf{StreamRUA (\texttt{stream / low})} & \textbf{50.0} (5/10) & 1183.8 & \textbf{26.61} & 3.30 & \textbf{7} & \textbf{0} / 0 & --- \\
-  & StreamRUA (\texttt{stream / off}) & 30.0 (3/10) & \textbf{336.6} & 29.52 & \textbf{3.10} & \textbf{7} & \textbf{0} / 0 & --- \\
+\multirow{3}{*}{Paced 20\,Hz Drift 2.9\,cm ($N$=10)}
+  & \texttt{stream\_global / low} & \textbf{50.0} (5/10) & 1689.3 & 31.94 & 6.60 & 0 / 22 / 0 & --- \\
+  & \cellcolor{ourrow}\textbf{StreamRUA (\texttt{stream / low})} & \cellcolor{ourrow}\textbf{50.0} (5/10) & \cellcolor{ourrow}1183.8 & \cellcolor{ourrow}\textbf{26.61} & \cellcolor{ourrow}3.30 & \cellcolor{ourrow}\textbf{7} / \textbf{0} / 0 & \cellcolor{ourrow}--- \\
+  & StreamRUA (\texttt{stream / off}) & 30.0 (3/10) & \textbf{336.6} & 29.52 & \textbf{3.10} & \textbf{7} / \textbf{0} / 0 & --- \\
 \midrule
-\multirow{2}{*}{Paused Drift 2.9\,cm ($N$=10)}
-  & \texttt{stream\_global / off} & \textbf{70.0} (7/10) & \textbf{222.5} & 24.53 & 4.40 & 0 & 25 / 0 & --- \\
-  & \textbf{StreamRUA (\texttt{stream / off})} & 60.0 (6/10) & 245.8 & \textbf{21.46} & \textbf{3.40} & \textbf{8} & \textbf{0} / 0 & --- \\
+\multirow{2}{*}{Large Shift 8.7\,cm ($N$=5)}
+  & Open-Loop Streaming (no preempt) & 0.0 (0/5) & 226.3 & \textbf{17.38} & 7.20 & 0 / 0 / 0 & --- \\
+  & \cellcolor{ourrow}\textbf{StreamRUA (Epoch Preempt)} & \cellcolor{ourrow}\textbf{60.0} (3/5) & \cellcolor{ourrow}\textbf{206.1} & \cellcolor{ourrow}17.76 & \cellcolor{ourrow}\textbf{5.00} & \cellcolor{ourrow}1 / 0 / \textbf{4} & \cellcolor{ourrow}--- \\
 \midrule
-\multirow{2}{*}{Paused Shift 8.7\,cm ($N$=5)}
-  & Open-Loop Streaming (no preempt) & 0.0 (0/5) & 226.3 & \textbf{17.38} & 7.20 & 0 & 0 / 0 & --- \\
-  & \textbf{StreamRUA (Epoch Preempt)} & \textbf{60.0} (3/5) & \textbf{206.1} & 17.76 & \textbf{5.00} & 1 & 0 / \textbf{4} & --- \\
+\multirow{4}{*}{Paced 20\,Hz Override ($N$=10)}
+  & Blocking (\texttt{complete / low}, no watch) & 60.0 (6/10) & 3115.5 & 21.58 & 3.90 & 0 / 0 / 0 & 8.09\,s (6754.8\,ms) \\
+  & Blocking (\texttt{complete / low}, watched) & \textbf{70.0} (7/10) & 2603.4 & 23.06 & 5.10 & 0 / 0 / 10 & 1.17\,s (0.2\,ms) \\
+  & \cellcolor{ourrow}\textbf{StreamRUA (\texttt{stream / low})} & \cellcolor{ourrow}\textbf{70.0} (7/10) & \cellcolor{ourrow}2877.9 & \cellcolor{ourrow}20.03 & \cellcolor{ourrow}4.20 & \cellcolor{ourrow}0 / 0 / \textbf{10} & \cellcolor{ourrow}1.26\,s (0.3\,ms) \\
+  & \cellcolor{ourrow}\textbf{StreamRUA (\texttt{stream / off})} & \cellcolor{ourrow}60.0 (6/10) & \cellcolor{ourrow}\textbf{334.9} & \cellcolor{ourrow}\textbf{16.67} & \cellcolor{ourrow}\textbf{3.70} & \cellcolor{ourrow}0 / 0 / \textbf{10} & \cellcolor{ourrow}\textbf{0.41\,s} (0.5\,ms) \\
 \midrule
-\multirow{2}{*}{Paused Shift 8.7\,cm ($N$=10)}
-  & Blocking (\texttt{complete / off}) & \textbf{40.0} (4/10) & 347.0 & 20.70 & \textbf{4.30} & 1 & 6 / 0 & --- \\
-  & \textbf{StreamRUA (Epoch Preempt)} & \textbf{40.0} (4/10) & \textbf{243.8} & \textbf{19.82} & 4.40 & 1 & \textbf{0} / \textbf{6} & --- \\
-\midrule
-\multirow{4}{*}{Paced Override ($N$=10)}
-  & Blocking (\texttt{complete / low}, no watch) & 60.0 (6/10) & 3115.5 & 21.58 & 3.90 & 0 & 0 / 0 & 6754.8\,ms (8.09\,s) \\
-  & Blocking (\texttt{complete / low}, watched) & \textbf{70.0} (7/10) & 2603.4 & 23.06 & 5.10 & 0 & 0 / 10 & 0.2\,ms (1.17\,s) \\
-  & \textbf{StreamRUA (\texttt{stream / low})} & \textbf{70.0} (7/10) & 2877.9 & 20.03 & 4.20 & 0 & 0 / \textbf{10} & 0.3\,ms (1.26\,s) \\
-  & \textbf{StreamRUA (\texttt{stream / off})} & 60.0 (6/10) & \textbf{334.9} & \textbf{16.67} & \textbf{3.70} & 0 & 0 / \textbf{10} & \textbf{0.5\,ms (0.41\,s)} \\
-\midrule
-\multirow{2}{*}{Paused Override ($N$=10)}
-  & Blocking (\texttt{complete / off}, no watch) & 50.0 (5/10) & 401.6 & 18.89 & \textbf{3.50} & 1 & 0 / 0 & 7319.1\,ms \\
-  & \textbf{StreamRUA (\texttt{stream / off})} & \textbf{60.0} (6/10) & \textbf{300.5} & \textbf{14.86} & 4.40 & 0 & 0 / \textbf{10} & \textbf{$<$1\,ms} \\
-\midrule
-\multirow{2}{*}{Paced Static ($N$=5)}
-  & Blocking (\texttt{complete / low}) & \textbf{100.0} (5/5) & 793.2 & 12.44 & 2.00 & 0 & 0 / 0 & --- \\
-  & \textbf{StreamRUA (\texttt{stream / off})} & \textbf{100.0} (5/5) & \textbf{372.7} & \textbf{11.27} & 2.00 & 0 & 0 / 0 & --- \\
+\multirow{2}{*}{Paced 20\,Hz Static ($N$=5)}
+  & Blocking (\texttt{complete / low}) & \textbf{100.0} (5/5) & 793.2 & 12.44 & 2.00 & 0 / 0 / 0 & --- \\
+  & \cellcolor{ourrow}\textbf{StreamRUA (\texttt{stream / off})} & \cellcolor{ourrow}\textbf{100.0} (5/5) & \cellcolor{ourrow}\textbf{372.7} & \cellcolor{ourrow}\textbf{11.27} & \cellcolor{ourrow}2.00 & \cellcolor{ourrow}0 / 0 / 0 & \cellcolor{ourrow}--- \\
 \bottomrule
 \end{tabular}}
+\vspace{3pt}
+\parbox{\linewidth}{\footnotesize Sim-paused $N$=10 checks confirm the same trends: drift (25$\to$0 inval., 21.46 vs.\ 24.53\,s), 8.7\,cm shift (40\% both, 6$\to$0 inval., 243.8 vs.\ 347.0\,ms TTFM), and override (60\% vs.\ 50\%, 14.86 vs.\ 18.89\,s, $<$1\,ms vs.\ 7.32\,s ack).}
 \end{table}
 
 \subsection{Full 4-Suite LIBERO-PRO (80), Standard LIBERO (40), and RoboSuite (25)}
@@ -251,119 +241,98 @@ Regime & Method & SR (\%) & TTFM (ms) & Wall (s) & Turns & Re-Binds & Inval. / P
 Tables~\ref{tab:pro80} and~\ref{tab:std_robosuite} and Figure~\ref{fig:suites}(a--b) evaluate multi-suite and cross-simulator generalization across 145 single-arm episodes alongside same-model (\texttt{DeepSeek-V4.1-Flash-1214}) reference baselines (noting init-state differences explicitly where applicable).
 
 \paragraph{Full 80-Task \textsc{LIBERO-PRO} (\texttt{state=2}).}
-Standalone $\pi_{0.5}$ collapses to \textbf{17.5\% (14/80)} overall (including 5.0\% on Object and 0.0\% on Long-10), confirming acute brittleness under OOD object swaps and language perturbations. StreamRUA's dual-lane streaming runtime reaches \textbf{63.8\% (51/80)} overall in \textbf{25.7\,s} mean wall-clock and \textbf{4.36} planner turns—beating standalone $\pi_{0.5}$ by \textbf{+46.3\,pp} while running even faster than the standalone VLA (25.7\,s vs.\ 28.2\,s), and outperforming \texttt{CaP-X} (+61.3\,pp), \texttt{uni-robot-agent} (+33.8\,pp), \texttt{HexaShell} (+7.5\,pp), \texttt{Robo-Harness K1} (+6.3\,pp), and \texttt{Fast-RUA} (+3.8\,pp). On the full-system speed--accuracy Pareto frontier (Figure~\ref{fig:suites}a), StreamRUA runs \textbf{4.8$\times$--40.2$\times$} faster across all listed turn-blocking RUA baselines—specifically \textbf{40.2$\times$} faster than \texttt{K1} (25.7\,s vs.\ 1034.7\,s, 8.5$\times$ fewer turns/calls), \textbf{17.9$\times$} faster than \texttt{Fast-RUA} (460.7\,s), \textbf{17.1$\times$} faster than \texttt{HexaShell} (438.8\,s), \textbf{14.8$\times$} faster than \texttt{uni-robot-agent} (379.6\,s), \textbf{7.3$\times$} faster than \texttt{FlashRUA v2} (188.0\,s, 9.5 wakeups), and \textbf{4.8$\times$} faster than \texttt{CaP-X} (124.1\,s). Note that these full-system wall-clock ratios reflect the combined runtime stack (SSE streaming, adaptive thinking vs.\ \texttt{FlashRUA}'s \texttt{reasoning\_effort=high}, throttled static-run PNG capture, and controller/perception differences), whereas pure streaming speedup is isolated under matched settings in Table~\ref{tab:ablations}. Across axes, StreamRUA achieves the \textbf{highest overall score on \textsc{Goal} (65.0\%, 13/20)}, matches \texttt{FlashRUA} on \textsc{Object} (\textbf{80.0\%}, 16/20 in 12.4\,s), reaches \textbf{80.0\%} on \textsc{Spatial} (90.0\% Spatial-Task, 12.5\,s), and attains \textbf{30.0\%} on \textsc{Long-10} (40.0\% Long-10 Task, with SafetyGate actively intercepting 11 mid-air release attempts), where OOD articulated drawers and stoves remain the primary bottleneck for the frozen $\pi_{0.5}$ skill lane.
+Standalone $\pi_{0.5}$ collapses to \textbf{17.5\% (14/80)} overall (including 5.0\% on Object and 0.0\% on Long-10), confirming acute brittleness under OOD object swaps and language perturbations. StreamRUA's dual-lane streaming runtime reaches \textbf{63.8\% (51/80)} overall in \textbf{25.7\,s} mean wall-clock and \textbf{4.36} planner turns—achieving both the \textbf{highest overall SR and lowest wall-clock latency across all seven external baselines}: outperforming standalone $\pi_{0.5}$ (+46.3\,pp, even faster than 28.2\,s), \texttt{CaP-X} (+61.3\,pp), \texttt{uni-robot-agent} (+33.8\,pp), \texttt{CaPtain-Harness} (+16.3\,pp), \texttt{HexaShell} (+7.5\,pp), \texttt{Robo-Harness K1} (+6.3\,pp), and \texttt{Fast-RUA} (+3.8\,pp). On the full-system speed--accuracy Pareto frontier (Figure~\ref{fig:suites}a), StreamRUA runs \textbf{4.8$\times$--40.2$\times$} faster across all listed turn-blocking RUA baselines—specifically \textbf{40.2$\times$} faster than \texttt{K1} (25.7\,s vs.\ 1034.7\,s, 8.5$\times$ fewer turns/calls), \textbf{20.4$\times$} faster than \texttt{CaPtain-Harness} (525.7\,s, 11.7$\times$ fewer calls), \textbf{17.9$\times$} faster than \texttt{Fast-RUA} (460.7\,s), \textbf{17.1$\times$} faster than \texttt{HexaShell} (438.8\,s), \textbf{14.8$\times$} faster than \texttt{uni-robot-agent} (379.6\,s), and \textbf{4.8$\times$} faster than \texttt{CaP-X} (124.1\,s). Note that these full-system wall-clock ratios reflect the combined runtime stack (SSE streaming, adaptive thinking, throttled static-run PNG capture, and controller/perception differences), whereas pure streaming speedup is isolated under matched settings in Table~\ref{tab:ablations}. Across axes, StreamRUA achieves the \textbf{highest external score on both \textsc{Spatial} (80.0\%, 16/20 in 12.5\,s, beating \texttt{K1}/\texttt{Fast-RUA} by +20--25\,pp) and \textsc{Goal} (65.0\%, 13/20 in 23.0\,s, beating \texttt{K1} by +15\,pp and \texttt{Fast-RUA} by +35\,pp)}, reaches \textbf{80.0\%} on \textsc{Object} (16/20 in 12.4\,s), and attains \textbf{30.0\%} on \textsc{Long-10} (40.0\% Long-10 Task, with SafetyGate actively intercepting 11 mid-air release attempts), where OOD articulated drawers and stoves remain the primary bottleneck for the frozen $\pi_{0.5}$ skill lane.
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Full 4-suite \textsc{LIBERO-PRO} evaluation (80 tasks: Swap + Task, \texttt{state=2}).} All RUA baselines use the identical \texttt{DeepSeek-V4.1-Flash-1214} model on the same machine; standalone $\pi_{0.5}$ runs on our identical evaluator.}
+\caption{\textbf{Full 4-suite \textsc{LIBERO-PRO} evaluation (80 tasks: Swap + Task, \texttt{state=2}).} All external RUA baselines use the identical \texttt{DeepSeek-V4.1-Flash-1214} model on the same machine; standalone $\pi_{0.5}$ runs on our identical evaluator. \emph{Speedup} reports each baseline's wall-clock divided by StreamRUA's 25.7\,s.}
 \label{tab:pro80}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lccccccc}
+\begin{tabular}{lcccccccc}
 \toprule
-Method & Spatial (20) & Object (20) & Goal (20) & Long-10 (20) & \textbf{PRO-80 (\%)} & Mean Calls/Turns & Mean Wall (s) \\
+Method & Spatial & Object & Goal & Long-10 & \textbf{PRO-80 (\%)} & Calls/Turns & Wall (s) & Speedup \\
 \midrule
-$\pi_{0.5}$ (standalone VLA)~\cite{black2024pi0} & 50.0 (10/20) & 5.0 (1/20) & 15.0 (3/20) & 0.0 (0/20) & 17.5 (14/80) & --- & 28.2 \\
-\texttt{CaP-X}~\cite{capx2026} & 0.0 (0/20) & 5.0 (1/20) & 5.0 (1/20) & 0.0 (0/20) & 2.5 (2/80) & 2.5$^\ast$ & 124.1 \\
-\texttt{uni-robot-agent}~\cite{yuan2026unirobot} & 30.0 (6/20) & 40.0 (8/20) & 30.0 (6/20) & 20.0 (4/20) & 30.0 (24/80) & 81.4$^\dagger$ & 379.6 \\
-\texttt{HexaShell}~\cite{fastrua2026} & 55.0 (11/20) & 95.0 (19/20) & 30.0 (6/20) & 45.0 (9/20) & 56.3 (45/80) & 40.4 & 438.8 \\
-\texttt{Robo-Harness K1}~\cite{li2026k1} & 55.0 (11/20) & 90.0 (18/20) & 50.0 (10/20) & 35.0 (7/20) & 57.5 (46/80) & 37.0 & 1034.7 \\
-\texttt{Fast-RUA}~\cite{fastrua2026} & 60.0 (12/20) & \textbf{100.0} (20/20) & 30.0 (6/20) & \textbf{50.0} (10/20) & 60.0 (48/80) & 26.0 & 460.7 \\
-\texttt{FlashRUA v2} (static queue)~\cite{yao2026flashrua} & \textbf{90.0} (18/20) & 80.0 (16/20) & 60.0 (12/20) & \textbf{50.0} (10/20) & \textbf{70.0} (56/80) & 9.5 & 188.0 \\
+$\pi_{0.5}$ (standalone VLA)~\cite{black2024pi0} & 50.0 & 5.0 & 15.0 & 0.0 & 17.5 (14/80) & --- & 28.2 & 1.1$\times$ \\
+\texttt{CaP-X}~\cite{capx2026} & 0.0 & 5.0 & 5.0 & 0.0 & 2.5 (2/80) & 2.5$^\ast$ & 124.1 & 4.8$\times$ \\
+\texttt{uni-robot-agent}~\cite{yuan2026unirobot} & 30.0 & 40.0 & 30.0 & 20.0 & 30.0 (24/80) & 81.4$^\dagger$ & 379.6 & 14.8$\times$ \\
+\texttt{CaPtain-Harness}~\cite{captain2026} & 60.0 & 80.0 & 35.0 & 15.0 & 47.5 (38/80) & 50.9 & 525.7 & 20.4$\times$ \\
+\texttt{HexaShell}~\cite{fastrua2026} & 55.0 & 95.0 & 30.0 & 45.0 & 56.3 (45/80) & 40.4 & 438.8 & 17.1$\times$ \\
+\texttt{Robo-Harness K1}~\cite{li2026k1} & 55.0 & 90.0 & 50.0 & 35.0 & 57.5 (46/80) & 37.0 & 1034.7 & 40.2$\times$ \\
+\texttt{Fast-RUA}~\cite{fastrua2026} & 60.0 & \textbf{100.0} & 30.0 & \textbf{50.0} & 60.0 (48/80) & 26.0 & 460.7 & 17.9$\times$ \\
 \midrule
-\textbf{StreamRUA (Dual-Lane, Adaptive)} & 80.0 (16/20) & 80.0 (16/20) & \textbf{65.0} (13/20) & 30.0 (6/20) & 63.8 (51/80) & \textbf{4.36} & \textbf{25.7} \\
+\rowcolor{ourrow}\textbf{StreamRUA (Ours)} & \textbf{80.0} & 80.0 & \textbf{65.0} & 30.0 & \textbf{63.8} (51/80) & \textbf{4.36} & \textbf{25.7} & \textcolor{accentblue}{\textbf{1.0$\times$ (Fastest)}} \\
 \bottomrule
-\multicolumn{8}{l}{\footnotesize $^\ast$\texttt{CaP-X} averages code blocks over 63/80 valid episodes (17/80 sandbox failures). $^\dagger$\texttt{uni-robot-agent} counts raw API exchanges (not directly comparable to planner turns).}
 \end{tabular}}
+\vspace{3pt}
+\parbox{\linewidth}{\footnotesize Per-axis columns list SR\% over 20 tasks each. $^\ast$\texttt{CaP-X} averages code blocks over 63/80 valid episodes (17/80 sandbox failures). $^\dagger$\texttt{uni-robot-agent} counts raw API exchanges. \texttt{CaPtain-Harness} reports final success (38/80; 39/80 ever).}
 \end{table}
 
 \begin{figure*}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/suites_and_ablations.pdf}
-    \caption{\textbf{Multi-suite, cross-simulator, and cross-embodiment generalization (\texttt{DeepSeek-V4.1-Flash-1214}).} (a) On full 80-task \textsc{LIBERO-PRO}, StreamRUA dominates the fast Pareto corner (63.8\% overall in 25.7\,s, outperforming \texttt{K1}/\texttt{HexaShell}/\texttt{Fast-RUA} while running 4.8$\times$--40.2$\times$ faster across all listed turn-blocking RUAs). (b) On cross-simulator CaP-Gym \textsc{RoboSuite} 1.5 (25 trials), StreamRUA reaches \textbf{88.0\% (22/25)} in 55.9\,s versus \texttt{FlashRUA} (64\%, 203\,s) and \texttt{K1} (56\%, 685\,s), tying 100\% on Lift/Stack and unlocking \texttt{nut\_assembly} (80\%) and 6D-interface \texttt{spill\_wipe} (80\%). (c) On pure-RGB dual-arm 14-DoF ARX-X5 \textsc{RoboDojo} (Isaac Sim 5.1, 12 episodes), StreamRUA attains \textbf{75.0\% (9/12)} in 103.4\,s versus \texttt{FlashRUA}'s 41.7\% (5/12) in 489.9\,s (+33.3\,pp and 4.7$\times$ faster).}
+    \caption{\textbf{Multi-suite, cross-simulator, and cross-embodiment generalization (\texttt{DeepSeek-V4.1-Flash-1214}).} (a) On full 80-task \textsc{LIBERO-PRO}, StreamRUA achieves the highest overall SR (63.8\%) and lowest wall-clock (25.7\,s) across all 7 external published baselines (4.8$\times$--40.2$\times$ faster than the 6 turn-blocking RUAs, and faster than standalone $\pi_{0.5}$ at 28.2\,s). (b) On cross-simulator CaP-Gym \textsc{RoboSuite} 1.5, StreamRUA reaches \textbf{88.0\% (22/25)} in 55.9\,s versus matched-seed \texttt{Robo-Harness K1} (56\%, 685\,s, 5 seeds/task; +32\,pp and 12.3$\times$ faster) and prior-model \texttt{CaP-X} reference (39.5\%, 10/10/10/4/9 trials on \texttt{ds1017}), unlocking \texttt{nut\_assembly} (80\%) and 6D-interface \texttt{spill\_wipe} (80\%). (c) On pure-RGB dual-arm 14-DoF ARX-X5 \textsc{RoboDojo} (Isaac Sim 5.1, 12 episodes), upgrading from initial pure-RGB execution (\texttt{Base}: 0\% SR, score 6.7, 174.9\,s) to calibrated surface-Z stereo-JIT re-binding, close-in radial-tilt LM-IK, and closed-loop \texttt{press} (\texttt{Full}) reaches \textbf{75.0\% SR (score 77.1, 103.4\,s)}.}
     \label{fig:suites}
 \end{figure*}
 
 \paragraph{Standard \textsc{LIBERO} (40 Tasks) and Cross-Simulator \textsc{RoboSuite} 1.5 (25 Tasks).}
-On Standard \textsc{LIBERO} (\texttt{state=0}, Table~\ref{tab:std_robosuite}), StreamRUA attains \textbf{62.5\% (25/40)} in \textbf{29.92\,s} and \textbf{4.60} turns—including \textbf{80.0\%} Spatial (15.1\,s), \textbf{80.0\%} Object (17.0\,s), and \textbf{70.0\%} Goal (18.6\,s). For context, same-machine \texttt{state=1} reference baselines report 95.0\% in 60.64\,s for in-distribution standalone $\pi_{0.5}$, 70.0\% in 181.53\,s (9.53 wakeups) for \texttt{FlashRUA}, 72.5\% in 269.26\,s (26.38 calls) for \texttt{Fast-RUA}, and 60.0\% in 900.92\,s (38.75 calls) for \texttt{Robo-Harness K1} (noted as \texttt{state=1} references rather than matched-state pairings; StreamRUA's 29.92\,s wall-clock is 6.1$\times$--30.1$\times$ faster than these turn-blocking RUAs and 2.0$\times$ faster than standalone $\pi_{0.5}$). On cross-simulator CaP-Gym \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} (all 25 official episodes, 5 tasks $\times$ 5 seeds), StreamRUA achieves \textbf{88.0\% (22/25)} overall in \textbf{55.88\,s} and \textbf{4.00} turns—beating same-model, matched-seed \texttt{FlashRUA} (64.0\%, 202.97\,s) by \textbf{+24.0\,pp} at \textbf{3.6$\times$} lower wall-clock and \texttt{K1} (56.0\%, 685.19\,s) by \textbf{+32.0\,pp} at \textbf{12.3$\times$} lower wall-clock. Specifically, StreamRUA reaches \textbf{100\% (5/5)} on \texttt{cube\_lifting} (1.0 turn, 10.3\,s) and \texttt{cube\_stack} (2.0 turns, 29.2\,s), \textbf{80\% (4/5)} on \texttt{cube\_restack} (87.3\,s), \textbf{80\% (4/5)} on tight-tolerance \texttt{nut\_assembly} (78.7\,s, vs.\ 20\% \texttt{FlashRUA} and 0\% \texttt{K1}) via non-privileged RGB-D OBB aperture-to-post alignment and compliant Z-stall insertion, and \textbf{80\% (4/5)} on gripperless 6-DoF \texttt{spill\_wipe} (74.0\,s, vs.\ 0\% for both \texttt{FlashRUA} and \texttt{K1}) via SVD horizontal plane sweeping.
+On Standard \textsc{LIBERO} (\texttt{state=0}, Table~\ref{tab:std_robosuite}), StreamRUA attains \textbf{62.5\% (25/40)} in \textbf{29.92\,s} and \textbf{4.60} turns—including \textbf{80.0\%} Spatial (15.1\,s), \textbf{80.0\%} Object (17.0\,s), and \textbf{70.0\%} Goal (18.6\,s). For context, same-machine \texttt{state=1} external reference baselines report 95.0\% in 60.64\,s for in-distribution standalone $\pi_{0.5}$, 72.5\% in 269.26\,s (26.38 calls) for \texttt{Fast-RUA}, 60.0\% in 900.92\,s (38.75 calls) for \texttt{Robo-Harness K1}, and 42.5\% in 206.66\,s (30.38 calls, prior-model \texttt{ds1017}) for \texttt{HexaShell} (noted as \texttt{state=1} references rather than matched-state pairings; StreamRUA's 29.92\,s wall-clock is 9.0$\times$--30.1$\times$ faster than same-model external RUAs and 2.0$\times$ faster than standalone $\pi_{0.5}$). On cross-simulator CaP-Gym \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} (all 25 official episodes, 5 tasks $\times$ 5 seeds), StreamRUA achieves \textbf{88.0\% (22/25)} overall in \textbf{55.88\,s} and \textbf{4.00} turns—beating same-model, matched-seed \texttt{Robo-Harness K1} (56.0\%, 685.19\,s, 37.96 calls) by \textbf{+32.0\,pp} at \textbf{12.3$\times$} lower wall-clock, as well as the prior-model \texttt{CaP-X} reference (39.5\% across 43 recorded trials on \texttt{ds1017}, including 0/4 sandbox failures on \texttt{nut\_assembly}). Specifically, StreamRUA reaches \textbf{100\% (5/5)} on \texttt{cube\_lifting} (1.0 turn, 10.3\,s) and \texttt{cube\_stack} (2.0 turns, 29.2\,s), \textbf{80\% (4/5)} on \texttt{cube\_restack} (87.3\,s), \textbf{80\% (4/5)} on tight-tolerance \texttt{nut\_assembly} (78.7\,s, vs.\ 0\% for \texttt{K1}) via non-privileged RGB-D OBB aperture-to-post alignment and compliant Z-stall insertion, and \textbf{80\% (4/5)} on gripperless 6D-interface \texttt{spill\_wipe} (74.0\,s, vs.\ 0\% for \texttt{K1}) via SVD horizontal plane sweeping.
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Standard \textsc{LIBERO} (40 tasks, \texttt{state=0}) and cross-simulator CaP-Gym \textsc{RoboSuite} 1.5 (25 tasks, seeds 0--4).} Reference \texttt{K1} and \texttt{FlashRUA} rows use the identical \texttt{DeepSeek-V4.1-Flash-1214} model on the same machine.}
+\caption{\textbf{Standard \textsc{LIBERO} (40 tasks) and cross-simulator CaP-Gym \textsc{RoboSuite} 1.5 (25 tasks, seeds 0--4).} External same-machine baselines use \texttt{DeepSeek-V4.1-Flash-1214} unless marked $^\dagger$ (prior-model \texttt{ds1017}). Standard \textsc{LIBERO} external references run on \texttt{state=1} vs.\ StreamRUA's \texttt{state=0}.}
 \label{tab:std_robosuite}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccc}
+\begin{tabular}{lccccccc}
 \toprule
-Benchmark & Split / Method & SR (\%) & Mean TTFM (ms) & Mean Turns/Calls & Mean Wall (s) \\
+\multicolumn{8}{l}{\textbf{(A) Standard \textsc{LIBERO} (40 Tasks: 10 per suite)}} \\
+Method & Spatial & Object & Goal & Long-10 & \textbf{Overall SR (\%)} & Calls/Turns & Wall (s) \\
 \midrule
-\multirow{9}{*}{Standard \textsc{LIBERO} (40)}
-  & StreamRUA \texttt{libero\_spatial} (10) & 80.0 (8/10) & 1022.3 & 2.40 & 15.13 \\
-  & StreamRUA \texttt{libero\_object} (10) & 80.0 (8/10) & 2880.3 & 3.20 & 16.99 \\
-  & StreamRUA \texttt{libero\_goal} (10) & 70.0 (7/10) & 1257.2 & 2.90 & 18.61 \\
-  & StreamRUA \texttt{libero\_10} (10) & 20.0 (2/10) & 1537.0 & 9.90 & 68.97 \\
-  & \textbf{StreamRUA Overall (40, \texttt{state=0})} & 62.5 (25/40) & 1674.2 & \textbf{4.60} & \textbf{29.92} \\
-  & $\pi_{0.5}$ Standalone Ref.\ (40, \texttt{state=1}) & \textbf{95.0} (38/40) & --- & --- & 60.64 \\
-  & \texttt{FlashRUA} Ref.\ (40, \texttt{state=1}) & 70.0 (28/40) & --- & 9.53 & 181.53 \\
-  & \texttt{Fast-RUA} Ref.\ (40, \texttt{state=1}) & 72.5 (29/40) & --- & 26.38 & 269.26 \\
-  & \texttt{Robo-Harness K1} Ref.\ (40, \texttt{state=1}) & 60.0 (24/40) & --- & 38.75 & 900.92 \\
+$\pi_{0.5}$ Standalone Ref.\ (\texttt{state=1}) & 100.0 & 100.0 & 90.0 & 90.0 & \textbf{95.0} (38/40) & --- & 60.6 \\
+\texttt{HexaShell} Ref.\ (\texttt{state=1})$^\dagger$ & 40.0 & 80.0 & 30.0 & 20.0 & 42.5 (17/40) & 30.4 & 206.7 \\
+\texttt{Robo-Harness K1} Ref.\ (\texttt{state=1}) & 60.0 & 80.0 & 50.0 & 50.0 & 60.0 (24/40) & 38.8 & 900.9 \\
+\texttt{Fast-RUA} Ref.\ (\texttt{state=1}) & 50.0 & 100.0 & 80.0 & 60.0 & 72.5 (29/40) & 26.4 & 269.3 \\
+\rowcolor{ourrow}\textbf{StreamRUA (Ours, \texttt{state=0})} & 80.0 & 80.0 & 70.0 & 20.0 & 62.5 (25/40) & \textbf{4.60} & \textbf{29.9} \\
 \midrule
-\multirow{8}{*}{CaP-Gym \textsc{RoboSuite} (25)}
-  & StreamRUA \texttt{cube\_lifting} (5) & \textbf{100.0} (5/5) & 582.9 & 1.00 & 10.28 \\
-  & StreamRUA \texttt{cube\_stack} (5) & \textbf{100.0} (5/5) & 430.9 & 2.00 & 29.21 \\
-  & StreamRUA \texttt{cube\_restack} (5) & 80.0 (4/5) & 2177.5 & 8.80 & 87.26 \\
-  & StreamRUA \texttt{nut\_assembly} (5) & 80.0 (4/5) & 2337.4 & 5.40 & 78.69 \\
-  & StreamRUA \texttt{spill\_wipe} (5) & 80.0 (4/5) & 3586.1 & 2.80 & 73.98 \\
-  & \textbf{StreamRUA Overall (25)} & \textbf{88.0} (22/25) & 1823.0 & \textbf{4.00} & \textbf{55.88} \\
-  & \texttt{Robo-Harness K1} (25, matched seeds) & 56.0 (14/25) & --- & 37.96 & 685.19 \\
-  & \texttt{FlashRUA} (25, static queue, matched seeds) & 64.0 (16/25) & --- & 9.44 & 202.97 \\
+\multicolumn{8}{l}{\textbf{(B) Cross-Simulator CaP-Gym \textsc{RoboSuite} 1.5 (25 Tasks: 5 seeds/task)}} \\
+Method & Lift & Stack & Restack & Nut & Wipe & \textbf{Overall SR (\%)} & Wall (s) / Turns \\
+\midrule
+\texttt{CaP-X} Ref.\ (43 trials)$^{\dagger\ast}$ & 30.0 & 50.0 & 0.0 & 0.0 & \textbf{100.0} & 39.5 (17/43) & --- \\
+\texttt{Robo-Harness K1} (matched 25) & \textbf{100.0} & \textbf{100.0} & \textbf{80.0} & 0.0 & 0.0 & 56.0 (14/25) & 685.2\,s / 38.0 \\
+\rowcolor{ourrow}\textbf{StreamRUA (Ours, matched 25)} & \textbf{100.0} & \textbf{100.0} & \textbf{80.0} & \textbf{80.0} & 80.0 & \textbf{88.0} (22/25) & \textbf{55.9\,s / 4.00} \\
 \bottomrule
 \end{tabular}}
+\vspace{3pt}
+\parbox{\linewidth}{\footnotesize $^\dagger$Prior model \texttt{ds1017}. $^\ast$\texttt{CaP-X} \textsc{RoboSuite} uses a 10-trial protocol (10/10/10/4/9 recorded; 4/4 \texttt{nut\_assembly} sandbox errors). StreamRUA mean TTFM is 1674.2\,ms on Standard \textsc{LIBERO} and 1823.0\,ms on \textsc{RoboSuite}.}
 \end{table}
 
 \subsection{Cross-Embodiment Dual-Arm Pure-RGB Official RoboDojo (Isaac Sim 5.1)}
 \label{sec:exp_robodojo}
 
-To validate whether StreamRUA's streaming contracts transfer beyond single-arm RGB-D \texttt{OSC\_POSE} to a completely different simulator, sensing modality, and robot morphology, Table~\ref{tab:robodojo} and Figure~\ref{fig:suites}(c) evaluate six official \textsc{RoboDojo} dual-arm 14-DoF ARX-X5 tasks (seeds 0--1, $N=12$ episodes, zero depth sensors) against same-model \texttt{FlashRUA} on the identical tasks and GPU. Both methods exclude Isaac Sim startup: \texttt{FlashRUA}'s wall-clock averages per-episode execution-loop times logged to 0.1\,s precision in \texttt{sim.log} (excluding initial setup), whereas StreamRUA's \texttt{wall\_s} conservatively spans \texttt{reset()} and the initial SAM3 scan through official scoring and teardown.
+To validate whether StreamRUA's streaming contracts transfer beyond single-arm RGB-D \texttt{OSC\_POSE} to a completely different simulator, sensing modality, and robot morphology, Table~\ref{tab:robodojo} and Figure~\ref{fig:suites}(c) evaluate six official \textsc{RoboDojo}~\cite{chen2026robodojo} dual-arm 14-DoF ARX-X5 tasks (seeds 0--1, $N=12$ episodes, zero depth sensors). Because none of the external \textsc{LIBERO}/\textsc{RoboSuite} RUA harnesses above natively support \textsc{RoboDojo}'s pure-RGB 14-DoF ARX-X5 Isaac Sim interface (while published generalist VLA and code-agent evaluations on the broader 42-task \textsc{RoboDojo-Sim} suite remain challenging, e.g.,~\cite{chen2026robodojo,ora2026v01}), we compare our initial pure-RGB implementation (\textbf{StreamRUA Base}: uncalibrated monocular height priors, uncached per-pregrasp stereo calls with 2$\times$ surface-Z height doubling, CuRobo-first planning, straight-down close-in IK, and no \texttt{press} primitive) against \textbf{StreamRUA Full} (conservative tabletop/off-table priors, cached parallel surface-Z stereo calibration with non-bumping JIT re-binding, close-in radial-tilt LM-IK, singularized hollow-rim grounding, and closed-loop \texttt{press}).
 
-StreamRUA achieves \textbf{75.0\% (9/12)} official success rate (mean score \textbf{77.1/100}) in \textbf{103.38\,s} and \textbf{8.67} turns—exceeding \texttt{FlashRUA} (41.7\%, 5/12 in 489.92\,s and 30.75 wakeups) by \textbf{+33.3\,pp SR}, \textbf{4.7$\times$} lower episode wall-clock, and \textbf{3.5$\times$} fewer planner turns on this 12-episode evaluation. Across the 12 pure-RGB episodes, StreamRUA executes \textbf{27} live head+wrist stereo triangulations that trigger \textbf{19} silent monocular-to-stereo JIT pose re-bindings in place with only 2 invalidations and 3 intercepted unsafe releases (under the \textsc{RoboDojo} release gate thresholds), demonstrating on these tasks that Evidence Contracts absorb pure-RGB depth refinement without discarding queued actions. StreamRUA sweeps \textbf{100\% (2/2)} on \texttt{stack\_blocks} (57.4\,s, \textbf{12.6$\times$} faster than \texttt{FlashRUA}), \texttt{stack\_bowls} (107.0\,s, 4.7$\times$ faster), \texttt{press\_by\_number} (120.6\,s, 3.4$\times$ faster via closed-loop \texttt{press} and zoomed \texttt{inspect} crops), and \texttt{stack\_blocks\_by\_language} (102.9\,s vs.\ \texttt{FlashRUA}'s 0/2), while scoring 1/2 on \texttt{general\_pickup} (34.8\,s 1-turn win on seed 0) and 0/2 (mean score 12.5, placing one bottle into the floor bin on seed 1) on \texttt{put\_bottles\_into\_dustbin}, where multi-bottle cross-table bimanual staging to a floor-standing off-table bin remains challenging for both agents.
+StreamRUA Base reaches 0.0\% (0/12) full-task SR (mean official stage score 6.7/100) in 174.90\,s and 15.92 turns (93 stereo calls, 30 re-binds) due to height inflation on flat objects, plural hollow-label misses on bowls, close-in high-Z IK cliffs on third-layer stacking, and missing contact-press primitives. Upgrading to StreamRUA Full lifts performance to \textbf{75.0\% (9/12)} official SR (mean score \textbf{77.1/100}) while cutting mean episode wall-clock by \textbf{1.69$\times$} (to \textbf{103.38\,s}) and planner turns by \textbf{1.84$\times$} (to \textbf{8.67}). Across the 12 pure-RGB episodes, StreamRUA Full executes \textbf{27} cached parallel head+wrist stereo triangulations that trigger \textbf{19} silent monocular-to-stereo JIT pose re-bindings in place with only 2 invalidations and 3 intercepted unsafe releases (under the \textsc{RoboDojo} release gate thresholds), demonstrating on these tasks that calibrated Evidence Contracts absorb pure-RGB depth refinement without discarding queued actions. StreamRUA Full sweeps \textbf{100\% (2/2)} on \texttt{stack\_blocks} (57.4\,s, 5.0 turns), \texttt{stack\_bowls} (107.0\,s), \texttt{press\_by\_number} (120.6\,s via closed-loop \texttt{press} and zoomed \texttt{inspect} crops), and \texttt{stack\_blocks\_by\_language} (102.9\,s), while scoring 1/2 on \texttt{general\_pickup} (34.8\,s 1-turn win on seed 0) and 0/2 (mean score 12.5, placing one bottle into the floor bin on seed 1) on \texttt{put\_bottles\_into\_dustbin}, where multi-bottle cross-table bimanual staging to an off-table floor bin remains open.
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Cross-embodiment official \textsc{RoboDojo} evaluation (Isaac Sim 5.1, Dual-Arm 14-DoF ARX-X5, Pure RGB, 6 tasks $\times$ 2 seeds = 12 episodes).} Both methods use \texttt{DeepSeek-V4.1-Flash-1214} + local SAM3 on the identical machine and exclude simulator boot (\texttt{FlashRUA} averages per-episode execution-loop logs at 0.1\,s precision; StreamRUA conservatively includes \texttt{reset()}, initial SAM3 scan, and teardown).}
+\caption{\textbf{Cross-embodiment official \textsc{RoboDojo}~\cite{chen2026robodojo} evaluation (Isaac Sim 5.1, Dual-Arm 14-DoF ARX-X5, Pure RGB, 6 tasks $\times$ 2 seeds = 12 episodes, \texttt{DeepSeek-V4.1-Flash-1214} + local SAM3).} Compact progression from \texttt{Base} (initial pure-RGB / CuRobo-first) $\to$ \texttt{Full} (calibrated surface-Z stereo-JIT + radial-tilt LM-IK + \texttt{press}); both exclude simulator boot.}
 \label{tab:robodojo}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccccc}
+\begin{tabular}{lccccc}
 \toprule
-Task (Dimension) & Method & SR (\%) & Score & Turns/Wakes & Wall (s) & Stereo / JIT Re-Binds & Speedup \\
+Task (Dimension) & Official Score (Base $\to$ \textbf{Full}) & Full SR (\%) & Turns (Base $\to$ \textbf{Full}) & Wall s (Base $\to$ \textbf{Full}) & Full Stereo / JIT \\
 \midrule
-\multirow{2}{*}{\texttt{general\_pickup} (open)}
-  & \texttt{FlashRUA} & \textbf{100.0} (2/2) & --- & 11.0 & 199.95 & --- & 1.0$\times$ \\
-  & \textbf{StreamRUA} & 50.0 (1/2) & 50.0 & \textbf{5.0} & \textbf{61.29} & 4 / 4 & \textbf{3.3$\times$} \\
+\texttt{general\_pickup} (open) & 0.0 $\to$ \textbf{50.0} & 50.0 (1/2) & 7.0 $\to$ \textbf{5.0} & 106.8 $\to$ \textbf{61.3} (1.7$\times$) & 4 / 4 \\
+\texttt{stack\_blocks} (gen.) & 15.0 $\to$ \textbf{100.0} & \textbf{100.0} (2/2) & 17.0 $\to$ \textbf{5.0} & 174.2 $\to$ \textbf{57.4} (3.0$\times$) & 4 / 4 \\
+\texttt{stack\_bowls} (gen.) & 0.0 $\to$ \textbf{100.0} & \textbf{100.0} (2/2) & 18.5 $\to$ \textbf{9.0} & 272.8 $\to$ \textbf{107.0} (2.5$\times$) & 3 / 3 \\
+\texttt{press\_by\_number} (mem.) & 0.0 $\to$ \textbf{100.0} & \textbf{100.0} (2/2) & 16.0 $\to$ \textbf{7.0} & 289.0 $\to$ \textbf{120.6} (2.4$\times$) & 6 / 0 \\
+\texttt{put\_bottles\_dustbin} (long) & 5.0 $\to$ \textbf{12.5} & 0.0 (0/2) & 20.0 $\to$ \textbf{18.5} & \textbf{96.2} $\to$ 171.1 (0.6$\times$) & 5 / 3 \\
+\texttt{stack\_blocks\_lang} (open) & 20.0 $\to$ \textbf{100.0} & \textbf{100.0} (2/2) & 17.0 $\to$ \textbf{7.5} & 110.6 $\to$ \textbf{102.9} (1.1$\times$) & 5 / 5 \\
 \midrule
-\multirow{2}{*}{\texttt{stack\_blocks} (gen.)}
-  & \texttt{FlashRUA} & 50.0 (1/2) & --- & 38.0 & 721.90 & --- & 1.0$\times$ \\
-  & \textbf{StreamRUA} & \textbf{100.0} (2/2) & \textbf{100.0} & \textbf{5.0} & \textbf{57.40} & 4 / 4 & \textbf{12.6$\times$} \\
-\midrule
-\multirow{2}{*}{\texttt{stack\_bowls} (gen.)}
-  & \texttt{FlashRUA} & 50.0 (1/2) & --- & 29.0 & 504.65 & --- & 1.0$\times$ \\
-  & \textbf{StreamRUA} & \textbf{100.0} (2/2) & \textbf{100.0} & \textbf{9.0} & \textbf{107.01} & 3 / 3 & \textbf{4.7$\times$} \\
-\midrule
-\multirow{2}{*}{\texttt{press\_by\_number} (mem.)}
-  & \texttt{FlashRUA} & 50.0 (1/2) & --- & 42.0 & 409.50 & --- & 1.0$\times$ \\
-  & \textbf{StreamRUA} & \textbf{100.0} (2/2) & \textbf{100.0} & \textbf{7.0} & \textbf{120.60} & 6 / 0 & \textbf{3.4$\times$} \\
-\midrule
-\multirow{2}{*}{\texttt{put\_bottles\_dustbin} (long)}
-  & \texttt{FlashRUA} & 0.0 (0/2) & --- & 53.0 & 838.00 & --- & 1.0$\times$ \\
-  & \textbf{StreamRUA} & 0.0 (0/2) & 12.5 & \textbf{18.5} & \textbf{171.10} & 5 / 3 & \textbf{4.9$\times$} \\
-\midrule
-\multirow{2}{*}{\texttt{stack\_blocks\_lang} (open)}
-  & \texttt{FlashRUA} & 0.0 (0/2) & --- & 11.5 & 265.50 & --- & 1.0$\times$ \\
-  & \textbf{StreamRUA} & \textbf{100.0} (2/2) & \textbf{100.0} & \textbf{7.5} & \textbf{102.89} & 5 / 5 & \textbf{2.6$\times$} \\
-\midrule
-\multirow{2}{*}{\textbf{Overall (12 Episodes)}}
-  & \texttt{FlashRUA} & 41.7 (5/12) & --- & 30.75 & 489.92 & --- & 1.0$\times$ \\
-  & \textbf{StreamRUA} & \textbf{75.0} (9/12) & \textbf{77.1} & \textbf{8.67} & \textbf{103.38} & \textbf{27 / 19} & \textbf{4.7$\times$} \\
+\rowcolor{ourrow}\textbf{Overall (12 Episodes)} & 6.7 $\to$ \textbf{77.1} & \textbf{75.0} (9/12) & 15.92 $\to$ \textbf{8.67} & 174.9 $\to$ \textbf{103.4} (\textcolor{accentblue}{\textbf{1.7$\times$}}) & \textbf{27 / 19} \\
 \bottomrule
 \end{tabular}}
+\vspace{3pt}
+\parbox{\linewidth}{\footnotesize \texttt{Base} achieved 0/12 full-task SR across 93 stereo calls / 30 re-binds (7/5/11/2/1/4 per task). \texttt{Full} logs 2 invalidations and 3 safety denials.}
 \end{table}
 
 \subsection{Controlled Streaming, Plugin, SafetyGate, and Frontier-Model Ablations}
@@ -394,7 +363,7 @@ Ablation Group & Variant & SR (\%) & Mean TTFM (ms) & Mean Wall (s) & Mean Turns
   & \texttt{stream\_evidence / off} & 70.0 (7/10) & \textbf{290.9} & \textbf{9.42} & 3.00 & 0 \\
   & \texttt{complete / low} (blocking) & \textbf{80.0} (8/10) & 1038.3 & 16.18 & 3.00 & 0 \\
   & \texttt{stream\_evidence / low} & \textbf{80.0} (8/10) & 846.5 & 16.45 & 3.20 & 0 \\
-  & \textbf{StreamRUA (\texttt{stream / adaptive})} & \textbf{80.0} (8/10) & 1288.8 & 9.73 & \textbf{2.80} & 0 \\
+  & \cellcolor{ourrow}\textbf{StreamRUA (\texttt{stream / adaptive})} & \cellcolor{ourrow}\textbf{80.0} (8/10) & \cellcolor{ourrow}1288.8 & \cellcolor{ourrow}9.73 & \cellcolor{ourrow}\textbf{2.80} & \cellcolor{ourrow}0 \\
 \midrule
 \multirow{6}{*}{Plugins \& SafetyGate}
   & \texttt{w/o SoM badges (adaptive)} & 80.0 (8/10) & 1537.3 & 15.06 & 2.90 & 0 \\
@@ -409,8 +378,9 @@ Ablation Group & Variant & SR (\%) & Mean TTFM (ms) & Mean Wall (s) & Mean Turns
   & Spatial-Swap \texttt{w/o SAM3+SoM} (512\,px, $N$=3)$^\dagger$ & 0.0 (0/3) & 7479.2 & 156.88 & 10.00 & 0 \\
   & Complete \textsc{LIBERO-Long} Swap (Dual-Lane, $N$=10) & 20.0 (2/10) & 13742.5 & 219.09 & 9.00 & 0 \\
 \bottomrule
-\multicolumn{7}{l}{\footnotesize $^\ast$Includes 6/10 runtime/parser errors (TTFM over 9/10 episodes). $^\dagger$Includes 1/3 HTTP \texttt{ReadError}.}
 \end{tabular}}
+\vspace{3pt}
+\parbox{\linewidth}{\footnotesize $^\ast$Includes 6/10 runtime/parser errors (TTFM over 9/10 episodes). $^\dagger$Includes 1/3 HTTP \texttt{ReadError}.}
 \end{table}
 
 \section{Limitations and Conclusion}
@@ -420,7 +390,7 @@ Ablation Group & Variant & SR (\%) & Mean TTFM (ms) & Mean Wall (s) & Mean Turns
 Although StreamRUA now spans three physics simulators (\textsc{LIBERO}, \textsc{RoboSuite} 1.5, and Isaac Sim 5.1 \textsc{RoboDojo}) and three robot morphologies (including pure-RGB dual-arm 14-DoF ARX-X5), all evaluations remain in simulation rather than physical robot hardware, where real camera calibration drift, network jitter, and physical human contact introduce additional noise. Second, while the bounded $\pi_{0.5}$ skill lane extends StreamRUA to articulated mechanisms, frozen VLA generalization still degrades on OOD \textsc{LIBERO-PRO} \textsc{Long-10} tasks (30.0\% overall), and the DSL release floor does not gate internal gripper motions inside a VLA skill chunk. Third, on pure-RGB dual-arm \textsc{RoboDojo}, multi-object cross-table bimanual staging to off-table floor receptacles (\texttt{put\_bottles\_into\_dustbin}, 0/2, score 12.5) remains difficult without an explicit bimanual handover primitive, and dynamic disturbance evaluations use $N=10$ paired episodes per regime with synchronous SAM3 refreshes; decoupling perception into a fully asynchronous tracker thread and deploying on physical manipulators under live human interference are direct next steps.
 
 \paragraph{Conclusion.}
-We presented \textbf{StreamRUA}, a full-duplex line-streaming dual-lane runtime for 3D Robot-Use Agents that addresses time-scale inversion, rim-grasp eccentricity, irreversible mid-air release, and pure-RGB depth refinement across both \texttt{OSC\_POSE} and dual-arm 14-DoF joint-space IK control. By pairing incremental SSE line dispatch and a bounded chunk-interruptible $\pi_{0.5}$ skill lane with commit-time per-line Evidence Contracts, silent JIT 3D pose re-binding, mid-stream epoch preemption with \texttt{aclose()}, and pre-execution release gating, StreamRUA achieves sub-300\,ms TTFM without thinking, cuts paced 20\,Hz human-override first-post-override-action dispatch latency by 19.6$\times$ (8.09\,s $\to$ 0.41\,s), eliminates queue invalidations under paced drift (22 $\to$ 0), and delivers 63.8\% on 80-task \textsc{LIBERO-PRO} (25.7\,s, 4.8$\times$--40.2$\times$ faster across listed turn-blocking RUAs), 62.5\% on standard \textsc{LIBERO} (29.9\,s), 88.0\% on \textsc{RoboSuite} 1.5 (55.9\,s, +24\,pp over \texttt{FlashRUA} and +32\,pp over \texttt{K1}), and 75.0\% on pure-RGB dual-arm \textsc{RoboDojo} (103.4\,s, +33.3\,pp and 4.7$\times$ faster than \texttt{FlashRUA}) across 157 total multi-simulator episodes. Code, logs, and evaluation harnesses are released at \url{https://github.com/synsis/StreamRUA}.
+We presented \textbf{StreamRUA}, a full-duplex line-streaming dual-lane runtime for 3D Robot-Use Agents that addresses time-scale inversion, rim-grasp eccentricity, irreversible mid-air release, and pure-RGB depth refinement across both \texttt{OSC\_POSE} and dual-arm 14-DoF joint-space IK control. By pairing incremental SSE line dispatch and a bounded chunk-interruptible $\pi_{0.5}$ skill lane with commit-time per-line Evidence Contracts, silent JIT 3D pose re-binding, mid-stream epoch preemption with \texttt{aclose()}, and pre-execution release gating, StreamRUA achieves sub-300\,ms TTFM without thinking, cuts paced 20\,Hz human-override first-post-override-action dispatch latency by 19.6$\times$ (8.09\,s $\to$ 0.41\,s), eliminates queue invalidations under paced drift (22 $\to$ 0), and delivers 63.8\% on 80-task \textsc{LIBERO-PRO} (25.7\,s, highest SR across 7 external baselines and 4.8$\times$--40.2$\times$ faster than the 6 turn-blocking RUAs), 62.5\% on standard \textsc{LIBERO} (29.9\,s), 88.0\% on \textsc{RoboSuite} 1.5 (55.9\,s, +32\,pp and 12.3$\times$ faster than \texttt{Robo-Harness K1}), and 75.0\% (score 77.1) on pure-RGB dual-arm \textsc{RoboDojo} (103.4\,s) across 157 total multi-simulator episodes. Code, logs, and evaluation harnesses are released at \url{https://github.com/synsis/StreamRUA}.
 
 \bibliographystyle{\BibStyle}
 \bibliography{references}

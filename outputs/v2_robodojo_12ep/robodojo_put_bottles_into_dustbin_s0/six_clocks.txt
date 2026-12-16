@@ -1,0 +1,92 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal            400    419    731     22      0    219  12994   5817  completed
+1.2     1  reach o1:1 grasp slow                 400    419    767     12  12969    109   2128   3689  completed
+1.3     1  close o1:1 firm                       400    419    779     26  15071      0   1505   2183  completed
+1.4     1  lift 0.12 slow                        400    419    806     45  16532    194   2183      0  completed
+2.1     2  move -0.483 -0.140 1.10 normal        310   1123      0      0      0      0    148      0  fault
+2.2     2  move -0.483 -0.140 0.99 slow          310   1123      0      9      -      -      -      -  flushed
+2.3     2  open                                  310   1123      0      9      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                      310   1123     23     59      -      -      -      -  flushed
+3.1     3  reach o5:1 preplace normal           1581    859      1     94      0      0    280      0  fault
+3.2     3  reach o5:1 support slow              1581    859     94      0      -      -      -      -  flushed
+3.3     3  open o5:1                            1581    859     95      0      -      -      -      -  flushed
+3.4     3  lift 0.10 normal                     1581    859     95      9      -      -      -      -  flushed
+4.1     4  move -0.42 -0.12 1.05 normal         2815    731      0     91      0      0    230      1  fault
+4.2     4  move -0.45 -0.13 0.99 slow           2815    731     92     88      -      -      -      -  flushed
+4.3     4  open                                 2815    731     92     88      -      -      -      -  flushed
+4.4     4  lift 0.10 normal                     2815    731    180     26      -      -      -      -  flushed
+5.1     5  move -0.30 -0.10 1.05 normal         3870    516      0     82      0      0    134      0  fault
+5.2     5  move -0.40 -0.13 1.00 slow           3870    516     82      2      -      -      -      -  flushed
+5.3     5  reach o5:1 preplace normal           3870    516     84     22      -      -      -      -  flushed
+5.4     5  reach o5:1 support slow              3870    516    107      8      -      -      -      -  flushed
+5.5     5  open o5:1                            3870    516    115     16      -      -      -      -  flushed
+5.6     5  lift 0.10 normal                     3870    516    131     26      -      -      -      -  flushed
+6.1     6  reach o5:1 preplace normal           4604    322      0    176      0      0    145      0  fault
+7.1     7  move -0.40 -0.12 1.00 normal         5248    603      0     28      0     67   2893    133  completed
+7.2     7  reach o5:1 preplace normal           5248    603     28     44   2850      0    133      0  fault
+7.3     7  reach o5:1 support slow              5248    603     72     21      -      -      -      -  flushed
+7.4     7  open o5:1                            5248    603     94     12      -      -      -      -  flushed
+7.5     7  lift 0.10 normal                     5248    603    106     19      -      -      -      -  flushed
+8.1     8  move -0.44 -0.13 0.99 slow            433    367      0     67      0     59   2800   4333  completed
+8.2     8  move -0.47 -0.14 0.95 slow            433    367     67     46   2754     63   2634   1698  completed
+8.3     8  open o5:1                             433    367    113     24   5365      0   1478    220  completed
+8.4     8  lift 0.10 normal                      433    367    136     21   6822      0    220      0  fault
+9.1     9  reach o3:1 pregrasp normal            524    692      0      0      0    365  14304  11688  completed
+9.2     9  reach o3:1 grasp slow                 524    692      0      0  14305     60   4630   7058  completed
+9.3     9  close o3:1 firm                       524    692      0      0  18935      0   1512   5546  completed
+9.4     9  lift 0.12 slow                        524    692      0    302  20145     60   5545      0  completed
+10.1    10  move -0.40 -0.12 1.00 normal          299    461      0     68      0      0    281     18  fault
+10.2    10  move -0.44 -0.13 0.99 slow            299    461     68    197      -      -      -      -  flushed
+10.3    10  move -0.47 -0.14 0.95 slow            299    461    266     44      -      -      -      -  flushed
+10.4    10  open o5:1                             299    461    310     29      -      -      -      -  flushed
+11.1    11  move -0.30 -0.18 1.05 normal         1128    372      0     59      0      0    242      0  fault
+11.2    11  move -0.42 -0.14 1.05 normal         1128    372     60     23      -      -      -      -  flushed
+11.3    11  move -0.47 -0.14 1.00 slow           1128    372     96     36      -      -      -      -  flushed
+11.4    11  open o5:1                            1128    372    132     25      -      -      -      -  flushed
+11.5    11  lift 0.10 normal                     1128    372    157     24      -      -      -      -  flushed
+12.1    12  reach o5:1 preplace normal           1802    315      0     47      0      0    305      0  fault
+12.2    12  reach o5:1 support slow              1802    315     47     26      -      -      -      -  flushed
+12.3    12  open o5:1                            1802    315     73     12      -      -      -      -  flushed
+12.4    12  lift 0.10 normal                     1802    315     85     61      -      -      -      -  flushed
+13.1    13  move -0.20 -0.20 1.05 normal         2470    620      0     61      0      0    205      0  fault
+13.2    13  move -0.35 -0.18 1.05 normal         2470    620     62     39      -      -      -      -  flushed
+13.3    13  reach o5:1 preplace normal           2470    620    113     40      -      -      -      -  flushed
+13.4    13  reach o5:1 support slow              2470    620    153     26      -      -      -      -  flushed
+13.5    13  open o5:1                            2470    620    178     12      -      -      -      -  flushed
+13.6    13  lift 0.10 normal                     2470    620    190     34      -      -      -      -  flushed
+14.1    14  move 0.05 -0.20 1.03 normal          3357    958      0    391      0      0    132     18  fault
+14.2    14  move -0.05 -0.20 1.03 slow           3357    958    391     33      -      -      -      -  flushed
+14.3    14  move -0.15 -0.20 1.03 slow           3357    958    424     29      -      -      -      -  flushed
+14.4    14  move -0.25 -0.20 1.03 slow           3357    958    453     45      -      -      -      -  flushed
+15.1    15  reach o5:1 preplace normal           4857    310      0    156      0      0    296      0  fault
+16.1    16  move -0.10 -0.20 1.03 normal         5619    308      0     60      0    199   3446    194  completed
+16.2    16  move -0.25 -0.18 1.03 normal         5619    308     60     37   3410      0    194      0  fault
+16.3    16  move -0.40 -0.15 1.03 normal         5619    308    109     37      -      -      -      -  flushed
+16.4    16  reach o5:1 preplace normal           5619    308    146     38      -      -      -      -  flushed
+16.5    16  reach o5:1 support slow              5619    308    184     25      -      -      -      -  flushed
+16.6    16  open o5:1                            5619    308    208     13      -      -      -      -  flushed
+17.1    17  move -0.10 -0.20 1.03 normal          476    738      0     46      0    613   1373    294  completed
+17.2    17  move -0.20 -0.20 1.03 normal          476    738     46     55   1318      0    294      0  fault
+17.3    17  move -0.30 -0.20 1.03 normal          476    738    101     23      -      -      -      -  flushed
+17.4    17  move -0.40 -0.20 1.03 normal          476    738    201      0      -      -      -      -  flushed
+17.5    17  move -0.45 -0.18 1.03 normal          476    738    201      0      -      -      -      -  flushed
+17.6    17  observe                               476    738    202      8      -      -      -      -  flushed
+18.1    18  move -0.10 -0.20 1.03 normal          629    538      0     48      0    174   1593   3389  completed
+18.2    18  move -0.15 -0.20 1.03 normal          629    538     49     40   1554    162   3132    257  completed
+18.3    18  move -0.20 -0.20 1.03 normal          629    538     88     26   4660      0    257      0  fault
+18.4    18  move -0.25 -0.20 1.03 normal          629    538    114     47      -      -      -      -  flushed
+18.5    18  move -0.30 -0.20 1.03 normal          629    538    160     30      -      -      -      -  flushed
+18.6    18  move -0.35 -0.20 1.03 normal          629    538    190     35      -      -      -      -  flushed
+19.1    19  move -0.15 -0.20 1.03 normal          544   1726      0     44      0    157    854    203  completed
+19.2    19  move -0.20 -0.20 1.03 normal          544   1726     45     72    782      0    203      0  fault
+19.3    19  move -0.25 -0.20 1.03 normal          544   1726    116      1      -      -      -      -  flushed
+19.4    19  move -0.30 -0.20 1.03 normal          544   1726    117     34      -      -      -      -  flushed
+19.5    19  move -0.35 -0.20 1.03 normal          544   1726    151     24      -      -      -      -  flushed
+19.6    19  move -0.40 -0.20 1.03 normal          544   1726    175     56      -      -      -      -  flushed
+20.1    20  move -0.15 -0.20 1.03 normal          492    423      0      1      0    144    841      -  completed
+20.2    20  move -0.30 -0.20 1.03 normal          492    423      1     18    823      0    260      -  fault
+20.3    20  move -0.40 -0.20 1.03 normal          492    423     19     34      -      -      -      -  flushed
+20.4    20  move -0.45 -0.20 1.03 normal          492    423     53     24      -      -      -      -  flushed
+20.5    20  move -0.45 -0.20 0.99 slow            492    423     78     65      -      -      -      -  flushed
+20.6    20  open                                  492    423    142     21      -      -      -      -  flushed

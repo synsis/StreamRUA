@@ -283,12 +283,16 @@ class SceneTableManager:
             score = float(det.get("score", 0.5))
             bbox_px = det.get("mask_bbox_px")
             provenance = str(det.get("provenance", "measured"))
+            raw_aff = det.get("affordances")
+            affordances = tuple(str(a) for a in raw_aff) if raw_aff else ("pregrasp", "grasp", "preplace", "support")
+            is_patch = provenance == "rgbd_support_patch"
 
             # Same-batch spatial dedup: if a higher-confidence detection ALREADY claimed
             # this 3D location (within 4.5cm XY AND 3.2cm Z — preserving vertically stacked objects),
-            # drop this duplicate/conflicting label.
+            # drop this duplicate/conflicting label. Support patches never collide with physical tracks.
             if any(
-                math.hypot(self._by_id[m].center_xyz[0] - center[0], self._by_id[m].center_xyz[1] - center[1]) <= 0.045
+                (self._by_id[m].provenance == "rgbd_support_patch") == is_patch
+                and math.hypot(self._by_id[m].center_xyz[0] - center[0], self._by_id[m].center_xyz[1] - center[1]) <= 0.045
                 and abs(self._by_id[m].center_xyz[2] - center[2]) < 0.032
                 for m in matched_ids
             ):
@@ -301,6 +305,9 @@ class SceneTableManager:
             for oid, prev in self._by_id.items():
                 if oid in matched_ids:
                     continue
+                # Isolate tabletop support patches from physical-object association & cross-label dedup
+                if (prev.provenance == "rgbd_support_patch") != is_patch:
+                    continue
                 d = _dist3(prev.center_xyz, center)
                 xy_d = math.hypot(prev.center_xyz[0] - center[0], prev.center_xyz[1] - center[1])
                 dz = abs(prev.center_xyz[2] - center[2])
@@ -308,7 +315,7 @@ class SceneTableManager:
                     best_d = d
                     best_id = oid
                     cross_label_hit = False
-                elif xy_d <= 0.045 and dz < 0.032 and (best_id is None or d < best_d):
+                elif (not is_patch) and xy_d <= 0.045 and dz < 0.032 and (best_id is None or d < best_d):
                     best_d = d
                     best_id = oid
                     cross_label_hit = True
@@ -327,6 +334,7 @@ class SceneTableManager:
                     score=score,
                     measured_t=t,
                     snapshot_seq=frame_seq,
+                    affordances=affordances,
                     mask_bbox_px=bbox_px,
                     provenance=provenance,
                 )

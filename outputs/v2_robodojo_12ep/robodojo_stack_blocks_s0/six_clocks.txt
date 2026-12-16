@@ -1,0 +1,62 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal            313    507   1595     34      0    428   9333  11085  completed
+1.2     1  reach o2:1 grasp slow                 313    507   1629    316   9018     67   4203   6882  completed
+1.3     1  close o2:1 firm                       313    507   1945      0  13221      0   2761   4120  completed
+1.4     1  lift 0.12 slow                        313    507   1945      0  15982     63   4120      1  completed
+2.1     2  reach o1:1 preplace normal            315    386      0     53      0     73   5512  12308  completed
+2.2     2  reach o1:1 support slow               315    386     53     30   5483     61   5009   7299  completed
+2.3     2  open o1:1                             315    386     83     12  10480      0   1947   5352  completed
+2.4     2  lift 0.10 normal                      315    386     95     44  12383    207   5351      0  completed
+3.1     3  reach o3:1 pregrasp normal            640    409      0     46      0     60   7496  18274  completed
+3.2     3  reach o3:1 grasp slow                 640    409     47     24   7473     86   3281  14992  completed
+3.3     3  close o3:1 firm                       640    409     71     12  10742      0   1524  13468  completed
+3.4     3  lift 0.12 slow                        640    409    100     10  12238     98   4198   9270  completed
+3.5     3  reach o2:2 preplace normal            640    409    110    474  15963    599   6611   2658  completed
+3.6     3  reach o2:2 support slow               640    409    584      0  22574     59   2658      0  completed
+4.1     4  open o2:2                             296    368      0     28      0      0   1204   2153  completed
+4.2     4  lift 0.10 normal                      296    368     29     11   1194    147   2152      0  completed
+4.3     4  observe                               296    368     39     18   3329      -      0      0  observe
+5.1     5  reach o1:1 pregrasp normal            300    517      0      0      0     58   4194  13671  completed
+5.2     5  reach o1:1 grasp slow                 300    517      0      0   4194     60   3218  10452  completed
+5.3     5  close o1:1 firm                       300    517      0      0   7413      0   1631   8821  completed
+5.4     5  lift 0.12 slow                        300    517      0     16   9028     81   4804   4017  completed
+5.5     5  reach o3:2 preplace normal            300    517     16     36  13796    228   2378   1639  completed
+5.6     5  reach o3:2 support slow               300    517     53     34  16140    138   1638      1  completed
+6.1     6  open o3:2                             291    375      0     23      0      0   1201   1601  completed
+6.2     6  lift 0.10 normal                      291    375     23     18   1184    220   1600      0  completed
+6.3     6  observe                               291    375     41     15   2769      -      0      0  observe
+7.1     7  reach o2:2 pregrasp normal            294   2752      0     41      0     77   4886      0  completed
+7.2     7  reach o2:2 grasp slow                 294   2752      0     41   4886      -      -      -  invalidated
+7.3     7  close o2:2 firm                       294   2752      0     41      -      -      -      -  flushed
+7.4     7  lift 0.12 slow                        294   2752      0     41      -      -      -      -  flushed
+7.5     7  observe                               294   2752     42      9      -      -      -      -  flushed
+8.1     8  reach o2:3 pregrasp normal            294    647      0      0      0     58   4745  14991  completed
+8.2     8  reach o2:3 grasp slow                 294    647      0      1   4744     57   2888  12104  completed
+8.3     8  close o2:3 firm                       294    647      1      6   7626      0   1501  10602  completed
+8.4     8  lift 0.12 slow                        294    647      7     21   9107     56   3577   7025  completed
+8.5     8  reach o3:2 preplace normal            294    647     28     22  12663    264   2309   4715  completed
+8.6     8  reach o3:2 support slow               294    647     50     31  14942     80   4715      0  completed
+9.1     9  open o3:2                             288    363      0     35      0      0   1178   3630  completed
+9.2     9  lift 0.10 normal                      288    363     36     17   1162    232   3630      0  completed
+9.3     9  observe                               288    363     52     20   4771      -      0      0  observe
+10.1    10  reach o1:2 pregrasp normal            290   2102      0      0      0    223   3666   3686  completed
+10.2    10  reach o1:2 grasp slow                 290   2102      0      0   3667    154   1842   1844  completed
+10.3    10  close o1:2 firm                       290   2102      0      0   5509      0   1843      0  fault
+10.4    10  lift 0.12 slow                        290   2102      0      0      -      -      -      -  flushed
+10.5    10  observe                               290   2102      0      7      -      -      -      -  flushed
+11.1    11  reach o1:2 pregrasp normal            286    600      0      0      0    232   3656   2979  completed
+11.2    11  reach o1:2 grasp slow                 286    600      0      1   3656    132   1581   1398  completed
+11.3    11  close o1:2 firm                       286    600      1     10   5228      0   1397      0  fault
+11.4    11  lift 0.12 slow                        286    600     10    160      -      -      -      -  flushed
+11.5    11  observe                               286    600    171    118      -      -      -      -  flushed
+12.1    12  query "purple block"                  284   2724      0      9      0      -   1242      0  ok
+13.1    13  reach o4:1 pregrasp normal            301    370      0     42      0     78   4469   7541  completed
+13.2    13  reach o4:1 grasp slow                 301    370     42     27   4443     86   4164   3376  completed
+13.3    13  close o4:1 firm                       301    370     69      2   8605      0   1673   1703  completed
+13.4    13  lift 0.12 slow                        301    370     72     19  10259    152   1702      0  fault
+13.5    13  observe                               301    370     90     19      -      -      -      -  flushed
+14.1    14  reach o4:1 pregrasp normal            306    363      0     46      0     78   4888      -  completed
+14.2    14  reach o4:1 grasp slow                 306    363     47     25   4863     61   3949      -  completed
+14.3    14  close o4:1 firm                       306    363     72     12   8800      0    802      -  completed
+14.4    14  lift 0.12 slow                        306    363     84     24      -      -      -      -  cancelled

@@ -302,7 +302,18 @@ class RoboSuiteEvidenceAdmission(EvidenceAdmission):
             now_t=now_t,
             held_grasp_offset_xy=held_grasp_offset_xy,
         )
-        if not base.ok or cmd.verb != "reach":
+        if not base.ok:
+            return base
+        if cmd.verb in ("reach", "close") and cmd.args.get("obj_id") is not None:
+            chk_el = live_snapshot.get(cmd.args.get("ref", "")) or live_snapshot.by_obj_id(cmd.args["obj_id"])
+            if chk_el is not None and chk_el.provenance == "rgbd_support_patch":
+                if cmd.verb == "close" or cmd.args.get("affordance") in ("pregrasp", "grasp"):
+                    return AdmittedAction(
+                        ok=False,
+                        cmd=cmd,
+                        reason=f"cannot grasp tabletop support patch {chk_el.ref}",
+                    )
+        if cmd.verb != "reach":
             return base
         live_el = live_snapshot.get(cmd.args["ref"]) or live_snapshot.by_obj_id(cmd.args["obj_id"])
         if live_el is None or base.target_xyz is None:
@@ -495,6 +506,8 @@ class RoboSuiteRealtimeExecutor:
         self._active_surface: SurfacePatchGeom | None = None
         # Normalized query phrase -> set of (obj_id, incarnation) matched during scans
         self._prompt_aliases: dict[str, set[tuple[int, int]]] = {}
+        # Released object labels awaiting a post-clearance non-privileged SAM3+RGB-D rescan
+        self._pending_release_labels: dict[str, int] = {}
 
     def _sim(self) -> Any:
         return self.env.sim
@@ -596,6 +609,7 @@ class RoboSuiteRealtimeExecutor:
                 (el.obj_id, el.incarnation)
                 for el in snap.elements.values()
                 if not el.attached
+                and el.provenance != "rgbd_support_patch"
                 and el.snapshot_seq == frame_seq
                 and (
                     (el.obj_id, el.incarnation) not in before_keys
@@ -623,6 +637,7 @@ class RoboSuiteRealtimeExecutor:
                     (el.obj_id, el.incarnation)
                     for el in snap.elements.values()
                     if not el.attached
+                    and el.provenance != "rgbd_support_patch"
                     and el.snapshot_seq == frame_seq
                     and (
                         (el.obj_id, el.incarnation) not in before_syn
@@ -634,7 +649,7 @@ class RoboSuiteRealtimeExecutor:
                     self._prompt_aliases.setdefault(norm_p, set()).update(syn_hits)
                     break
         self._analyze_rgbd_geometry(snap, frame_seq)
-        return snap
+        return self.scene_mgr.current()
 
     def _analyze_rgbd_geometry(self, snap: SceneSnapshot, frame_seq: int) -> None:
         """Strictly non-privileged RGB-D geometric analysis of newly measured visible elements.
@@ -664,7 +679,7 @@ class RoboSuiteRealtimeExecutor:
         near_overhead = abs(float(T_wc[2, 2])) >= 0.85
 
         for el in snap.elements.values():
-            if not el.visible or el.attached or el.mask_bbox_px is None:
+            if not el.visible or el.attached or el.mask_bbox_px is None or el.provenance == "rgbd_support_patch":
                 continue
             if el.snapshot_seq != frame_seq:
                 continue
@@ -813,6 +828,189 @@ class RoboSuiteRealtimeExecutor:
                 z_recess=round(z_recess, 4),
             )
 
+        # 4. Non-privileged tabletop support-patch lifecycle (revalidation + stacked-object staging)
+        self._update_rgbd_support_patch(
+            snap=self.scene_mgr.current(),
+            frame_seq=frame_seq,
+            real_depth=real_depth,
+            K=K,
+            T_wc=T_wc,
+        )
+
+    def _update_rgbd_support_patch(
+        self,
+        *,
+        snap: SceneSnapshot,
+        frame_seq: int,
+        real_depth: np.ndarray,
+        K: np.ndarray,
+        T_wc: np.ndarray,
+    ) -> None:
+        """Manage a strictly non-privileged RGB-D measured clear tabletop staging patch.
+
+        - Revalidates any existing `rgbd_support_patch` against current physical object footprints;
+          retires it if occupied or invalidated.
+        - When `has_gripper` and two non-aperture/non-post visible unattached physical objects are
+          vertically stacked, validates a flat clear tabletop landing footprint directly on the
+          RGB-D depth map and registers one `clear table spot` element (`preplace`/`support` only).
+        """
+        if not self.has_gripper:
+            return
+        physical = [
+            el
+            for el in snap.elements.values()
+            if el.visible and not el.attached and el.provenance != "rgbd_support_patch"
+        ]
+        patches = [el for el in snap.elements.values() if el.provenance == "rgbd_support_patch"]
+
+        # Revalidate existing patches: retire if any physical object footprint overlaps (2.5 cm margin)
+        live_patches: list[SceneElement] = []
+        for patch in patches:
+            px, py = patch.center_xyz[0], patch.center_xyz[1]
+            occupied = any(
+                (el.bbox_min[0] - 0.035 <= px <= el.bbox_max[0] + 0.035)
+                and (el.bbox_min[1] - 0.035 <= py <= el.bbox_max[1] + 0.035)
+                for el in physical
+            )
+            if occupied:
+                self.scene_mgr.retire_object(patch.obj_id, frame_seq=frame_seq, t=self.clock.now())
+            else:
+                live_patches.append(patch)
+
+        if live_patches or len(physical) < 2:
+            return
+
+        # Trigger only when two fresh, non-aperture, non-post solid objects are vertically stacked
+        excluded_oids = {oid for oid, _ in self._aperture_geoms} | {oid for oid, _ in self._post_geoms}
+        solid = [el for el in physical if el.obj_id not in excluded_oids]
+        stacked_pair: tuple[SceneElement, SceneElement] | None = None
+        for i in range(len(solid)):
+            for j in range(i + 1, len(solid)):
+                a, b = solid[i], solid[j]
+                xy_sep = math.hypot(a.center_xyz[0] - b.center_xyz[0], a.center_xyz[1] - b.center_xyz[1])
+                xy_overlap = (
+                    min(a.bbox_max[0], b.bbox_max[0]) + 0.015 >= max(a.bbox_min[0], b.bbox_min[0])
+                    and min(a.bbox_max[1], b.bbox_max[1]) + 0.015 >= max(a.bbox_min[1], b.bbox_min[1])
+                )
+                dz_top = abs(a.z_top - b.z_top)
+                if xy_sep <= 0.055 and xy_overlap and dz_top >= 0.020:
+                    stacked_pair = (a, b) if a.z_top > b.z_top else (b, a)
+                    break
+            if stacked_pair is not None:
+                break
+        if stacked_pair is None:
+            return
+
+        # Estimate table plane height strictly from RGB-D depth map around lower object's base
+        top_el, bot_el = stacked_pair
+        h, w = real_depth.shape
+        T_cw = np.linalg.inv(T_wc)
+        fx, fy = float(K[0, 0]), float(K[1, 1])
+        cx_k, cy_k = float(K[0, 2]), float(K[1, 2])
+
+        # Sample coarse grid across image to infer table surface z (lowest dense horizontal plane in workspace)
+        gy, gx = np.mgrid[16 : h - 16 : 8, 16 : w - 16 : 8]
+        gz = real_depth[gy, gx]
+        valid = np.isfinite(gz) & (gz > 0.10) & (gz < 3.5)
+        if int(valid.sum()) < 40:
+            return
+        pts_cam = np.stack(
+            [(gx[valid] - cx_k) * gz[valid] / fx, (gy[valid] - cy_k) * gz[valid] / fy, gz[valid], np.ones(int(valid.sum()))],
+            axis=1,
+        )
+        pts_w = (T_wc @ pts_cam.T).T[:, :3]
+        ws_mask = (
+            (pts_w[:, 0] >= -0.35)
+            & (pts_w[:, 0] <= 0.35)
+            & (pts_w[:, 1] >= -0.35)
+            & (pts_w[:, 1] <= 0.35)
+            & (pts_w[:, 2] >= 0.65)
+            & (pts_w[:, 2] <= bot_el.z_top - 0.010)
+        )
+        if int(ws_mask.sum()) < 25:
+            return
+        z_table = float(np.median(pts_w[ws_mask, 2]))
+
+        # Search candidate clear landing spots offset around the stacked pair and verify whole +/-3.5cm footprint on RGB-D
+        cx0, cy0 = bot_el.center_xyz[0], bot_el.center_xyz[1]
+        best_cand: tuple[float, float, float, tuple[int, int, int, int]] | None = None
+        for radius in (0.115, 0.145):
+            for deg in (90.0, -90.0, 0.0, 180.0, 45.0, -45.0, 135.0, -135.0):
+                rad = math.radians(deg)
+                tx = cx0 + radius * math.cos(rad)
+                ty = cy0 + radius * math.sin(rad)
+                if not (-0.26 <= tx <= 0.26 and -0.26 <= ty <= 0.26):
+                    continue
+                # Clearance >= 6.0 cm from all physical object bounding footprints
+                clear_of_objs = all(
+                    math.hypot(
+                        max(el.bbox_min[0] - tx, 0.0, tx - el.bbox_max[0]),
+                        max(el.bbox_min[1] - ty, 0.0, ty - el.bbox_max[1]),
+                    )
+                    >= 0.060
+                    for el in physical
+                )
+                if not clear_of_objs:
+                    continue
+                # Validate full +/-3.5cm footprint directly on RGB-D depth map
+                offs = np.linspace(-0.035, 0.035, 5)
+                ok_pts = 0
+                tot_pts = 0
+                z_vals: list[float] = []
+                px_list: list[int] = []
+                py_list: list[int] = []
+                for ox in offs:
+                    for oy in offs:
+                        tot_pts += 1
+                        pc = T_cw @ np.array([tx + ox, ty + oy, z_table, 1.0])
+                        if pc[2] <= 0.05:
+                            continue
+                        u = int(round(fx * pc[0] / pc[2] + cx_k))
+                        v = int(round(fy * pc[1] / pc[2] + cy_k))
+                        if not (4 <= u < w - 4 and 4 <= v < h - 4):
+                            continue
+                        dval = float(real_depth[v, u])
+                        if not np.isfinite(dval) or dval <= 0.05 or dval >= 3.5:
+                            continue
+                        pw = T_wc @ np.array([(u - cx_k) * dval / fx, (v - cy_k) * dval / fy, dval, 1.0])
+                        if abs(float(pw[2]) - z_table) <= 0.014:
+                            ok_pts += 1
+                            z_vals.append(float(pw[2]))
+                            px_list.append(u)
+                            py_list.append(v)
+                if tot_pts > 0 and (ok_pts / tot_pts) >= 0.84 and z_vals:
+                    z_spot = float(np.median(z_vals))
+                    bbox_px = (min(px_list), min(py_list), max(px_list), max(py_list))
+                    score_dist = math.hypot(tx, ty)
+                    if best_cand is None or score_dist < best_cand[0]:
+                        best_cand = (score_dist, tx, ty, bbox_px)
+                        best_z = z_spot
+            if best_cand is not None:
+                break
+
+        if best_cand is None:
+            return
+        _, sx, sy, s_bbox_px = best_cand
+        sz = round(best_z, 4)
+        sx_r, sy_r = round(sx, 4), round(sy, 4)
+        self.scene_mgr.update_detections(
+            [
+                {
+                    "label": "clear table spot",
+                    "center_xyz": (sx_r, sy_r, sz),
+                    "rim_xyz": (sx_r, sy_r, sz),
+                    "bbox_min": (round(sx_r - 0.035, 4), round(sy_r - 0.035, 4), round(sz - 0.005, 4)),
+                    "bbox_max": (round(sx_r + 0.035, 4), round(sy_r + 0.035, 4), sz),
+                    "score": 0.99,
+                    "mask_bbox_px": s_bbox_px,
+                    "provenance": "rgbd_support_patch",
+                    "affordances": ("preplace", "support"),
+                }
+            ],
+            frame_seq=frame_seq,
+            t=self.clock.now(),
+        )
+
     def _resolve_post_insertion_pose(
         self, held: HeldApertureState, post: VerticalPostGeom
     ) -> tuple[tuple[float, float], float, float, float] | None:
@@ -936,6 +1134,7 @@ class RoboSuiteRealtimeExecutor:
         self._sweep_progress = {}
         self._active_surface = None
         self._prompt_aliases = {}
+        self._pending_release_labels = {}
         self._current_yaw_deg = _extract_topdown_yaw_deg(raw_obs["robot0_eef_quat"])
         self._last_step_wall = time.monotonic()
 
@@ -1008,6 +1207,46 @@ class RoboSuiteRealtimeExecutor:
         """Alias for hold_step_while_idle()."""
         await self.hold_step_while_idle()
 
+    def _flush_pending_releases(self) -> list[str]:
+        """Rescan labels of recently released objects after gripper clearance (bounded retries)."""
+        if not self._pending_release_labels or not self.sam3_url:
+            return []
+        refreshed: list[str] = []
+        for label, tries in list(self._pending_release_labels.items()):
+            if tries <= 0:
+                self._pending_release_labels.pop(label, None)
+                continue
+            before_keys = {
+                (el.obj_id, el.incarnation): el.snapshot_seq
+                for el in self.scene_mgr.current().elements.values()
+                if el.provenance != "rgbd_support_patch"
+            }
+            snap = self._scan_with_fallbacks([label])
+            f = self.ring.newest()
+            f_seq = f.seq if f else 1
+            norm_l = label.strip().casefold()
+            new_hits = [
+                el.ref
+                for el in snap.elements.values()
+                if not el.attached
+                and el.provenance != "rgbd_support_patch"
+                and el.snapshot_seq == f_seq
+                and (
+                    (el.obj_id, el.incarnation) not in before_keys
+                    or before_keys[(el.obj_id, el.incarnation)] != f_seq
+                )
+                and (el.label.strip().casefold() == norm_l or (el.obj_id, el.incarnation) in self._prompt_aliases.get(norm_l, set()))
+            ]
+            if new_hits:
+                self._pending_release_labels.pop(label, None)
+                refreshed.extend(new_hits)
+            else:
+                if tries <= 1:
+                    self._pending_release_labels.pop(label, None)
+                else:
+                    self._pending_release_labels[label] = tries - 1
+        return refreshed
+
     async def refresh_scene_query(self, phrase: str, *, force_rescan: bool = False) -> str:
         p = phrase.strip()
         norm_p = p.casefold()
@@ -1015,12 +1254,15 @@ class RoboSuiteRealtimeExecutor:
             self._tracked_prompts.append(p)
         if not self.sam3_url:
             return "no sam3_url configured"
+        # Process pending post-release rescans BEFORE alias-cache shortcut
+        if self._pending_release_labels:
+            self._flush_pending_releases()
         cur_snap = self.scene_mgr.current()
         if not force_rescan and norm_p in self._prompt_aliases:
             valid_keys = {
                 (el.obj_id, el.incarnation): el
                 for el in cur_snap.elements.values()
-                if not el.attached and el.visible
+                if not el.attached and el.visible and el.provenance != "rgbd_support_patch"
             }
             live_refs = [
                 valid_keys[k].ref
@@ -1035,13 +1277,21 @@ class RoboSuiteRealtimeExecutor:
                     f"already grounded as {', '.join(live_refs)} "
                     f"(visual match for {p!r}; verify yellow badge on image)"
                 )
-        before_ids = set(el.obj_id for el in cur_snap.elements.values())
+        before_ids = set(el.obj_id for el in cur_snap.elements.values() if el.provenance != "rgbd_support_patch")
         snap = self._scan_with_fallbacks([p])
         await asyncio.sleep(0)
-        matched = [el.ref for el in snap.elements.values() if el.label.strip().casefold() == norm_p]
+        matched = [
+            el.ref
+            for el in snap.elements.values()
+            if el.provenance != "rgbd_support_patch" and el.label.strip().casefold() == norm_p
+        ]
         if matched:
             return f"found {', '.join(matched)}"
-        added = [el.ref for el in snap.elements.values() if el.obj_id not in before_ids]
+        added = [
+            el.ref
+            for el in snap.elements.values()
+            if el.provenance != "rgbd_support_patch" and el.obj_id not in before_ids
+        ]
         if added:
             return f"found visual match {', '.join(added)}"
         if snap.elements:
@@ -1839,6 +2089,16 @@ class RoboSuiteRealtimeExecutor:
                 )
             rem_err = float(np.linalg.norm(xyz - np.asarray(self._last_proprio.eef_pos, dtype=float)))
             ok_close = rem_err < 0.022
+            # After open-gripper clearance lift, run pending post-release SAM3+RGB-D rescan
+            if (
+                ok_close
+                and v == "lift"
+                and self._held_obj_id is None
+                and self._pending_release_labels
+                and not self.is_done()
+                and not cancel_ev.is_set()
+            ):
+                self._flush_pending_releases()
             return ActionReceipt(
                 ok=ok_close,
                 status="completed" if ok_close else "budget",
@@ -1895,6 +2155,24 @@ class RoboSuiteRealtimeExecutor:
                 prev_w = w
 
             cur_p = self._last_proprio
+            f_now = self.ring.newest()
+            f_seq = f_now.seq if f_now else 0
+            if v == "open" and (steps > 0 or not cancel_ev.is_set()):
+                prev_held_oid = self._held_obj_id
+                prev_held_el = self.scene_mgr.current().by_obj_id(prev_held_oid) if prev_held_oid is not None else None
+                prev_held_label = prev_held_el.label if prev_held_el is not None else None
+                self._held_ref = None
+                self._held_obj_id = None
+                self._held_aperture = None
+                self.scene_mgr.set_attached(None, frame_seq=f_seq, t=self.clock.now())
+                if prev_held_oid is not None:
+                    self.scene_mgr.retire_object(prev_held_oid, frame_seq=f_seq, t=self.clock.now())
+                    for k_alias in list(self._prompt_aliases.keys()):
+                        self._prompt_aliases[k_alias] = {
+                            pair for pair in self._prompt_aliases[k_alias] if pair[0] != prev_held_oid
+                        }
+                    if prev_held_label:
+                        self._pending_release_labels[prev_held_label] = 2
             if cancel_ev.is_set() and not self._success:
                 return ActionReceipt(
                     ok=False,
@@ -1908,8 +2186,6 @@ class RoboSuiteRealtimeExecutor:
                     end_proprio=cur_p,
                     task_success=self._success,
                 )
-            f_now = self.ring.newest()
-            f_seq = f_now.seq if f_now else 0
             if v == "close":
                 if cur_p.gripper_width < 0.0032:
                     self._held_ref = None
@@ -1978,10 +2254,6 @@ class RoboSuiteRealtimeExecutor:
                     task_success=self._success,
                 )
             else:
-                self._held_ref = None
-                self._held_obj_id = None
-                self._held_aperture = None
-                self.scene_mgr.set_attached(None, frame_seq=f_seq, t=self.clock.now())
                 for _ in range(4):
                     if self.is_done() or cancel_ev.is_set():
                         break

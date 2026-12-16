@@ -56,7 +56,6 @@ outputs/v2_dynamic_main/drift_streamrua/
 outputs/v2_dynamic_main/drift_streamrua_v4/
 outputs/v2_robosuite25/cube_restack/
 outputs/v2_robosuite25/cube_regression_check/
-outputs/v2_robodojo_12ep/
 outputs/v3_robodojo_smoke*/
 outputs/v3_verify_flips/
 .cache/

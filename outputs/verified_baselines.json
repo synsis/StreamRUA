@@ -210,6 +210,37 @@
           }
         }
       },
+      "baseline_captain_ds1214_pro_s2": {
+        "source_dir": "reference_baselines/baseline_captain_ds1214_pro_s2",
+        "harness": "CaPtain-Harness (Molmo2-8B + depth)",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "calls_metric": "LLM API requests (codex.requests)",
+        "denominator_note": "All n=80 valid episodes, 0 errors. Uses host_final_success=38/80 (47.5%; host_success_ever=39/80=48.8%).",
+        "overall": {
+          "n": 80,
+          "wins": 38,
+          "sr_pct": 47.5,
+          "errors": 0,
+          "mean_wall_s": 525.71,
+          "wall_valid_n": 80,
+          "mean_calls": 50.88,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_swap": {"n": 10, "wins": 3, "sr_pct": 30.0},
+          "libero_10_task": {"n": 10, "wins": 0, "sr_pct": 0.0},
+          "libero_goal_swap": {"n": 10, "wins": 4, "sr_pct": 40.0},
+          "libero_goal_task": {"n": 10, "wins": 3, "sr_pct": 30.0},
+          "libero_object_swap": {"n": 10, "wins": 7, "sr_pct": 70.0},
+          "libero_object_task": {"n": 10, "wins": 9, "sr_pct": 90.0},
+          "libero_spatial_swap": {"n": 10, "wins": 5, "sr_pct": 50.0},
+          "libero_spatial_task": {"n": 10, "wins": 7, "sr_pct": 70.0}
+        }
+      },
       "baseline_k1_ds1214_pro_s2": {
         "source_dir": "reference_baselines/baseline_k1_ds1214_pro_s2",
         "harness": "k1-visual-servo",
@@ -1724,77 +1755,27 @@
       }
     }
   },
-  "robodojo_6task_12ep": {
-    "ds1214_same_model": {
-      "flashrua_ds1214_robodojo_5dim20_v3_matched6": {
-        "source_dir": "reference_baselines/flashrua_ds1214_robodojo_5dim20_v3",
-        "harness": "flashrua-robodojo-5dim (planner+glm-5-3-flash spotter+SAM3, pure RGB dual-arm ARX-X5)",
-        "model": "deepseek-v41-flash-1214",
-        "date": "2026-12-16 10:16:23",
-        "perturbation_scope": "Official RoboDojo Isaac Sim 5.1, 6 matched tasks x 2 episodes (12 episodes, seeds 0-1)",
-        "status": "complete",
-        "calls_metric": "planner wakeups (per-episode sim.log wake count)",
-        "timing_note": "Both exclude Isaac Sim startup. FlashRUA mean_wall_s averages per-episode execution-loop wall times printed to 0.1s precision in sim.log (excluding initial setup); StreamRUA wall_s spans reset() + initial SAM3 scan through official scoring and teardown (slightly more inclusive).",
-        "overall": {
-          "n": 12,
-          "wins": 5,
-          "sr_pct": 41.7,
-          "errors": 0,
-          "mean_wall_s": 489.92,
-          "wall_valid_n": 12,
-          "mean_calls": 30.75,
-          "calls_valid_n": 12
-        },
-        "by_task": {
-          "general_pickup": {
-            "dimension": "open",
-            "n": 2,
-            "wins": 2,
-            "sr_pct": 100.0,
-            "mean_wall_s": 199.95,
-            "mean_calls": 11.0
-          },
-          "stack_blocks": {
-            "dimension": "generalization",
-            "n": 2,
-            "wins": 1,
-            "sr_pct": 50.0,
-            "mean_wall_s": 721.9,
-            "mean_calls": 38.0
-          },
-          "stack_bowls": {
-            "dimension": "generalization",
-            "n": 2,
-            "wins": 1,
-            "sr_pct": 50.0,
-            "mean_wall_s": 504.65,
-            "mean_calls": 29.0
-          },
-          "press_by_number": {
-            "dimension": "memory",
-            "n": 2,
-            "wins": 1,
-            "sr_pct": 50.0,
-            "mean_wall_s": 409.5,
-            "mean_calls": 42.0
-          },
-          "put_bottles_into_dustbin": {
-            "dimension": "long-horizon",
-            "n": 2,
-            "wins": 0,
-            "sr_pct": 0.0,
-            "mean_wall_s": 838.0,
-            "mean_calls": 53.0
-          },
-          "stack_blocks_by_language": {
-            "dimension": "open",
-            "n": 2,
-            "wins": 0,
-            "sr_pct": 0.0,
-            "mean_wall_s": 265.5,
-            "mean_calls": 11.5
-          }
-        }
+  "standard_libero_40_s1_extra": {
+    "baseline_hexashell_ds_std40_s1": {
+      "source_dir": "reference_baselines/baseline_hexashell_ds_std40_s1",
+      "harness": "hexashell-official-no-skills",
+      "model": "deepseek-v41-flash-1017",
+      "init_state": 1,
+      "status": "complete",
+      "note": "PRIOR MODEL deepseek-v41-flash-1017 reference on state=1",
+      "overall": {
+        "n": 40,
+        "wins": 17,
+        "sr_pct": 42.5,
+        "errors": 0,
+        "mean_wall_s": 206.66,
+        "mean_calls": 30.38
+      },
+      "by_suite": {
+        "libero_spatial": {"n": 10, "wins": 4, "sr_pct": 40.0},
+        "libero_object": {"n": 10, "wins": 8, "sr_pct": 80.0},
+        "libero_goal": {"n": 10, "wins": 3, "sr_pct": 30.0},
+        "libero_10": {"n": 10, "wins": 2, "sr_pct": 20.0}
       }
     }
   }

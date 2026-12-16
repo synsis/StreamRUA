@@ -228,3 +228,110 @@ def test_prompt_variants_preserve_release_hint_ablation() -> None:
     assert "NEVER `open` directly after `preplace`" not in p_off
     assert "calibrated agentview table frame" in p_on
     assert "calibrated agentview table frame" in p_off
+
+
+def test_support_patch_isolated_from_physical_object_association():
+    """Physical objects placed onto an rgbd_support_patch must never merge into the patch."""
+    mgr = SceneTableManager(incarnation_shift_m=0.06)
+    snap1, _ = mgr.update_detections(
+        [
+            {
+                "label": "clear table spot",
+                "center_xyz": (0.10, 0.14, 0.805),
+                "rim_xyz": (0.10, 0.14, 0.805),
+                "bbox_min": (0.065, 0.105, 0.800),
+                "bbox_max": (0.135, 0.175, 0.805),
+                "score": 0.99,
+                "provenance": "rgbd_support_patch",
+                "affordances": ("preplace", "support"),
+            }
+        ],
+        frame_seq=1,
+        t=1.0,
+    )
+    patch = snap1.get("o1:1")
+    assert patch is not None
+    assert patch.provenance == "rgbd_support_patch"
+    assert patch.affordances == ("preplace", "support")
+
+    # Now a physical green cube lands right on top of the clear table spot
+    snap2, _ = mgr.update_detections(
+        [
+            {
+                "label": "green cube",
+                "center_xyz": (0.102, 0.138, 0.822),
+                "rim_xyz": (0.102, 0.138, 0.835),
+                "bbox_min": (0.08, 0.12, 0.805),
+                "bbox_max": (0.12, 0.16, 0.835),
+                "score": 0.95,
+                "provenance": "measured",
+            }
+        ],
+        frame_seq=2,
+        t=2.0,
+    )
+    cube = snap2.get("o2:1")
+    assert cube is not None
+    assert cube.label == "green cube"
+    assert cube.provenance == "measured"
+    assert "grasp" in cube.affordances
+    # Support patch remains distinct until explicitly retired
+    assert snap2.get("o1:1") is not None
+    assert snap2.get("o1:1").provenance == "rgbd_support_patch"
+
+
+def test_robosuite_admission_rejects_grasp_on_support_patch():
+    """RoboSuiteEvidenceAdmission must reject pregrasp/grasp/close targeting a support patch."""
+    from streamrua.commands import parse_line
+    from streamrua.envs.robosuite_rt import RoboSuiteEvidenceAdmission
+
+    class _DummyExec:
+        def resolve_target_pose(self, el, affordance, *, default_xyz, default_yaw):
+            return default_xyz, default_yaw
+
+    mgr = SceneTableManager()
+    snap, _ = mgr.update_detections(
+        [
+            {
+                "label": "clear table spot",
+                "center_xyz": (0.10, 0.14, 0.805),
+                "rim_xyz": (0.10, 0.14, 0.805),
+                "bbox_min": (0.065, 0.105, 0.800),
+                "bbox_max": (0.135, 0.175, 0.805),
+                "score": 0.99,
+                "provenance": "rgbd_support_patch",
+                "affordances": ("preplace", "support"),
+            }
+        ],
+        frame_seq=1,
+        t=1.0,
+    )
+    adm = RoboSuiteEvidenceAdmission(executor=_DummyExec())  # type: ignore[arg-type]
+    # preplace/support must be admitted
+    ok_pre = adm.admit(parse_line("reach o1:1 preplace normal"), plan_snapshot=snap, live_snapshot=snap, live_proprio=None, now_t=1.2)
+    assert ok_pre.ok
+    # pregrasp/grasp/close must be rejected
+    bad_pre = adm.admit(parse_line("reach o1:1 pregrasp normal"), plan_snapshot=snap, live_snapshot=snap, live_proprio=None, now_t=1.2)
+    assert not bad_pre.ok and "support patch" in bad_pre.reason
+    bad_gr = adm.admit(parse_line("reach o1:1 grasp slow"), plan_snapshot=snap, live_snapshot=snap, live_proprio=None, now_t=1.2)
+    assert not bad_gr.ok
+    bad_cl = adm.admit(parse_line("close o1:1 firm"), plan_snapshot=snap, live_snapshot=snap, live_proprio=None, now_t=1.2)
+    assert not bad_cl.ok
+
+
+def test_retire_object_invalidates_stale_released_reference():
+    """Retiring an object on open immediately invalidates stale commands referencing it."""
+    from streamrua.commands import parse_line
+    from streamrua.runtime.evidence import EvidenceAdmission
+
+    mgr = SceneTableManager()
+    snap1, _ = mgr.update_detections(
+        [{"label": "green cube", "center_xyz": (0.08, 0.01, 0.88), "score": 0.9}],
+        frame_seq=1,
+        t=1.0,
+    )
+    snap2 = mgr.retire_object(1, frame_seq=2, t=2.0)
+    assert snap2.get("o1:1") is None
+    adm = EvidenceAdmission()
+    res = adm.admit(parse_line("reach o1:1 preplace normal"), plan_snapshot=snap1, live_snapshot=snap2, live_proprio=None, now_t=2.1)
+    assert not res.ok and res.reason

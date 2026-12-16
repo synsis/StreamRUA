@@ -198,7 +198,8 @@ def main() -> None:
         print(f"  CANONICAL ROBOSUITE-25 (5 tasks)          : {s['wins']:2d}/{s['n']:2d} ({s['sr_pct']:5.1f}%) wall={s['mean_wall_s']:5.2f}s turns={s['mean_turns']:4.2f}")
 
     print("\n=== 11. OFFICIAL ROBODOJO DUAL-ARM ARX-X5 (12 EPISODES, PURE RGB) ===")
-    _fmt("RoboDojo v3 (6 tasks x 2 seeds)", "v3_robodojo_12ep", expected_n=12)
+    _fmt("RoboDojo Base Mono/CuRobo (12 eps)", "v2_robodojo_12ep", expected_n=12)
+    _fmt("RoboDojo Full Stereo-JIT (12 eps)", "v3_robodojo_12ep", expected_n=12)
 
 
 if __name__ == "__main__":
