@@ -58,6 +58,9 @@ outputs/v2_robosuite25/cube_restack/
 outputs/v2_robosuite25/cube_regression_check/
 outputs/v3_robodojo_smoke*/
 outputs/v3_verify_flips/
+outputs/demo_videos/
+outputs/v3_robosuite25/cube_restack/
+outputs/v3_robosuite25/cube_restack_v3/
 .cache/
 results/
 

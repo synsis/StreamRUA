@@ -186,12 +186,18 @@ def main() -> None:
     print("\n=== 9. 1x REAL-TIME DYNAMIC REGIMES (v2_rt1x_dynamic/*) ===")
     _fmt_dynamic_group("v2_rt1x_dynamic", "rt1x_dyn", expected_n=10)
 
-    print("\n=== 10. CAP-GYM ROBOSUITE 25 (CANONICAL 5 TASKS x 5 SEEDS) ===")
-    rs_canon = ["cube_lifting", "cube_stack", "cube_restack_v2", "nut_assembly_v2", "spill_wipe_v2"]
+    print("\n=== 10. CAP-GYM ROBOSUITE 25 (CANONICAL 5 TASKS x 5 SEEDS, UNIFIED PHASE-2 v3) ===")
+    rs_canon = [
+        ("cube_lifting", "v3_robosuite25/cube_lifting"),
+        ("cube_stack", "v3_robosuite25/cube_stack"),
+        ("cube_restack (low)", "v3_robosuite25/cube_restack_low"),
+        ("nut_assembly", "v2_robosuite25/nut_assembly_v2"),
+        ("spill_wipe", "v2_robosuite25/spill_wipe_v2"),
+    ]
     rs_aggs = []
-    for sub in rs_canon:
-        _fmt(f"robosuite25/{sub}", f"v2_robosuite25/{sub}", expected_n=5)
-        rs_aggs.append(_load_episodes_dir(f"v2_robosuite25/{sub}"))
+    for label, rel in rs_canon:
+        _fmt(f"robosuite25/{label}", rel, expected_n=5)
+        rs_aggs.append(_load_episodes_dir(rel))
     if all(rs_aggs):
         all_eps = [e for a in rs_aggs for e in a.get("episodes", [])]
         s = _summarize_episodes(all_eps)

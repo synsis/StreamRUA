@@ -1,0 +1,19 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal            236   1760  16196      0      1      1   4816  10401  completed
+1.2     1  reach o2:1 grasp slow                 236   1760  16196      0   4818      0   4569   5832  completed
+1.3     1  close o2:1 firm                       236   1760  16196      0   9386      0   1745   4087  completed
+1.4     1  lift 0.12 slow                        236   1760  16196    489  10642      1   4086      1  completed
+2.1     2  reach o3:1 preplace normal            221   1317    735     37      5      2   3862   7890  completed
+2.2     2  reach o3:1 support slow               221   1317    773    482   3386      1   3716   4174  completed
+2.3     2  open o3:1                             221   1317   1254      0   7102      0   1966   2208  completed
+2.4     2  lift 0.10 normal                      221   1317   1255      0   9068      1   2207      0  completed
+3.1     3  query "green cube"                    216   1168  18674    142      0      -   1264      0  ok
+4.1     4  reach o1:1 pregrasp normal          21463    563   1906      0      0      1   2972   9058  completed
+4.2     4  reach o1:1 grasp slow               21463    563   1907    469   2504      1   3749   5309  completed
+4.3     4  close o1:1 firm                     21463    563   2375      0   6252      0   1574   3735  completed
+4.4     4  lift 0.12 slow                      21463    563   2376      0   7826      1   3735      0  completed
+5.1     5  reach o4:1 preplace normal            205   3272      6      0      0      1   5653      -  completed
+5.2     5  reach o4:1 support slow               205   3272      6    445   5209      0   3417      -  completed
+5.3     5  open o4:1                             205   3272    450      0   8626      0   1714      -  task_done
+5.4     5  lift 0.10 normal                      205   3272    451    220      -      -      -      -  flushed

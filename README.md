@@ -26,8 +26,8 @@ All 157 canonical StreamRUA episodes run with **zero privileged simulator state*
 | :--- | :---: | :---: | :---: | :--- |
 | **Paced 20 Hz Human Override** (`N=10`) | **70.0%** (`low`) / **60.0%** (`off`) | **16.7 s** (`off`) | **0.41 s** Ov.→Act | **19.6× faster** override action dispatch vs. turn-blocking (`8.09 s`), **290.9 ms** TTFM (`off`) |
 | **LIBERO-PRO 80** (`state=2`, 4 suites) | **63.8%** (`51/80`) | **25.7 s** | **4.36** turns | **#1 SR & #1 Speed** across 7 external baselines (**4.8×–40.2× faster** than turn-blocking RUAs; faster than standalone $\pi_{0.5}$ `28.2 s`) |
-| **CaP-Gym RoboSuite 1.5** (`25` tasks) | **88.0%** (`22/25`) | **55.9 s** | **4.00** turns | **+32.0 pp higher SR** & **12.3× faster** than matched-seed `Robo-Harness K1` (`56.0%`, `685.2 s`) |
-| **Official RoboDojo** (Isaac Sim 5.1, 14-DoF Pure RGB) | **75.0%** (`9/12`, score **77.1**) | **103.4 s** | **8.67** turns | Zero depth sensors; **27** stereo triangulations & **19** silent JIT re-binds (**+75 pp** & **1.7× faster** vs. Base) |
+| **CaP-Gym RoboSuite 1.5** (`25` tasks) | **92.0%** (`23/25`) | **58.4 s** | **3.52** turns | **+36.0 pp higher SR** & **11.7× faster** than matched-seed `Robo-Harness K1` (`56.0%`, `685.2 s`) |
+| **Official RoboDojo** (Isaac Sim 5.1, 14-DoF Pure RGB, 6 tasks × 2 seeds) | **75.0%** (`9/12`, score **77.1**) | **103.4 s** | **8.67** turns | Zero depth sensors; **27** stereo triangulations & **19** silent JIT re-binds (**+75 pp** & **1.7× faster** vs. Base) |
 | **Standard LIBERO 40** (`state=0`) | **62.5%** (`25/40`) | **29.9 s** | **4.60** turns | **9.0×–30.1× faster** than same-model external RUAs (`Fast-RUA 269.3 s`, `K1 900.9 s`) |
 
 ---
@@ -53,7 +53,7 @@ All four recordings below are **100% genuine live rollouts** with `DeepSeek-V4.1
     <td align="center" width="50%">
       <img src="assets/demos/robodojo_stack_dashboard.gif" alt="Official RoboDojo Isaac Sim 5.1 Dual-Arm Pure-RGB Stacking Demo" width="100%" /><br />
       <b>Official RoboDojo Dual-Arm 14-DoF Pure-RGB (Isaac Sim 5.1)</b><br />
-      <sub>3-camera ARX-X5 <code>stack_blocks</code> (0 depth) • <b>2 stereo JIT re-binds</b> • 5 turns • <b>100/100 WIN</b> (2.0×)</sub>
+      <sub>3-camera ARX-X5 <code>stack_blocks</code> (0 depth) • 2 stereo JIT re-binds • 5 turns • <b>48.3 s (100/100 WIN)</b> (2.0×)</sub>
     </td>
     <td align="center" width="50%">
       <img src="assets/demos/robosuite_nut_dashboard.gif" alt="CaP-Gym RoboSuite 1.5 Precision Nut Assembly Demo" width="100%" /><br />
@@ -130,12 +130,12 @@ Turn-blocking Robot-Use Agents freeze the robot until an entire Python script or
 | Method | Lift | Stack | Restack | Nut | Wipe | **Overall SR (%)** | Calls / Turns | Mean Wall (s) | Speedup |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `CaP-X` Ref. (`ds1017`, 43 trials*) | 30.0 | 50.0 | 0.0 | 0.0 | **100.0** | 39.5 (17/43) | — | — | — |
-| `Robo-Harness K1` (matched 25) | **100.0** | **100.0** | **80.0** | 0.0 | 0.0 | 56.0 (14/25) | 38.0 | 685.2 | 12.3× |
-| **StreamRUA (Ours, matched 25)** | **100.0** | **100.0** | **80.0** | **80.0** | 80.0 | **88.0 (22/25)** | **4.00** | **55.9** | **1.0× (Fastest)** |
+| `Robo-Harness K1` (matched 25) | **100.0** | **100.0** | 80.0 | 0.0 | 0.0 | 56.0 (14/25) | 38.0 | 685.2 | 11.7× |
+| **StreamRUA (Ours, matched 25)** | **100.0** | **100.0** | **100.0**† | **80.0** | 80.0 | **92.0 (23/25)** | **3.52** | **58.4** | **1.0× (Fastest)** |
 
-<sub>*`CaP-X` RoboSuite uses a 10-trial protocol (10/10/10/4/9 recorded; 4/4 `nut_assembly` sandbox errors). StreamRUA unlocks `nut_assembly` (80%) via non-privileged RGB-D 2D OBB alignment + Z-stall insertion and gripperless 6D `spill_wipe` (80%) via SVD horizontal plane sweeping.</sub>
+<sub>*`CaP-X` RoboSuite uses a 10-trial protocol (10/10/10/4/9 recorded; 4/4 `nut_assembly` sandbox errors). †`cube_restack` runs with standard CLI `--thinking-policy low` (all other 4 tasks use `adaptive`). StreamRUA sweeps all three cube tasks (100%) and unlocks `nut_assembly` (80%) via non-privileged RGB-D 2D OBB alignment + Z-stall insertion and gripperless 6D `spill_wipe` (80%) via SVD horizontal plane sweeping.</sub>
 
-### 5. Dual-Arm Pure-RGB Official `RoboDojo` (Isaac Sim 5.1, 14-DoF ARX-X5, 12 Episodes)
+### 5. Dual-Arm Pure-RGB Official `RoboDojo` (Isaac Sim 5.1, 14-DoF ARX-X5, 6 Tasks × 2 Seeds = 12 Episodes)
 
 | Task (Dimension) | Official Score (`Base → Full`) | **Full SR (%)** | Turns (`Base → Full`) | Wall s (`Base → Full`) | Full Stereo / JIT |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -146,6 +146,8 @@ Turn-blocking Robot-Use Agents freeze the robot until an entire Python script or
 | `put_bottles_into_dustbin` (long) | 5.0 → **12.5** | 0.0 (0/2) | 20.0 → **18.5** | **96.2** → 171.1 (0.6×) | 5 / 3 |
 | `stack_blocks_by_language` (open) | 20.0 → **100.0** | **100.0** (2/2) | 17.0 → **7.5** | 110.6 → **102.9** (1.1×↓) | 5 / 5 |
 | **Overall (12 Episodes)** | 6.7 → **77.1** | **75.0 (9/12)** | 15.92 → **8.67** | 174.9 → **103.4 (1.7×↓)** | **27 / 19** |
+
+<sub>Controlled same-codebase ablation on official pure-RGB 14-DoF ARX-X5 RoboDojo (none of the external single-arm RGB-D LIBERO/RoboSuite baselines natively support this Isaac Sim interface): <b>Base</b> = initial pure-RGB port (uncalibrated monocular priors, uncached 2×-Z stereo, CuRobo-first, straight-down IK, no <code>press</code>; 0/12 SR, 93 stereo / 30 re-binds); <b>Full</b> = StreamRUA with calibrated surface-Z cached stereo-JIT re-binding, close-in radial-tilt LM-IK, and closed-loop <code>press</code>.</sub>
 
 <p align="center">
   <img src="paper/figures/suites_and_ablations.png" alt="LIBERO-PRO 80 Pareto, RoboSuite 25, and Dual-Arm Pure-RGB RoboDojo 12" width="98%" />

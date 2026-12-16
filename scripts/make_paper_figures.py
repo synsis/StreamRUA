@@ -512,11 +512,17 @@ def make_suites_and_ablations_figure() -> None:
     rs_k1 = vb["capgym_robosuite_25"]["ds1214_same_model"]["baseline_k1_ds1214_robosuite25"]["by_task"]
     rs_cx = vb["capgym_robosuite_25"]["ds1017_prior_model"]["baseline_capx_ds_robosuite40"]["by_task"]
     rs_tasks = ["cube_lifting", "cube_stack", "cube_restack", "nut_assembly", "spill_wipe"]
-    rs_dirs = ["cube_lifting", "cube_stack", "cube_restack_v2", "nut_assembly_v2", "spill_wipe_v2"]
+    rs_rel_dirs = [
+        "v3_robosuite25/cube_lifting",
+        "v3_robosuite25/cube_stack",
+        "v3_robosuite25/cube_restack_low",
+        "v2_robosuite25/nut_assembly_v2",
+        "v2_robosuite25/spill_wipe_v2",
+    ]
     rs_labels = ["Lift", "Stack", "Restack", "Nut", "Wipe"]
     cx_sr = [rs_cx[t]["sr_pct"] for t in rs_tasks]
     k1_sr = [rs_k1[t]["sr_pct"] for t in rs_tasks]
-    st_aggs = [load_agg(f"v2_robosuite25/{d}") for d in rs_dirs]
+    st_aggs = [load_agg(d) for d in rs_rel_dirs]
     st_sr = [a["sr_pct"] for a in st_aggs]
     st_wl = [a["mean_wall_s"] for a in st_aggs]
     st_tot_sr = 100.0 * sum(a["wins"] for a in st_aggs) / sum(a["n"] for a in st_aggs)
@@ -533,7 +539,7 @@ def make_suites_and_ablations_figure() -> None:
     ax.set_xticklabels(rs_labels)
     ax.set_ylabel("Success Rate (%)")
     ax.set_ylim(0, 145)
-    ax.set_title("(b) Cross-Sim RoboSuite 25 (88% SR)")
+    ax.set_title(f"(b) Cross-Sim RoboSuite 25 ({st_tot_sr:.0f}% SR)")
     ax.legend(frameon=False, loc="upper center", fontsize=6.8, ncol=2, columnspacing=0.8, handlelength=1.3)
 
     # Panel C: Official RoboDojo Dual-Arm ARX-X5 (Pure RGB, Isaac Sim 5.1, 12 eps) — Base vs Stereo-JIT Full
