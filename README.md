@@ -113,7 +113,7 @@ Turn-blocking Robot-Use Agents freeze the robot until an entire Python script or
 | `Fast-RUA` | 60.0 | **100.0** | 30.0 | **50.0** | 60.0 (48/80) | 26.0 | 460.7 | 17.9× |
 | **StreamRUA (Ours)** | **80.0** | 80.0 | **65.0** | 30.0 | **63.8 (51/80)** | **4.36** | **25.7** | **1.0× (Fastest)** |
 
-<sub>*`CaP-X` averages code blocks over 63/80 valid episodes (17 sandbox errors). †`uni-robot-agent` counts raw API exchanges. Full-system speedups reflect the combined StreamRUA runtime stack; controlled pure-streaming speedup is **1.66×** at matched `thinking=off` (Table 6 of `paper/main.pdf`).</sub>
+<sub>*`CaP-X` averages code blocks over 63/80 valid episodes (17 sandbox errors). †`uni-robot-agent` counts raw API exchanges. Full-system speedups reflect the combined StreamRUA runtime stack; controlled pure-streaming speedup is **1.66×** at matched `thinking=off` (Table 6 of `paper/main.pdf`). To isolate runtime/harness design, all RUA baselines share the identical frozen `DeepSeek-V4.1-Flash-1214` backbone; `CaPtain-Harness` and `Fast-RUA` additionally report post-trained `Qwen3.5`/`Qwen3.8` policies (SFT+RL) under separate evaluation splits/protocols, whereas StreamRUA runs zero-shot without policy training or simulator masks and is orthogonal to model post-training.</sub>
 
 ### 3. Standard `LIBERO` (40 Tasks: 10 per Suite, `DeepSeek-V4.1-Flash-1214`)
 
