@@ -207,6 +207,18 @@ def main() -> None:
     _fmt("RoboDojo Base Mono/CuRobo (12 eps)", "v2_robodojo_12ep", expected_n=12)
     _fmt("RoboDojo Full Stereo-JIT (12 eps)", "v3_robodojo_12ep", expected_n=12)
 
+    print("\n=== 12. CONTROLLED w/o pi0.5 VLA SKILL-LANE ABLATION (GOAL + LONG-10, N=40) ===")
+    no_vla_suites = ["libero_goal_swap", "libero_goal_task", "libero_10_swap", "libero_10_task"]
+    no_vla_eps = []
+    for su in no_vla_suites:
+        _fmt(f"w/o pi0.5/{su}", f"v3_ablation_no_pi05/{su}", expected_n=10)
+        a = _load_episodes_dir(f"v3_ablation_no_pi05/{su}")
+        if a:
+            no_vla_eps.extend(a.get("episodes", []))
+    if no_vla_eps:
+        s = _summarize_episodes(no_vla_eps)
+        print(f"  GOAL+LONG w/o pi0.5 (40 tasks)            : {s['wins']:2d}/{s['n']:2d} ({s['sr_pct']:5.1f}%) wall={s['mean_wall_s']:5.2f}s turns={s['mean_turns']:4.2f}")
+
 
 if __name__ == "__main__":
     main()

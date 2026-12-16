@@ -1,0 +1,60 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 handle slow               6790    639   2844    259      0      2   1544      1  budget
+2.1     2  reach o1:1 handle slow                 59    324      0     52      0      1    416      0  fault
+2.2     2  observe                                59    324     53     92      -      -      -      -  flushed
+3.1     3  query "bottom drawer handle"           59    556      0     21      0      -   1203      0  ok
+4.1     4  reach o2:1 pregrasp normal           1840    474      0     46      0      1    482      0  fault
+4.2     4  reach o2:1 grasp slow                1840    474     47    107      -      -      -      -  flushed
+4.3     4  close o2:1 firm                      1840    474    154      0      -      -      -      -  flushed
+4.4     4  lift 0.12 slow                       1840    474    154     16      -      -      -      -  flushed
+5.1     5  reach o2:1 handle slow                 74    927      0     48      0      1    384     73  fault
+5.2     5  observe                                74    927     48    108      -      -      -      -  flushed
+6.1     6  inspect o2:1                           73    416      0     25      0      -   1209      0  ok
+6.2     6  observe                                73    416     25   1209      0      -      -      -  flushed_after_inspect
+7.1     7  delta 0 0 -0.08 slow                 1724    382   2077     27      0      1   1224     74  fault
+7.2     7  observe                              1724    382   2104    390      -      -      -      -  flushed
+8.1     8  reach o2:1 pregrasp normal             74   1670      0     32      0      1   1643     76  fault
+8.2     8  reach o2:1 grasp slow                  74   1670     32    378      -      -      -      -  flushed
+8.3     8  close o2:1 firm                        74   1670    410      0      -      -      -      -  flushed
+8.4     8  lift 0.12 slow                         74   1670    410      0      -      -      -      -  flushed
+9.1     9  inspect o2:1                           76   1151      0     45      0      -   1113      0  ok
+9.2     9  observe                                76   1151     45   1113      0      -      -      -  flushed_after_inspect
+10.1    10  delta 0 0 -0.05 slow                 2386   1535   1421      0      0      1    692     74  fault
+10.2    10  delta 0 0 -0.05 slow                 2386   1535   1421    112      -      -      -      -  flushed
+10.3    10  delta 0 0 -0.05 slow                 2386   1535   1532      0      -      -      -      -  flushed
+11.1    11  reach o2:1 handle slow                 74   1211      0     84      0      1    638      1  fault
+12.1    12  move 0.030 -0.143 1.000 normal         76   1538      0    201      0      1    508     73  fault
+12.2    12  move 0.030 -0.143 0.960 slow           76   1538    201    111      -      -      -      -  flushed
+12.3    12  close o2:1 firm                        76   1538    312      0      -      -      -      -  flushed
+12.4    12  delta 0.10 0 0 slow                    76   1538    312    123      -      -      -      -  flushed
+13.1    13  inspect o2:1                           73   1959     14      0      0      -   1227   3109  ok
+13.2    13  observe                                73   1959     14   4335      0      -      -      -  flushed_after_inspect
+14.1    14  reach o2:1 handle slow               6381  19561      0     43      0      1    389     74  fault
+14.2    14  close o2:1 firm                      6381  19561     43    110      -      -      -      -  flushed
+14.3    14  delta -0.10 0 0 slow                 6381  19561    153      0      -      -      -      -  flushed
+14.4    14  observe                              6381  19561    153     20      -      -      -      -  flushed
+15.1    15  inspect o2:1                           74    840      0      0      0      -   1103      0  ok
+15.2    15  observe                                74    840      0   1104      0      -      -      -  flushed_after_inspect
+16.1    16  reach o2:1 handle slow               2017  19284      0      0      0      1    514     77  fault
+16.2    16  close o2:1 firm                      2017  19284      0    236      -      -      -      -  flushed
+16.3    16  delta 0.0 0.10 0.0 slow              2017  19284    237      0      -      -      -      -  flushed
+16.4    16  observe                              2017  19284    237      0      -      -      -      -  flushed
+17.1    17  move 0.031 -0.143 1.000 normal         77    541      0    302      0      1    925     74  fault
+17.2    17  move 0.031 -0.143 0.960 slow           77    541    302    223      -      -      -      -  flushed
+17.3    17  close o2:1 firm                        77    541    525      0      -      -      -      -  flushed
+17.4    17  delta 0.10 0 0 slow                    77    541    526     25      -      -      -      -  flushed
+17.5    17  observe                                77    541    550      0      -      -      -      -  flushed
+18.1    18  move 0.031 -0.143 1.050 normal         74    533      0    108      0      1    384     73  fault
+18.2    18  reach o2:1 handle slow                 74    533    108    107      -      -      -      -  flushed
+18.3    18  delta 0.0 0.0 -0.03 slow               74    533    215    125      -      -      -      -  flushed
+18.4    18  observe                                74    533    340     17      -      -      -      -  flushed
+19.1    19  move 0.031 -0.143 0.990 slow           73    445      0     88      0      1    731     74  fault
+19.2    19  close o2:1 firm                        73    445     88    318      -      -      -      -  flushed
+19.3    19  delta 0.0 0.10 0.0 slow                73    445    407      0      -      -      -      -  flushed
+19.4    19  observe                                73    445    407      0      -      -      -      -  flushed
+20.1    20  move 0.031 -0.143 1.050 normal         74   1934      0      2      0      1    394      -  fault
+20.2    20  reach o2:1 handle slow                 74   1934      2    266      -      -      -      -  flushed
+20.3    20  close o2:1 firm                        74   1934    268     93      -      -      -      -  flushed
+20.4    20  delta 0.0 0.10 0.0 slow                74   1934    362      0      -      -      -      -  flushed
+20.5    20  observe                                74   1934    362     18      -      -      -      -  flushed

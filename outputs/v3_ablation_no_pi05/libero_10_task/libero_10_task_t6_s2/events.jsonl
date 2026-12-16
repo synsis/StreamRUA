@@ -1,0 +1,66 @@
+{"t": 8.4437, "type": "scene_init", "task": "put the red mug on the plate and put the chocolate pudding to the right of the plate", "true_task": "put the red mug on the plate and put the chocolate pudding to the right of the plate", "n_elements": 3, "elements": ["o1:1 red mug @(-0.219, -0.008, 0.533) z_top=0.572 rim=(-0.233, 0.044, 0.572) [free; pregrasp,grasp,preplace,support]", "o2:1 chocolate pudding box @(-0.033, 0.104, 0.465) z_top=0.466 rim=(-0.065, 0.091, 0.466) [free; pregrasp,grasp,preplace,support]", "o3:1 plate @(0.162, -0.011, 0.447) z_top=0.455 rim=(0.203, -0.065, 0.453) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 8.444, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 9.9267, "type": "action_done", "epoch": 1, "cmd": "reach o1:1 pregrasp normal", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 6062.0, "net": 343.5, "inf": 177.1, "line": 133.6, "disp": 0.2, "phys_resp": 0.8, "exec": 729.9, "fb": null, "frame_to_disp": 6716.6}}
+{"t": 10.8976, "type": "action_done", "epoch": 1, "cmd": "reach o1:1 grasp slow", "status": "completed", "fault": "", "steps": 22, "clocks": {"obs": 6062.0, "net": 343.5, "inf": 310.8, "line": 126.2, "disp": 702.3, "phys_resp": 0.6, "exec": 873.9, "fb": null, "frame_to_disp": 7544.9}}
+{"t": 11.4516, "type": "action_done", "epoch": 1, "cmd": "close o1:1 firm", "status": "completed", "fault": "", "steps": 12, "clocks": {"obs": 6062.0, "net": 343.5, "inf": 437.0, "line": 0.1, "disp": 1673.1, "phys_resp": 0.0, "exec": 553.9, "fb": null, "frame_to_disp": 8515.7}}
+{"t": 12.3148, "type": "action_done", "epoch": 1, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 19, "clocks": {"obs": 6062.0, "net": 343.5, "inf": 437.1, "line": 0.1, "disp": 2227.1, "phys_resp": 0.5, "exec": 765.7, "fb": null, "frame_to_disp": 9069.8}}
+{"t": 12.3149, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 4, "reasoning_chars": 145, "content": "reach o1:1 pregrasp normal\nreach o1:1 grasp slow\nclose o1:1 firm\nlift 0.12 slow"}
+{"t": 12.3151, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 24, "thinking": "off", "mode": "stream_evidence"}
+{"t": 15.0856, "type": "action_done", "epoch": 2, "cmd": "reach o3:1 preplace normal", "status": "completed", "fault": "", "steps": 50, "clocks": {"obs": 97.5, "net": 640.4, "inf": 0.2, "line": 19.5, "disp": 0.2, "phys_resp": 0.7, "exec": 2009.6, "fb": null, "frame_to_disp": 757.9}}
+{"t": 16.4606, "type": "action_done", "epoch": 2, "cmd": "reach o3:1 support slow", "status": "fault", "fault": "proprio_stall", "steps": 31, "clocks": {"obs": 97.5, "net": 640.4, "inf": 19.7, "line": 129.4, "disp": 1981.3, "phys_resp": 0.5, "exec": 1278.0, "fb": null, "frame_to_disp": 2868.4}}
+{"t": 16.4608, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 4, "reasoning_chars": 0, "content": "reach o3:1 preplace normal\nreach o3:1 support slow\nopen o3:1\nlift 0.10 normal"}
+{"t": 16.4609, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 47, "thinking": "off", "mode": "stream_evidence"}
+{"t": 16.8277, "type": "safety_denied", "epoch": 3, "cmd": "open o3:1", "reason": "open denied: gripper is 9.7cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 16.8569, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1\nlift 0.10 normal\nob"}
+{"t": 16.857, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 47, "thinking": "off", "mode": "stream_evidence"}
+{"t": 18.4579, "type": "action_done", "epoch": 4, "cmd": "reach o3:1 support slow", "status": "fault", "fault": "proprio_stall", "steps": 10, "clocks": {"obs": 493.1, "net": 1049.8, "inf": 0.2, "line": 8.7, "disp": 0.2, "phys_resp": 0.6, "exec": 446.0, "fb": null, "frame_to_disp": 1552.0}}
+{"t": 18.4581, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 4, "reasoning_chars": 0, "content": "reach o3:1 support slow\nopen o3:1\nlift 0.10 normal\nobserve"}
+{"t": 18.4588, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 51, "thinking": "off", "mode": "stream_evidence"}
+{"t": 18.9533, "type": "safety_denied", "epoch": 5, "cmd": "open o3:1", "reason": "open denied: gripper is 9.7cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 18.9534, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1"}
+{"t": 18.9535, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 51, "thinking": "off", "mode": "stream_evidence"}
+{"t": 20.6974, "type": "action_done", "epoch": 6, "cmd": "delta 0 0 -0.05 slow", "status": "fault", "fault": "proprio_stall", "steps": 21, "clocks": {"obs": 591.6, "net": 637.8, "inf": 0.2, "line": 98.2, "disp": 0.2, "phys_resp": 0.8, "exec": 912.3, "fb": null, "frame_to_disp": 1328.0}}
+{"t": 20.6975, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 3, "reasoning_chars": 0, "content": "delta 0 0 -0.05 slow\nopen o3:1\nlift 0.10 normal"}
+{"t": 20.6977, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 58, "thinking": "off", "mode": "stream_evidence"}
+{"t": 21.3512, "type": "safety_denied", "epoch": 7, "cmd": "open o3:1", "reason": "open denied: gripper is 9.7cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 21.3513, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1"}
+{"t": 21.3514, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 58, "thinking": "off", "mode": "stream_evidence"}
+{"t": 22.9954, "type": "action_done", "epoch": 8, "cmd": "delta 0 0 -0.03 slow", "status": "fault", "fault": "proprio_stall", "steps": 20, "clocks": {"obs": 749.2, "net": 728.0, "inf": 0.3, "line": 0.3, "disp": 0.1, "phys_resp": 0.7, "exec": 915.2, "fb": null, "frame_to_disp": 1477.9}}
+{"t": 22.9955, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 3, "reasoning_chars": 0, "content": "delta 0 0 -0.03 slow\nopen o3:1\nlift 0.10 normal"}
+{"t": 22.9957, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 64, "thinking": "off", "mode": "stream_evidence"}
+{"t": 24.1122, "type": "safety_denied", "epoch": 9, "cmd": "open o3:1", "reason": "open denied: gripper is 9.7cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 24.1124, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1"}
+{"t": 24.1125, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 64, "thinking": "off", "mode": "stream_evidence"}
+{"t": 25.449, "type": "action_done", "epoch": 10, "cmd": "delta 0 0 -0.03 slow", "status": "fault", "fault": "proprio_stall", "steps": 20, "clocks": {"obs": 1211.5, "net": 425.4, "inf": 0.3, "line": 0.0, "disp": 0.1, "phys_resp": 0.7, "exec": 910.7, "fb": null, "frame_to_disp": 1637.4}}
+{"t": 25.4491, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 3, "reasoning_chars": 0, "content": "delta 0 0 -0.03 slow\nopen o3:1\nlift 0.10 normal"}
+{"t": 25.4493, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 70, "thinking": "off", "mode": "stream_evidence"}
+{"t": 26.0928, "type": "safety_denied", "epoch": 11, "cmd": "open o3:1", "reason": "open denied: gripper is 9.6cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 26.0929, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1"}
+{"t": 26.0931, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 70, "thinking": "off", "mode": "stream_evidence"}
+{"t": 27.3293, "type": "action_done", "epoch": 12, "cmd": "delta 0 0 -0.03 slow", "status": "fault", "fault": "proprio_stall", "steps": 17, "clocks": {"obs": 739.1, "net": 325.2, "inf": 0.3, "line": 45.5, "disp": 0.1, "phys_resp": 0.7, "exec": 770.6, "fb": null, "frame_to_disp": 1110.2}}
+{"t": 27.3295, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 3, "reasoning_chars": 0, "content": "delta 0 0 -0.03 slow\nopen o3:1\nlift 0.10 normal"}
+{"t": 27.3296, "type": "turn_start", "turn": 13, "epoch": 13, "frame_seq": 76, "thinking": "off", "mode": "stream_evidence"}
+{"t": 28.0615, "type": "safety_denied", "epoch": 13, "cmd": "open o3:1", "reason": "open denied: gripper is 9.5cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 28.0617, "type": "turn_done", "turn": 13, "epoch": 13, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1"}
+{"t": 28.0618, "type": "turn_start", "turn": 14, "epoch": 14, "frame_seq": 76, "thinking": "off", "mode": "stream_evidence"}
+{"t": 29.2871, "type": "action_done", "epoch": 14, "cmd": "delta 0 0 -0.03 slow", "status": "fault", "fault": "proprio_stall", "steps": 18, "clocks": {"obs": 827.0, "net": 288.6, "inf": 0.3, "line": 52.3, "disp": 0.2, "phys_resp": 0.9, "exec": 789.9, "fb": null, "frame_to_disp": 1168.3}}
+{"t": 29.2873, "type": "turn_done", "turn": 14, "epoch": 14, "parsed": 3, "reasoning_chars": 0, "content": "delta 0 0 -0.03 slow\nopen o3:1\nlift 0.10 normal"}
+{"t": 29.2874, "type": "turn_start", "turn": 15, "epoch": 15, "frame_seq": 82, "thinking": "off", "mode": "stream_evidence"}
+{"t": 31.3335, "type": "action_done", "epoch": 15, "cmd": "reach o3:1 support slow", "status": "fault", "fault": "proprio_stall", "steps": 31, "clocks": {"obs": 94.4, "net": 615.1, "inf": 0.3, "line": 34.8, "disp": 0.2, "phys_resp": 0.6, "exec": 1299.2, "fb": null, "frame_to_disp": 744.7}}
+{"t": 31.3337, "type": "turn_done", "turn": 15, "epoch": 15, "parsed": 4, "reasoning_chars": 0, "content": "reach o3:1 support slow\nopen o3:1\nlift 0.10 normal\nobserve"}
+{"t": 31.3338, "type": "turn_start", "turn": 16, "epoch": 16, "frame_seq": 91, "thinking": "off", "mode": "stream_evidence"}
+{"t": 32.706, "type": "safety_denied", "epoch": 16, "cmd": "open o3:1", "reason": "open denied: gripper is 9.6cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 32.7061, "type": "turn_done", "turn": 16, "epoch": 16, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1"}
+{"t": 32.7063, "type": "turn_start", "turn": 17, "epoch": 17, "frame_seq": 91, "thinking": "off", "mode": "stream_evidence"}
+{"t": 34.3242, "type": "action_done", "epoch": 17, "cmd": "move 0.162 -0.011 0.500 slow", "status": "fault", "fault": "proprio_stall", "steps": 27, "clocks": {"obs": 1469.3, "net": 333.8, "inf": 0.3, "line": 90.0, "disp": 0.2, "phys_resp": 0.9, "exec": 1097.9, "fb": null, "frame_to_disp": 1893.5}}
+{"t": 34.3243, "type": "turn_done", "turn": 17, "epoch": 17, "parsed": 3, "reasoning_chars": 0, "content": "move 0.162 -0.011 0.500 slow\nopen o3:1\nlift 0.10 normal"}
+{"t": 34.3245, "type": "turn_start", "turn": 18, "epoch": 18, "frame_seq": 99, "thinking": "off", "mode": "stream_evidence"}
+{"t": 35.3334, "type": "safety_denied", "epoch": 18, "cmd": "open o3:1", "reason": "open denied: gripper is 10.6cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 35.3336, "type": "turn_done", "turn": 18, "epoch": 18, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1"}
+{"t": 35.3338, "type": "turn_start", "turn": 19, "epoch": 19, "frame_seq": 99, "thinking": "off", "mode": "stream_evidence"}
+{"t": 36.6434, "type": "action_done", "epoch": 19, "cmd": "reach o3:1 support slow", "status": "fault", "fault": "proprio_stall", "steps": 20, "clocks": {"obs": 1105.3, "net": 352.0, "inf": 0.3, "line": 65.6, "disp": 0.2, "phys_resp": 0.7, "exec": 891.7, "fb": null, "frame_to_disp": 1523.3}}
+{"t": 36.6435, "type": "turn_done", "turn": 19, "epoch": 19, "parsed": 4, "reasoning_chars": 0, "content": "reach o3:1 support slow\nopen o3:1\nlift 0.10 normal\nobserve"}
+{"t": 36.6436, "type": "turn_start", "turn": 20, "epoch": 20, "frame_seq": 105, "thinking": "off", "mode": "stream_evidence"}
+{"t": 37.547, "type": "safety_denied", "epoch": 20, "cmd": "open o3:1", "reason": "open denied: gripper is 9.6cm above o3:1 support (max 8.5cm); descend with 'reach o3:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 37.5472, "type": "turn_done", "turn": 20, "epoch": 20, "parsed": 1, "reasoning_chars": 0, "content": "open o3:1"}
+{"t": 37.5472, "type": "run_done", "status": "max_turns", "success": false, "turns": 20, "ttfm_ms": 655.4, "wall_s": 29.103}

@@ -167,11 +167,13 @@ Turn-blocking Robot-Use Agents freeze the robot until an entire Python script or
 | | `w/o SAM3 (move/delta, adaptive)`* | 0.0 (0/10) | 3,097.8 | 12.49 | 8.20 | 0 |
 | | Unhinted Stress: SafetyGate OFF (`off`) | 60.0 (6/10) | 286.6 | 14.80 | 3.50 | 0 |
 | | Unhinted Stress: SafetyGate ON (`off`) | 50.0 (5/10) | 297.8 | 17.10 | 4.70 | **9** |
+| **VLA Lane Ablation** (`N=40`) | Dual-Lane $+\pi_{0.5}$ (`Goal + Long-10`) | **47.5 (19/40)** | **1,839.7** | 39.00 | **6.40** | 11 |
+| | `w/o π0.5 VLA` (`Goal + Long-10`, geom.-only)‡ | 40.0 (16/40) | 3,302.5 | 37.53 | 9.50 | 17 |
 | **Frontier (`GPT-6.3-Astra`)** | Spatial-Swap + SAM3+SoM (PoC, `N=2`) | **100.0 (2/2)** | 4,844.2 | 19.26 | **2.00** | 0 |
 | | Spatial-Swap `w/o SAM3+SoM` (512 px, `N=3`)† | 0.0 (0/3) | 7,479.2 | 156.88 | 10.00 | 0 |
 | | Complete `LIBERO-Long` Swap (Dual-Lane, `N=10`) | 20.0 (2/10) | 13,742.5 | 219.09 | 9.00 | 0 |
 
-<sub>*6/10 runtime/parser errors (TTFM over 9/10 episodes). †1/3 HTTP `ReadError`. All `GPT-6.3-Astra` runs swap only the SSE provider to OpenAI `/v1/responses` with zero runtime or DSL changes.</sub>
+<sub>*6/10 runtime/parser errors (TTFM over 9/10 episodes). †1/3 HTTP `ReadError` (on `t0` & `t3`, `GPT-6.3-Astra` visually servoed, grasped, and lifted the bowl before hitting the 220-step budget or `ReadError`). ‡`Spatial` (80%) and `Object` (80%) invoked $\pi_{0.5}$ 0/40 times; disabling $\pi_{0.5}$ drops `Goal` 65%→50% (3.55→6.70 turns) and keeps `Long-10` at 30% (9.25→12.30 turns), yielding **60.0% (48/80)** overall PRO-80 even purely geometrically. All `GPT-6.3-Astra` runs swap only the SSE provider to OpenAI `/v1/responses` with zero runtime or DSL changes.</sub>
 
 ---
 

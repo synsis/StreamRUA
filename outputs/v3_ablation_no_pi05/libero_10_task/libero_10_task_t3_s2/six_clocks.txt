@@ -1,0 +1,78 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal           4515    483    299    463      0      1    445   2484  completed
+1.2     1  reach o1:1 grasp slow                4515    483    299    463    554      0    781   1595  completed
+1.3     1  close o1:1 firm                      4515    483    762    140   1302      0    576    912  completed
+1.4     1  lift 0.12 slow                       4515    483    902      0   1878      1    805    106  completed
+2.1     2  reach o3:1 preplace normal            106    545      0     59      0      1   1776   1178  completed
+2.2     2  reach o3:1 support slow               106    545     59    137   1639      0   1177      0  fault
+2.3     2  open o3:1                             106    545    196      0      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                      106    545    196      0      -      -      -      -  flushed
+2.5     2  observe                               106    545    196      0      -      -      -      -  flushed
+3.1     3  delta 0 0 -0.03 slow                  107   1072     18      0      0      1    691    108  fault
+3.2     3  open o3:1                             107   1072     18      0      -      -      -      -  flushed
+3.3     3  lift 0.10 normal                      107   1072     18    148      -      -      -      -  flushed
+3.4     3  observe                               107   1072    166      0      -      -      -      -  flushed
+4.1     4  open o3:1                             108    287      0     16      1      -      -      -  safety_denied
+5.1     5  reach o3:1 support slow               448    187      0     50      0      1    506    107  fault
+5.2     5  open o3:1                             448    187     50    147      -      -      -      -  flushed
+5.3     5  lift 0.10 normal                      448    187    197      0      -      -      -      -  flushed
+6.1     6  delta 0 0 -0.03 slow                  107    922      0      0      0      1    702    107  fault
+6.2     6  open o3:1                             107    922      0      0      -      -      -      -  flushed
+6.3     6  lift 0.10 normal                      107    922      0    147      -      -      -      -  flushed
+6.4     6  reach o3:1 handle slow                107    922    147      0      -      -      -      -  flushed
+7.1     7  reach o3:1 support slow               107    869      0    138      0      1    695    107  fault
+7.2     7  open o3:1                             107    869    138    154      -      -      -      -  flushed
+7.3     7  lift 0.10 normal                      107    869    292      0      -      -      -      -  flushed
+8.1     8  delta 0 0 -0.02 slow                  107    307      0     72      0      1   2289      0  completed
+8.2     8  open o3:1                             107    307     72    149   2141      -      -      -  safety_denied
+8.3     8  lift 0.10 normal                      107    307    221      0      -      -      -      -  flushed
+8.4     8  observe                               107    307    221      0      -      -      -      -  flushed
+9.1     9  delta 0 0 -0.03 slow                  109    486      0     57      0      1    668      0  fault
+9.2     9  delta 0 0 -0.03 slow                  109    486    211      0      -      -      -      -  flushed
+9.3     9  open o3:1                             109    486    211      0      -      -      -      -  flushed
+9.4     9  lift 0.10 normal                      109    486    211      0      -      -      -      -  flushed
+10.1    10  move 0.120 0.135 1.020 normal         108    323      0     75      0      1    522    107  fault
+10.2    10  move 0.120 0.135 0.990 slow           108    323     75    152      -      -      -      -  flushed
+10.3    10  open o3:1                             108    323    227      0      -      -      -      -  flushed
+10.4    10  lift 0.10 normal                      108    323    227     20      -      -      -      -  flushed
+11.1    11  delta 0 0 -0.03 slow                  107    320      0     68      0      0    694    108  fault
+11.2    11  open o3:1                             107    320     68    150      -      -      -      -  flushed
+11.3    11  lift 0.10 normal                      107    320    218      0      -      -      -      -  flushed
+12.1    12  move 0.120 0.135 1.000 normal         108   1566      0      4      0      1    695    107  fault
+12.2    12  delta 0 0 -0.02 slow                  108   1566      5    153      -      -      -      -  flushed
+12.3    12  open o3:1                             108   1566    158      0      -      -      -      -  flushed
+12.4    12  lift 0.10 normal                      108   1566    158      0      -      -      -      -  flushed
+12.5    12  observe                               108   1566    158      0      -      -      -      -  flushed
+13.1    13  delta 0 0 -0.02 slow                  107    315      0     49      0      1   2279      0  completed
+13.2    13  open o3:1                             107    315     49    154   2125      -      -      -  safety_denied
+13.3    13  lift 0.10 normal                      107    315    204      0      -      -      -      -  flushed
+14.1    14  reach o3:1 support slow               107    315      0     32      0      1    864    107  fault
+14.2    14  open o3:1                             107    315     32    153      -      -      -      -  flushed
+14.3    14  lift 0.10 normal                      107    315    185      0      -      -      -      -  flushed
+14.4    14  observe                               107    315    185      0      -      -      -      -  flushed
+15.1    15  delta 0 0 -0.02 slow                  107   2742      0      0      0      1   2337      0  completed
+15.2    15  open o3:1                             107   2742      0    151   2187      -      -      -  safety_denied
+15.3    15  lift 0.10 normal                      107   2742    151      0      -      -      -      -  flushed
+15.4    15  observe                               107   2742    152      0      -      -      -      -  flushed
+16.1    16  delta 0 0 -0.03 slow                  109   1696      0     46      0      1    727    107  fault
+16.2    16  delta 0 0 -0.03 slow                  109   1696     46    163      -      -      -      -  flushed
+16.3    16  open o3:1                             109   1696    209      0      -      -      -      -  flushed
+16.4    16  lift 0.10 normal                      109   1696    209      0      -      -      -      -  flushed
+17.1    17  delta 0 0 -0.02 slow                  107    550      0    335      0      1   2234      0  completed
+17.2    17  open o3:1                             107    550    335    148   2086      -      -      -  safety_denied
+17.3    17  lift 0.10 normal                      107    550    483      0      -      -      -      -  flushed
+17.4    17  observe                               107    550    484      0      -      -      -      -  flushed
+18.1    18  delta 0 0 -0.03 slow                  108    867      0     44      0      1    640      0  fault
+18.2    18  delta 0 0 -0.03 slow                  108    867    192      0      -      -      -      -  flushed
+18.3    18  open o3:1                             108    867    192      0      -      -      -      -  flushed
+18.4    18  lift 0.10 normal                      108    867    192     19      -      -      -      -  flushed
+19.1    19  delta 0 0 -0.02 slow                  106    325      0     28      0      1   2229      0  completed
+19.2    19  open o3:1                             106    325     28    144   2086      -      -      -  safety_denied
+19.3    19  lift 0.10 normal                      106    325    172      0      -      -      -      -  flushed
+19.4    19  reach o3:1 handle slow                106    325    172      0      -      -      -      -  flushed
+19.5    19  delta 0.10 0 0 slow                   106    325    172    144      -      -      -      -  flushed
+19.6    19  done "bottle placed in bottom d...    106    325    316     19      -      -      -      -  flushed
+20.1    20  reach o3:1 support slow               108    654      0      5      0      1   1001      -  budget
+20.2    20  open o3:1                             108    654      0      5      -      -      -      -  flushed
+20.3    20  lift 0.10 normal                      108    654      6    157      -      -      -      -  flushed

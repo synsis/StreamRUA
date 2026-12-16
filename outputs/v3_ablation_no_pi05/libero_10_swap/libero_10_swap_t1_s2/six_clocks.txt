@@ -1,0 +1,22 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o3:1 pregrasp normal           6326   1498    978      0      0      1   1368   3508  completed
+1.2     1  reach o3:1 grasp slow                6326   1498    978      0   1496      1   1018   2362  completed
+1.3     1  close o3:1 firm                      6326   1498    978    163   2476      0    653   1584  completed
+1.4     1  lift 0.12 slow                       6326   1498   1141      0   3129      1   1455    129  completed
+2.1     2  reach o4:1 preplace normal            129   2741      0    215      0      1   3330      0  budget
+2.2     2  reach o4:1 support slow               129   2741    216    170      -      -      -      -  flushed
+2.3     2  open o4:1                             129   2741    216    170      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                      129   2741    385      0      -      -      -      -  flushed
+3.1     3  move 0.003 0.237 0.726 normal         134   1147      0      0      0      1    562   2732  completed
+3.2     3  move 0.003 0.237 0.616 slow           134   1147      0    176    520      1    966   1632  completed
+3.3     3  open o4:1                             134   1147    176      0   1618      0    745    754  completed
+3.4     3  lift 0.10 normal                      134   1147    176     18   2462      1    520    118  completed
+4.1     4  reach o5:1 pregrasp normal            118   1247   1517     19      0      1   1023   2545  completed
+4.2     4  reach o5:1 grasp slow                 118   1247   1517     19   1024      1    852   1693  completed
+4.3     4  close o5:1 firm                       118   1247   1536    156   1830      0    588    994  completed
+4.4     4  lift 0.12 slow                        118   1247   1856    185   2069      1    878    116  completed
+5.1     5  reach o4:1 preplace normal            116   2541      0      0      0      1   2372      -  completed
+5.2     5  reach o4:1 support slow               116   2541      0    154   2343      1    917      -  completed
+5.3     5  open o4:1                             116   2541      0    154   3377      0    459      -  task_done
+5.4     5  lift 0.10 normal                      116   2541    155      0      -      -      -      -  flushed

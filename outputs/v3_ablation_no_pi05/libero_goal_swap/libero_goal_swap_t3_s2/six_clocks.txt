@@ -1,0 +1,41 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 handle slow               5744    693   3579      0      0      1   1717      0  budget
+1.2     1  close o1:1 gentle                    5744    693   3580    114      -      -      -      -  flushed
+1.3     1  delta 0 0.10 0 slow                  5744    693   3694    125      -      -      -      -  flushed
+2.1     2  reach o1:1 handle slow                 73    400      0     32      0      1    387     73  fault
+2.2     2  observe                                73    400     32    106      -      -      -      -  flushed
+3.1     3  reach o1:1 handle slow                 73    496      0     44      0      1    372     73  fault
+3.2     3  observe                                73    496     44    106      -      -      -      -  flushed
+4.1     4  query "drawer handle"                  73   1355      0     24      0      -   1291      0  ok
+5.1     5  reach o5:1 handle slow               2743   3188      0      0      0      1   2264   2273  completed
+5.2     5  delta 0.0 0.0 -0.02 slow             2743   3188      0    153   2111      0   2272      0  budget
+5.3     5  close o5:1 firm                      2743   3188    154      0      -      -      -      -  flushed
+5.4     5  delta 0.10 0.0 0.0 slow              2743   3188    154      0      -      -      -      -  flushed
+5.5     5  observe                              2743   3188    154      0      -      -      -      -  flushed
+6.1     6  reach o5:1 grasp slow                 117   1122      0      0      0      1   1027      0  fault
+6.2     6  close o5:1 firm                       117   1122      0      0      -      -      -      -  flushed
+6.3     6  delta 0.0 0.0 0.0 slow                117   1122      0    153      -      -      -      -  flushed
+6.4     6  observe                               117   1122    153      0      -      -      -      -  flushed
+7.1     7  reach o5:1 pregrasp normal            117    326      0     62      0      1    515   1236  completed
+7.2     7  reach o5:1 grasp slow                 117    326     62    149    484      0   1002    116  fault
+7.3     7  close o5:1 firm                       117    326    212      0      -      -      -      -  flushed
+7.4     7  lift 0.12 slow                        117    326    212      0      -      -      -      -  flushed
+8.1     8  reach o5:1 pregrasp normal            116    912      0    136      0      1    338    921  completed
+8.2     8  close o5:1 firm                       116    912      0    136    454      0    804      0  fault
+8.3     8  delta 0.0 0.0 0.0 slow                116    912    136    150      -      -      -      -  flushed
+8.4     8  observe                               116    912    286      0      -      -      -      -  flushed
+9.1     9  reach o5:1 pregrasp normal            117    459      0     43      0      1      1   1026  completed
+9.2     9  reach o5:1 grasp slow                 117    459     43     34      0      0    992      0  fault
+9.3     9  close o5:1 firm                       117    459     78    147      -      -      -      -  flushed
+9.4     9  lift 0.12 slow                        117    459    225      0      -      -      -      -  flushed
+10.1    10  reach o5:1 pregrasp normal            116    597      0      0      0      1    333   1362  completed
+10.2    10  delta 0.0 0.0 -0.03 slow              116    597      0    147    304      0    320    924  completed
+10.3    10  close o5:1 firm                       116    597    147      0    740      0    808      0  fault
+10.4    10  delta 0.0 0.0 0.0 normal              116    597    147    449      -      -      -      -  flushed
+10.5    10  observe                               116    597    596      0      -      -      -      -  flushed
+11.1    11  reach o5:1 pregrasp normal            116   1604      0      1      0      1    299      -  completed
+11.2    11  delta 0.0 0.0 -0.05 slow              116   1604      1    150    149      0    536      -  completed
+11.3    11  close o5:1 firm                       116   1604    151      0      -      -      -      -  cancelled
+11.4    11  lift 0.12 slow                        116   1604    151      0      -      -      -      -  flushed
+11.5    11  observe                               116   1604    151      0      -      -      -      -  flushed

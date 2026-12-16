@@ -1,0 +1,38 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 handle slow               2566    318   1683     32      0      1   1460    524  completed
+1.2     1  close o2:1 gentle                    2566    318   1716     98   1363      0    523      0  fault
+1.3     1  yaw 60 slow                          2566    318   1813      0      -      -      -      -  flushed
+1.4     1  open o2:1                            2566    318   1813      0      -      -      -      -  flushed
+2.1     2  open                                   65    487      0      0      0      0    430   2608  completed
+2.2     2  reach o1:1 pregrasp normal             65    487      0    192    300      1   1236   1310  completed
+2.3     2  reach o1:1 grasp slow                  65    487    192     99   1437      0    562    747  completed
+2.4     2  close o1:1 firm                        65    487    291     13   1987      0    558    188  completed
+2.5     2  lift 0.12 slow                         65    487    304     13   2533      0    188      0  fault
+3.1     3  query "pan"                            68    999      0     17      0      -    939      0  ok
+4.1     4  reach o3:1 pregrasp normal           2023    372      0     59      0      1    314   2303  completed
+4.2     4  reach o3:1 grasp slow                2023    372     60     97    217      0   1549    754  completed
+4.3     4  close o3:1 firm                      2023    372    156      0   1766      0    563    190  completed
+4.4     4  lift 0.12 slow                       2023    372    156    108   2222      1    189      0  fault
+5.1     5  query "pan handle"                     68    440      0    664      0      -    900      0  ok
+6.1     6  reach o4:1 pregrasp normal           2073    894      0      1      0      1    326   1145  completed
+6.2     6  reach o4:1 grasp slow                2073    894      2     97    297      0    540    537  completed
+6.3     6  close o4:1 firm                      2073    894     99      0    837      0    536      0  fault
+6.4     6  lift 0.12 slow                       2073    894     99     13      -      -      -      -  flushed
+7.1     7  inspect o4:1                           64    297      0     29      0      -    904      0  ok
+7.2     7  observe                                64    297     30    905      0      -      -      -  flushed_after_inspect
+8.1     8  reach o2:1 handle slow               1295  15519      0      2      0      1   1707     86  fault
+8.2     8  delta 0 0 -0.02 slow                 1295  15519      2    118      -      -      -      -  flushed
+8.3     8  observe                              1295  15519    121    118      -      -      -      -  flushed
+9.1     9  open                                   86    304      0     12      0      0    548   3842  completed
+9.2     9  lift 0.10 normal                       86    304     12    120    520      1    405   3345  completed
+9.3     9  reach o4:1 pregrasp normal             86    304    132      0   1017      0    796   2457  completed
+9.4     9  reach o4:1 grasp slow                  86    304    132     14   1799      0   1797    660  completed
+9.5     9  close o4:1 firm                        86    304    146    114   3482      0    660      0  fault
+9.6     9  lift 0.12 slow                         86    304    260      0      -      -      -      -  flushed
+10.1    10  reach o2:1 handle slow                 88    310      0     34      0      1   1905      0  budget
+10.2    10  observe                                88    310     34    131      -      -      -      -  flushed
+11.1    11  reach o5:1 pregrasp normal             89    524      0      0      0      1    652      -  completed
+11.2    11  reach o5:1 grasp slow                  89    524      0      0    652      0    644      -  completed
+11.3    11  close o5:1 firm                        89    524      0    118   1178      0    627      -  fault
+11.4    11  lift 0.12 slow                         89    524    118      0      -      -      -      -  flushed

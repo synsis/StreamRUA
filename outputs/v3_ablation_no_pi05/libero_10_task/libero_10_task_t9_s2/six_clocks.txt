@@ -1,0 +1,54 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal           4189   2483    711     23      0      1   1031   2058  completed
+1.2     1  reach o1:1 grasp slow                4189   2483    734    103   1005      1    645   1336  completed
+1.3     1  close o1:1 firm                      4189   2483    837      0   1725      0    556    705  completed
+1.4     1  lift 0.12 slow                       4189   2483    837    100   2181      0    628     76  completed
+2.1     2  reach o3:1 preplace normal             76    693      0      0      0      1   2075   1672  completed
+2.2     2  reach o3:1 support slow                76    693      0      0   2148      0    613    987  completed
+2.3     2  open o3:1                              76    693      0    107   2728      0    469    443  completed
+2.4     2  lift 0.10 normal                       76    693    107    152   3106      0    323     60  completed
+2.5     2  observe                                76    693    259     91   3397      -      0      0  observe
+3.1     3  reach o2:1 pregrasp normal             60  15318      0     44      0      1    528   1665  completed
+3.2     3  reach o2:1 grasp slow                  60  15318     44     90    438      0    576   1088  completed
+3.3     3  close o2:1 firm                        60  15318    134      0   1076      0    412    614  completed
+3.4     3  lift 0.12 slow                         60  15318    134    101   1388      0    549     65  completed
+3.5     3  observe                                60  15318    235    429   1573      -      0      0  observe
+4.1     4  reach o3:1 preplace normal             65   1845      0      1      0      1   1100   1452  completed
+4.2     4  reach o3:1 support slow                65   1845      0      1   1161      0    519    872  completed
+4.3     4  open o3:1                              65   1845      1     93   1648      0    419    392  completed
+4.4     4  lift 0.10 normal                       65   1845     94      0   2117      0    293     50  completed
+4.5     4  observe                                65   1845     94      0   2459      -      0      0  observe
+5.1     5  query "white mug"                      50    546   2956     56      0      -   1126      0  ok
+6.1     6  reach o4:1 pregrasp normal           4734   1032      0      0      0      1    524    768  completed
+6.2     6  reach o4:1 grasp slow                4734   1032      0      0    524      0    703     65  fault
+6.3     6  close o4:1 firm                      4734   1032      0     89      -      -      -      -  flushed
+6.4     6  lift 0.12 slow                       4734   1032     90    216      -      -      -      -  flushed
+6.5     6  observe                              4734   1032    306      0      -      -      -      -  flushed
+7.1     7  inspect o4:1                           65    716      0      0      0      -   1055      0  ok
+7.2     7  observe                                65    716      0   1056      0      -      -      -  flushed_after_inspect
+8.1     8  reach o4:1 pregrasp normal           1837    285   7264     35      0      1    353    818  completed
+8.2     8  reach o4:1 grasp slow                1837    285   7298     96    320      1    694     63  fault
+8.3     8  observe                              1837    285   7395     16      -      -      -      -  flushed
+9.1     9  inspect o4:1                           63    372      0     31      0      -    993      0  ok
+9.2     9  observe                                63    372     31    994      0      -      -      -  flushed_after_inspect
+10.1    10  delta 0 -0.04 0 slow                 1460    306  16456     15      0      1    222     64  completed
+10.2    10  delta 0 0 -0                         1460    306  16471    196     90      0      0      0  completed
+11.1    11  inspect o4:1                           64    286      0     45      0      -   1028      0  ok
+12.1    12  delta 0.08 0 0 normal                1423    819   9191     35      0      1    353    805  completed
+12.2    12  delta 0 0 -0.08 slow                 1423    819   9226    100    315      0    681     62  fault
+12.3    12  observe                              1423    819   9326     96      -      -      -      -  flushed
+13.1    13  reach o4:1 pregrasp normal             62   1217      0      0      0      1    419    838  completed
+13.2    13  reach o4:1 grasp slow                  62   1217      0     98    321      0    777     61  fault
+13.3    13  close o4:1 firm                        62   1217     98      0      -      -      -      -  flushed
+13.4    13  lift 0.12 slow                         62   1217     98      0      -      -      -      -  flushed
+14.1    14  inspect o4:1                           61   2921      0      0      0      -   1115      0  ok
+14.2    14  observe                                61   2921      0   1115      0      -      -      -  flushed_after_inspect
+15.1    15  move -0.004 0.076 1.02 slow          4098   1786   3636     14      0      2    769     63  fault
+15.2    15  delta 0 0 -0.05 slow                 4098   1786   3650    101      -      -      -      -  flushed
+15.3    15  close o4:1 firm                      4098   1786   3751      0      -      -      -      -  flushed
+15.4    15  lift 0.12 slow                       4098   1786   3751     15      -      -      -      -  flushed
+16.1    16  reach o4:1 pregrasp normal             63   2131      0      0      0      1    694      -  completed
+16.2    16  reach o4:1 grasp slow                  63   2131      0      0    760      1     77      -  budget
+16.3    16  close o4:1 firm                        63   2131      0    104      -      -      -      -  flushed
+16.4    16  lift 0.12 slow                         63   2131    104      0      -      -      -      -  flushed

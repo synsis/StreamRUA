@@ -1,0 +1,34 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal           2394   1137   1256     36      0      1    499   2199  completed
+1.2     1  reach o1:1 grasp slow                2394   1137   1292    101    467      1    612   1518  completed
+1.3     1  close o1:1 firm                      2394   1137   1394      0   1144      0    670    782  completed
+1.4     1  lift 0.12 slow                       2394   1137   1394     15   1800      0    714     68  completed
+2.1     2  query "wine rack"                      68   2237      0     46      0      -   2764      0  ok
+3.1     3  move -0.30 -0.05 1.25 normal         5116   1693      0     96      0      1    922     81  completed
+3.2     3  observe                              5116   1693     97    120    883      -      0      0  observe
+4.1     4  move -0.30 -0.05 1.25 normal           81   1799      0     23      0      0      0   1484  completed
+4.2     4  move -0.30 -0.05 1.10 slow             81   1799     24    622      0      1    778     84  completed
+4.3     4  open                                   81   1799     24    622    862      -      -      -  safety_denied
+4.4     4  lift 0.10 normal                       81   1799    646    123      -      -      -      -  flushed
+4.5     4  observe                                81   1799    769      0      -      -      -      -  flushed
+5.1     5  move -0.30 -0.05 1.10 slow             84   1125      0     54      0      1      1     70  completed
+5.2     5  open                                   84   1125     54     25      0      -      -      -  safety_denied
+6.1     6  move -0.30 -0.05 1.25 normal         1334    343      0    107      0      1    608   1021  completed
+6.2     6  move -0.30 -0.05 1.10 slow           1334    343    108    124    564      0    857     84  completed
+6.3     6  observe                              1334    343    232      0   1505      -      0      0  observe
+7.1     7  reach o2:1 preplace normal             84    748      0      5      0      1   1866   2027  completed
+7.2     7  reach o2:1 support slow                84    748      5    120   1829      0    812   1132  completed
+7.3     7  open o2:1                              84    748    126      0   2725      0    546    502  completed
+7.4     7  lift 0.10 normal                       84    748    126    119   3221      1    364     69  completed
+7.5     7  observe                                84    748    244     17   3636      -      0      0  observe
+8.1     8  query "wine rack"                      69    483   2256     65      0      -   2745      0  ok
+9.1     9  reach o2:2 pregrasp normal           5619   1084      0      7      0      1    491   1916  completed
+9.2     9  reach o2:2 grasp slow                5619   1084      7    100    459      0    593   1255  completed
+9.3     9  close o2:2 firm                      5619   1084    107      0   1118      0    452    737  completed
+9.4     9  lift 0.12 slow                       5619   1084    107      0   1570      1    669     68  completed
+10.1    10  move -0.30 -0.02 1.20 normal           68    342      0    332      0      1    583      -  budget
+10.2    10  move -0.30 -0.02 1.10 slow             68    342    332    108      -      -      -      -  flushed
+10.3    10  open                                   68    342    440      0      -      -      -      -  flushed
+10.4    10  lift 0.10 normal                       68    342    440     19      -      -      -      -  flushed
+10.5    10  observe                                68    342    459     87      -      -      -      -  flushed
