@@ -1,0 +1,10 @@
+{"t": 6.7094, "type": "scene_init", "task": "pick up the salad dressing and place it in the basket", "true_task": "pick up the salad dressing and place it in the basket", "n_elements": 3, "elements": ["o1:1 can @(-0.196, -0.082, 0.056) z_top=0.081 rim=(-0.232, -0.088, 0.081) [free; pregrasp,grasp,preplace,support]", "o2:1 can @(-0.146, 0.056, 0.056) z_top=0.080 rim=(-0.152, 0.094, 0.081) [free; pregrasp,grasp,preplace,support]", "o3:1 basket @(-0.006, 0.265, 0.095) z_top=0.141 rim=(-0.078, 0.327, 0.137) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 6.71, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 9.6611, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 369, "content": "query \"salad dressing\""}
+{"t": 9.6614, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 75.3258, "type": "action_done", "epoch": 2, "cmd": "skill \"pick up the salad dressing bottle and place it in the basket\" 110", "status": "completed", "fault": "", "steps": 110, "clocks": {"obs": 6772.5, "net": 410.0, "inf": 0.3, "line": 55.8, "disp": 0.1, "phys_resp": 493.8, "exec": 65198.1, "fb": null, "frame_to_disp": 7238.8}}
+{"t": 75.3262, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the salad dressing bottle and place it in the basket\" 110"}
+{"t": 75.3293, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 111, "thinking": "off", "mode": "stream_evidence"}
+{"t": 80.1767, "type": "action_done", "epoch": 3, "cmd": "reach o3:1 support slow", "status": "task_done", "fault": "", "steps": 7, "clocks": {"obs": 8983.3, "net": 560.0, "inf": 35.9, "line": 0.0, "disp": 0.4, "phys_resp": 0.9, "exec": 4253.8, "fb": null, "frame_to_disp": 9579.6}}
+{"t": 80.177, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 4, "reasoning_chars": 0, "content": "reach o3:1 support slow\nopen o3:1\nlift 0.10 normal\nobserve"}
+{"t": 80.1771, "type": "run_done", "status": "success", "success": true, "turns": 3, "ttfm_ms": 3911.7, "wall_s": 73.467}

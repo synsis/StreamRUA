@@ -1,0 +1,22 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "yellow and white mug"         3206   5316    810    169      0      -   1826      0  ok
+2.1     2  reach o3:1 pregrasp normal          11327   5107   1422    178      0      1   6527  16468  completed
+2.2     2  reach o3:1 grasp slow               11327   5107   1600   1076   5451      0   6431  10037  completed
+2.3     2  close o3:1 firm                     11327   5107   2676      0  11882      0   3991   6046  completed
+2.4     2  lift 0.12 slow                      11327   5107   2676    636  15238      1   6045      0  completed
+3.1     3  reach o2:1 preplace normal            287   4782   6561    186      0      1   4839  14163  completed
+3.2     3  reach o2:1 support slow               287   4782   7658      0   3927      1   6808   7354  completed
+3.3     3  open o2:1                             287   4782   7658      0  10735      0   4218   3136  completed
+3.4     3  lift 0.10 normal                      287   4782   7658    600  14354      1   3135      0  completed
+4.1     4  reach o4:1 pregrasp normal            299   4999   1243    157      0      1  13518  16215  completed
+4.2     4  reach o4:1 grasp slow                 299   4999   1400    962  12557      0   6131  10084  completed
+4.3     4  close o4:1 firm                       299   4999   2363      0  18687      0   4018   6066  completed
+4.4     4  lift 0.12 slow                        299   4999   2363    636  22069      1   6065      1  completed
+6.1     6  reach o1:1 preplace normal          10432   5225   1363    163      0      -      -      -  invalidated
+7.1     7  inspect o1:1                        17185   4549    576    164      0      -    800      0  ok
+8.1     8  reach o1:1 preplace normal          23274   5289    978    158      0      1   7984  15542  completed
+8.2     8  reach o1:1 support slow             23274   5289   1136    950   7035      0   7225   8316  completed
+8.3     8  open o1:1                           23274   5289   2086      0  14260      0   4836   3479  completed
+8.4     8  lift 0.10 normal                    23274   5289   2087    626  18471      1   3479      0  completed
+9.1     9  done "White mug on the left pla...    339   5155   1022    454      0      -      0      -  done_claimed

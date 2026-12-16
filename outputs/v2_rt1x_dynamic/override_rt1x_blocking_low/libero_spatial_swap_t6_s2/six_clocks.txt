@@ -1,0 +1,15 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "wooden cabinet"               1514    564   2001    124      0      -    594      0  ok
+2.1     2  reach o5:1 pregrasp normal            671    234   1099      0      0      1   4560   7836  completed
+2.2     2  reach o5:1 grasp slow                 671    234   1099      0   4561      0   4737   3099  completed
+2.3     2  close o5:1 firm                       671    234   1099      0   9298      0   1388   1711  completed
+2.4     2  lift 0.12 slow                        671    234   1099      0  10686      1   1711      0  completed
+3.1     3  reach o1:1 preplace normal             72    568    711      9      0      0   6704      0  budget
+3.2     3  reach o1:1 support slow                72    568    711      9      -      -      -      -  flushed
+3.3     3  open o1:1                              72    568    711      9      -      -      -      -  flushed
+3.4     3  lift 0.10 normal                       72    568    711      9      -      -      -      -  flushed
+4.1     4  reach o1:1 preplace normal             69    516    836    129      0      1   2714      -  budget
+4.2     4  reach o1:1 support slow                69    516    836    129      -      -      -      -  flushed
+4.3     4  open o1:1                              69    516    836    129      -      -      -      -  flushed
+4.4     4  lift 0.10 normal                       69    516    956      9      -      -      -      -  flushed

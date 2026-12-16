@@ -53,6 +53,8 @@ outputs/v2_smoke*/
 outputs/pi05_anchor_check/
 outputs/v2_dynamic_main/shift_blocking/
 outputs/v2_dynamic_main/drift_streamrua/
+outputs/v2_dynamic_main/drift_streamrua_v4/
+outputs/v2_robosuite25/cube_restack/
 
 # LaTeX build artifacts (keep paper/main.pdf & paper/figures/*.pdf)
 paper/*.aux

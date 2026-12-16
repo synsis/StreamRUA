@@ -1,0 +1,53 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal           1524    409      0     29      0      4   9531   4887  completed
+1.2     1  reach o1:1 grasp slow                1524    409     30    192   9339      0   2246   2641  completed
+1.3     1  close o1:1 firm                      1524    409    222      0  11586      0   1117   1524  completed
+1.4     1  lift 0.12 slow                       1524    409    222      0  12703      0   1523      0  completed
+2.1     2  reach o4:1 preplace normal             61    230      0     47      0      1   3443      1  fault
+2.2     2  reach o4:1 support slow                61    230     48    171      -      -      -      -  flushed
+2.3     2  open o4:1                              61    230    219      0      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                       61    230    219      0      -      -      -      -  flushed
+2.5     2  observe                                61    230    219      0      -      -      -      -  flushed
+3.1     3  reach o4:1 preplace normal             60    222      0     29      0      1    965      0  fault
+3.2     3  reach o4:1 support slow                60    222     29    194      -      -      -      -  flushed
+3.3     3  open o4:1                              60    222    224      0      -      -      -      -  flushed
+3.4     3  lift 0.10 normal                       60    222    224      0      -      -      -      -  flushed
+3.5     3  observe                                60    222    224      0      -      -      -      -  flushed
+4.1     4  reach o4:1 preplace normal             60    359      0     47      0      1    946      1  fault
+4.2     4  reach o4:1 support slow                60    359     48    186      -      -      -      -  flushed
+4.3     4  open o4:1                              60    359    233      0      -      -      -      -  flushed
+4.4     4  lift 0.10 normal                       60    359    233      0      -      -      -      -  flushed
+4.5     4  observe                                60    359    233      0      -      -      -      -  flushed
+5.1     5  move 0.079 0.020 1.000 normal          62    217      0     62      0      0    883      0  fault
+5.2     5  reach o4:1 preplace normal             62    217     62    186      -      -      -      -  flushed
+5.3     5  reach o4:1 support slow                62    217    248      0      -      -      -      -  flushed
+5.4     5  open o4:1                              62    217    248      0      -      -      -      -  flushed
+5.5     5  lift 0.10 normal                       62    217    248      0      -      -      -      -  flushed
+5.6     5  observe                                62    217    248     87      -      -      -      -  flushed
+6.1     6  reach o4:1 preplace normal             60    224      0     40      0      1   1043      0  fault
+6.2     6  reach o4:1 support slow                60    224     40    176      -      -      -      -  flushed
+6.3     6  open o4:1                              60    224    216      0      -      -      -      -  flushed
+6.4     6  lift 0.10 normal                       60    224    216      0      -      -      -      -  flushed
+6.5     6  observe                                60    224    216      0      -      -      -      -  flushed
+7.1     7  delta 0.0 0.0 -0.05 normal             59    323      0     53      0      1   1463      1  fault
+7.2     7  reach o4:1 preplace normal             59    323     53    196      -      -      -      -  flushed
+7.3     7  reach o4:1 support slow                59    323    250      0      -      -      -      -  flushed
+7.4     7  open o4:1                              59    323    250      0      -      -      -      -  flushed
+7.5     7  lift 0.10 normal                       59    323    250      0      -      -      -      -  flushed
+8.1     8  reach o4:1 preplace normal             59    908      0    104      0      1   1209      0  fault
+8.2     8  reach o4:1 support slow                59    908      0    104      -      -      -      -  flushed
+8.3     8  open o4:1                              59    908    104    188      -      -      -      -  flushed
+8.4     8  lift 0.10 normal                       59    908    293      0      -      -      -      -  flushed
+8.5     8  observe                                59    908    293      0      -      -      -      -  flushed
+9.1     9  move 0.079 0.020 1.000 slow            60    217      0     63      0      1   1736      0  fault
+9.2     9  reach o4:1 preplace normal             60    217     64    186      -      -      -      -  flushed
+9.3     9  reach o4:1 support slow                60    217    249      0      -      -      -      -  flushed
+9.4     9  open o4:1                              60    217    250      0      -      -      -      -  flushed
+9.5     9  lift 0.10 normal                       60    217    250     94      -      -      -      -  flushed
+10.1    10  delta 0.0 0.0 -0.08 slow               60    236      0     54      0      1    733      -  budget
+10.2    10  reach o4:1 preplace normal             60    236     54    191      -      -      -      -  flushed
+10.3    10  reach o4:1 support slow                60    236    245      0      -      -      -      -  flushed
+10.4    10  open o4:1                              60    236    245      0      -      -      -      -  flushed
+10.5    10  lift 0.10 normal                       60    236    245      0      -      -      -      -  flushed
+10.6    10  done "Picked the akita black bo...     60    236    245    178      -      -      -      -  flushed

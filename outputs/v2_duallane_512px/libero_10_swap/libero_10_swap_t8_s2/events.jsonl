@@ -1,0 +1,41 @@
+{"t": 3.718, "type": "scene_init", "task": "put both moka pots on the stove", "true_task": "put both moka pots on the stove", "n_elements": 1, "elements": ["o1:1 stove @(-1.518, -0.002, 0.910) z_top=0.929 rim=(-0.231, -0.067, 1.308) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 3.7183, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 6.3056, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 827, "content": "query \"moka pot\""}
+{"t": 6.3059, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 9.4049, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"moka pot\""}
+{"t": 9.4052, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 11.1645, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "query \"moka pot\""}
+{"t": 11.165, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 12.8491, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "query \"moka pot\""}
+{"t": 12.8494, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.4337, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "query \"moka pot\""}
+{"t": 14.434, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 16.8086, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "query \"moka pot left\"\nquery \"moka pot right"}
+{"t": 16.8089, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 50.9735, "type": "action_done", "epoch": 7, "cmd": "skill \"pick up the left moka pot and place it on the stove\" 110", "status": "completed", "fault": "", "steps": 110, "clocks": {"obs": 15442.2, "net": 213.8, "inf": 0.3, "line": 81.1, "disp": 0.1, "phys_resp": 378.1, "exec": 33869.3, "fb": null, "frame_to_disp": 15737.5}}
+{"t": 50.9738, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the left moka pot and place it on the stove\" 110"}
+{"t": 50.974, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 111, "thinking": "off", "mode": "stream_evidence"}
+{"t": 51.2255, "type": "safety_denied", "epoch": 8, "cmd": "reach o1:1 preplace normal", "reason": "resolved target (-1.523,-0.001,1.079) outside workspace", "recovery": ""}
+{"t": 51.246, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 1, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow"}
+{"t": 51.2462, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 111, "thinking": "off", "mode": "stream_evidence"}
+{"t": 51.4459, "type": "safety_denied", "epoch": 9, "cmd": "reach o1:1 preplace normal", "reason": "resolved target (-1.523,-0.001,1.079) outside workspace", "recovery": ""}
+{"t": 51.4659, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow"}
+{"t": 51.466, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 111, "thinking": "off", "mode": "stream_evidence"}
+{"t": 65.6832, "type": "action_done", "epoch": 10, "cmd": "skill \"place the held moka pot on the stove burner\" 60", "status": "completed", "fault": "", "steps": 44, "clocks": {"obs": 7965.3, "net": 164.5, "inf": 0.4, "line": 47.8, "disp": 0.1, "phys_resp": 316.0, "exec": 14004.4, "fb": null, "frame_to_disp": 8178.1}}
+{"t": 65.6835, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 1, "reasoning_chars": 0, "content": "skill \"place the held moka pot on the stove burner\" 60"}
+{"t": 65.6837, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 155, "thinking": "off", "mode": "stream_evidence"}
+{"t": 86.1264, "type": "action_done", "epoch": 11, "cmd": "skill \"place the held moka pot on the stove burner\" 60", "status": "completed", "fault": "", "steps": 60, "clocks": {"obs": 4466.8, "net": 292.8, "inf": 0.3, "line": 51.7, "disp": 0.1, "phys_resp": 351.2, "exec": 20097.7, "fb": null, "frame_to_disp": 4811.6}}
+{"t": 86.127, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 1, "reasoning_chars": 0, "content": "skill \"place the held moka pot on the stove burner\" 60"}
+{"t": 86.1272, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 215, "thinking": "off", "mode": "stream_evidence"}
+{"t": 106.2302, "type": "action_done", "epoch": 12, "cmd": "skill \"place the held moka pot on the stove burner\" 60", "status": "completed", "fault": "", "steps": 60, "clocks": {"obs": 6432.7, "net": 518.7, "inf": 0.3, "line": 11.6, "disp": 0.1, "phys_resp": 522.1, "exec": 19572.1, "fb": null, "frame_to_disp": 6963.4}}
+{"t": 106.2305, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 1, "reasoning_chars": 0, "content": "skill \"place the held moka pot on the stove burner\" 60"}
+{"t": 106.2308, "type": "turn_start", "turn": 13, "epoch": 13, "frame_seq": 275, "thinking": "off", "mode": "stream_evidence"}
+{"t": 142.8393, "type": "action_done", "epoch": 13, "cmd": "skill \"pick up the right moka pot and place it on the stove burner\" 110", "status": "completed", "fault": "", "steps": 110, "clocks": {"obs": 5086.3, "net": 288.2, "inf": 0.2, "line": 56.3, "disp": 0.1, "phys_resp": 411.9, "exec": 36263.7, "fb": null, "frame_to_disp": 5431.2}}
+{"t": 142.8396, "type": "turn_done", "turn": 13, "epoch": 13, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the right moka pot and place it on the stove burner\" 110"}
+{"t": 142.8398, "type": "turn_start", "turn": 14, "epoch": 14, "frame_seq": 385, "thinking": "off", "mode": "stream_evidence"}
+{"t": 179.0454, "type": "action_done", "epoch": 14, "cmd": "skill \"pick up the left moka pot and place it on the stove burner\" 110", "status": "completed", "fault": "", "steps": 110, "clocks": {"obs": 5682.4, "net": 371.2, "inf": 0.2, "line": 94.7, "disp": 0.1, "phys_resp": 451.5, "exec": 35739.4, "fb": null, "frame_to_disp": 6148.6}}
+{"t": 179.0456, "type": "turn_done", "turn": 14, "epoch": 14, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the left moka pot and place it on the stove burner\" 110"}
+{"t": 179.0458, "type": "turn_start", "turn": 15, "epoch": 15, "frame_seq": 495, "thinking": "off", "mode": "stream_evidence"}
+{"t": 193.4908, "type": "action_done", "epoch": 15, "cmd": "skill \"pick up the left moka pot and place it on the stove burner\" 110", "status": "completed", "fault": "", "steps": 26, "clocks": {"obs": 5397.5, "net": 293.0, "inf": 0.3, "line": 71.7, "disp": 0.1, "phys_resp": 507.1, "exec": 14079.8, "fb": null, "frame_to_disp": 5762.6}}
+{"t": 193.4912, "type": "turn_done", "turn": 15, "epoch": 15, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the left moka pot and place it on the stove burner\" 110"}
+{"t": 193.4913, "type": "run_done", "status": "budget", "success": false, "turns": 15, "ttfm_ms": 13764.2, "wall_s": 189.773}

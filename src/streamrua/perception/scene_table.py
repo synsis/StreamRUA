@@ -226,11 +226,16 @@ class SceneTableManager:
             bbox_px = det.get("mask_bbox_px")
 
             # Same-batch spatial dedup: if a higher-confidence detection ALREADY claimed
-            # this 3D location in the current scan, drop this duplicate/conflicting label.
-            if any(_dist3(self._by_id[m].center_xyz, center) <= 0.055 for m in matched_ids):
+            # this 3D location (within 4.5cm XY AND 3.2cm Z — preserving vertically stacked objects),
+            # drop this duplicate/conflicting label.
+            if any(
+                math.hypot(self._by_id[m].center_xyz[0] - center[0], self._by_id[m].center_xyz[1] - center[1]) <= 0.045
+                and abs(self._by_id[m].center_xyz[2] - center[2]) < 0.032
+                for m in matched_ids
+            ):
                 continue
 
-            # Match by same label within match_radius_m, OR cross-label spatial dedup within 5.5cm
+            # Match by same label within match_radius_m, OR cross-label spatial dedup at same height
             best_id: int | None = None
             best_d = self.match_radius_m
             cross_label_hit = False
@@ -238,11 +243,13 @@ class SceneTableManager:
                 if oid in matched_ids:
                     continue
                 d = _dist3(prev.center_xyz, center)
+                xy_d = math.hypot(prev.center_xyz[0] - center[0], prev.center_xyz[1] - center[1])
+                dz = abs(prev.center_xyz[2] - center[2])
                 if prev.label.lower() == label.lower() and d <= best_d:
                     best_d = d
                     best_id = oid
                     cross_label_hit = False
-                elif d <= 0.055 and (best_id is None or d < best_d):
+                elif xy_d <= 0.045 and dz < 0.032 and (best_id is None or d < best_d):
                     best_d = d
                     best_id = oid
                     cross_label_hit = True

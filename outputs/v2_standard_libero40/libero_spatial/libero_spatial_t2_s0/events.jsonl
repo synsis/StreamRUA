@@ -7,3 +7,7 @@
 {"t": 21.4318, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 4, "reasoning_chars": 513, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
 {"t": 21.432, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 65, "thinking": "off", "mode": "stream_evidence"}
 {"t": 27.2362, "type": "action_done", "epoch": 2, "cmd": "reach o1:1 preplace normal", "status": "completed", "fault": "", "steps": 19, "clocks": {"obs": 234.0, "net": 963.8, "inf": 0.2, "line": 124.8, "disp": 0.3, "phys_resp": 0.7, "exec": 4715.1, "fb": null, "frame_to_disp": 1323.1}}
+{"t": 32.2898, "type": "action_done", "epoch": 2, "cmd": "reach o1:1 support slow", "status": "completed", "fault": "", "steps": 22, "clocks": {"obs": 234.0, "net": 963.8, "inf": 0.2, "line": 124.8, "disp": 4715.6, "phys_resp": 0.5, "exec": 5053.3, "fb": null, "frame_to_disp": 6038.5}}
+{"t": 32.7427, "type": "action_done", "epoch": 2, "cmd": "open o1:1", "status": "task_done", "fault": "", "steps": 2, "clocks": {"obs": 234.0, "net": 963.8, "inf": 0.2, "line": 124.8, "disp": 9769.2, "phys_resp": 0.0, "exec": 452.6, "fb": null, "frame_to_disp": 11092.1}}
+{"t": 32.7429, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow\nopen o1:1\nlift 0.10 normal"}
+{"t": 32.743, "type": "run_done", "status": "success", "success": true, "turns": 2, "ttfm_ms": 735.4, "wall_s": 28.422}

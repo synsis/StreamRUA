@@ -1,0 +1,4 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  skill o1:1 "turn on the stove" 80    1082    250    263     49      0    463  25591      0  completed
+2.1     2  skill o1:1 "turn on the stove" 80    2124    244      0     68      0    399   1376      -  task_done

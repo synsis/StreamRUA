@@ -1,0 +1,31 @@
+{"t": 4.6449, "type": "scene_init", "task": "put the yellow and white mug in the microwave and close it", "true_task": "put the yellow and white mug in the microwave and close it", "n_elements": 0, "elements": []}
+{"t": 4.6451, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 13.8113, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 0, "reasoning_chars": 0, "content": ""}
+{"t": 13.8115, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 42.1445, "type": "action_done", "epoch": 2, "cmd": "skill \"open the microwave\" 100", "status": "completed", "fault": "", "steps": 100, "clocks": {"obs": 11015.8, "net": 3568.4, "inf": 1060.0, "line": 171.5, "disp": 0.1, "phys_resp": 364.9, "exec": 23533.1, "fb": null, "frame_to_disp": 15815.7}}
+{"t": 42.1447, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "skill \"open the microwave\" 100"}
+{"t": 42.1448, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 101, "thinking": "low", "mode": "stream_evidence"}
+{"t": 76.7127, "type": "action_done", "epoch": 3, "cmd": "skill \"put the yellow and white mug in the microwave\" 120", "status": "completed", "fault": "", "steps": 120, "clocks": {"obs": 1531.2, "net": 4397.4, "inf": 955.2, "line": 171.4, "disp": 0.1, "phys_resp": 330.9, "exec": 29043.8, "fb": null, "frame_to_disp": 7055.3}}
+{"t": 76.713, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "skill \"put the yellow and white mug in the microwave\" 120"}
+{"t": 76.7132, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 221, "thinking": "low", "mode": "stream_evidence"}
+{"t": 86.2757, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 0, "reasoning_chars": 0, "content": ""}
+{"t": 86.2759, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 221, "thinking": "low", "mode": "stream_evidence"}
+{"t": 92.6864, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "query \"yellow and white mug\""}
+{"t": 92.6865, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 221, "thinking": "low", "mode": "stream_evidence"}
+{"t": 100.9142, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "query \"microwave interior\""}
+{"t": 100.9144, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 221, "thinking": "low", "mode": "stream_evidence"}
+{"t": 110.4395, "type": "action_done", "epoch": 7, "cmd": "reach o1:1 pregrasp normal", "status": "completed", "fault": "", "steps": 16, "clocks": {"obs": 26798.3, "net": 4703.5, "inf": 1623.4, "line": 203.8, "disp": 0.3, "phys_resp": 1.1, "exec": 2994.2, "fb": null, "frame_to_disp": 33329.3}}
+{"t": 115.1655, "type": "action_done", "epoch": 7, "cmd": "reach o1:1 grasp slow", "status": "completed", "fault": "", "steps": 26, "clocks": {"obs": 26798.3, "net": 4703.5, "inf": 2203.2, "line": 0.4, "disp": 2618.3, "phys_resp": 0.5, "exec": 4725.8, "fb": null, "frame_to_disp": 36323.6}}
+{"t": 117.3131, "type": "action_done", "epoch": 7, "cmd": "close o1:1 firm", "status": "completed", "fault": "", "steps": 12, "clocks": {"obs": 26798.3, "net": 4703.5, "inf": 2203.7, "line": 0.1, "disp": 7344.0, "phys_resp": 0.0, "exec": 2147.5, "fb": null, "frame_to_disp": 41049.6}}
+{"t": 120.8243, "type": "action_done", "epoch": 7, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 19, "clocks": {"obs": 26798.3, "net": 4703.5, "inf": 2203.9, "line": 747.2, "disp": 8744.4, "phys_resp": 0.6, "exec": 3511.0, "fb": null, "frame_to_disp": 43197.2}}
+{"t": 120.8245, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 pregrasp normal\nreach o1:1 grasp slow\nclose o1:1 firm\nlift 0.12 slow"}
+{"t": 120.8247, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 294, "thinking": "low", "mode": "stream_evidence"}
+{"t": 166.1842, "type": "action_done", "epoch": 8, "cmd": "skill o1:1 \"place the yellow and white mug inside the microwave\" 120", "status": "completed", "fault": "", "steps": 120, "clocks": {"obs": 175.1, "net": 4251.2, "inf": 1712.5, "line": 397.1, "disp": 0.2, "phys_resp": 369.2, "exec": 38998.4, "fb": null, "frame_to_disp": 6536.1}}
+{"t": 166.1847, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:1 \"place the yellow and white mug inside the microwave\" 120"}
+{"t": 166.1849, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 414, "thinking": "low", "mode": "stream_evidence"}
+{"t": 208.3827, "type": "action_done", "epoch": 9, "cmd": "skill \"close the microwave\" 90", "status": "completed", "fault": "", "steps": 90, "clocks": {"obs": 6211.9, "net": 4581.0, "inf": 7258.2, "line": 361.6, "disp": 0.1, "phys_resp": 449.9, "exec": 29996.8, "fb": null, "frame_to_disp": 18412.8}}
+{"t": 208.3829, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "skill \"close the microwave\" 90"}
+{"t": 208.383, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 504, "thinking": "low", "mode": "stream_evidence"}
+{"t": 217.7415, "type": "action_done", "epoch": 10, "cmd": "reach o1:1 pregrasp normal", "status": "budget", "fault": "", "steps": 17, "clocks": {"obs": 3590.5, "net": 4878.7, "inf": 1090.5, "line": 157.3, "disp": 0.4, "phys_resp": 1.4, "exec": 3231.6, "fb": null, "frame_to_disp": 9717.5}}
+{"t": 217.7421, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 pregrasp normal\nreach o1:1 grasp slow\nclose o1:1 firm\nlift 0.12 slow"}
+{"t": 217.7422, "type": "run_done", "status": "budget", "success": false, "turns": 10, "ttfm_ms": 14331.3, "wall_s": 213.097}

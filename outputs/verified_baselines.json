@@ -1,0 +1,1732 @@
+{
+  "generated_at": "2026-12-16 07:59:52",
+  "source_root": "reference_baselines",
+  "protocol_warning": "Strictly separated by exact model (deepseek-v41-flash-1214 vs deepseek-v41-flash-1017 vs pi0.5), init_state, perturbation scope (swap+task vs object+lan), and completion status. Zero cross-model or cross-scope mixing.",
+  "libero_pro_80_s2": {
+    "ds1214_same_model_swap_task": {
+      "baseline_capx_ds1214_pro80_s2": {
+        "source_dir": "reference_baselines/baseline_capx_ds1214_pro80_s2",
+        "harness": "cap-x-official-multiturn-vf",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 04:21:06",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "calls_metric": "code_blocks (multi-turn code blocks per valid episode)",
+        "denominator_note": "SR=2/80 and mean_wall_s over all n=80 episodes (including 17 rc=1 sandbox/API errors); mean_calls=2.46 computed strictly over calls_valid_n=63 non-error episodes.",
+        "overall": {
+          "n": 80,
+          "wins": 2,
+          "sr_pct": 2.5,
+          "errors": 17,
+          "mean_wall_s": 124.1,
+          "wall_valid_n": 80,
+          "mean_calls": 2.46,
+          "calls_valid_n": 63
+        },
+        "by_suite": {
+          "libero_10_swap": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 1,
+            "mean_wall_s": 203.52,
+            "wall_valid_n": 10,
+            "mean_calls": 2.78,
+            "calls_valid_n": 9
+          },
+          "libero_10_task": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 3,
+            "mean_wall_s": 95.76,
+            "wall_valid_n": 10,
+            "mean_calls": 2.14,
+            "calls_valid_n": 7
+          },
+          "libero_goal_swap": {
+            "n": 10,
+            "wins": 1,
+            "sr_pct": 10.0,
+            "errors": 0,
+            "mean_wall_s": 154.62,
+            "wall_valid_n": 10,
+            "mean_calls": 2.8,
+            "calls_valid_n": 10
+          },
+          "libero_goal_task": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 2,
+            "mean_wall_s": 152.2,
+            "wall_valid_n": 10,
+            "mean_calls": 3.38,
+            "calls_valid_n": 8
+          },
+          "libero_object_swap": {
+            "n": 10,
+            "wins": 1,
+            "sr_pct": 10.0,
+            "errors": 2,
+            "mean_wall_s": 105.28,
+            "wall_valid_n": 10,
+            "mean_calls": 2.12,
+            "calls_valid_n": 8
+          },
+          "libero_object_task": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 3,
+            "mean_wall_s": 82.27,
+            "wall_valid_n": 10,
+            "mean_calls": 1.57,
+            "calls_valid_n": 7
+          },
+          "libero_spatial_swap": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 2,
+            "mean_wall_s": 101.59,
+            "wall_valid_n": 10,
+            "mean_calls": 2.5,
+            "calls_valid_n": 8
+          },
+          "libero_spatial_task": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 4,
+            "mean_wall_s": 97.58,
+            "wall_valid_n": 10,
+            "mean_calls": 2.0,
+            "calls_valid_n": 6
+          }
+        }
+      },
+      "baseline_uni_ds1214_pro_s2": {
+        "source_dir": "reference_baselines/baseline_uni_ds1214_pro_s2",
+        "harness": "uni-robot-agent-direct",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 04:39:43",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "calls_metric": "codex_responses raw LLM API exchanges per episode (NOT directly comparable to outer turns_used or high-level planner wakeups in other harnesses)",
+        "denominator_note": "All n=80 valid episodes, 0 errors. done.json turns_used counts outer Codex harness turns (mostly 1), whereas mean_calls counts exact LLM request/response exchanges in agent/*/codex_responses.",
+        "overall": {
+          "n": 80,
+          "wins": 24,
+          "sr_pct": 30.0,
+          "errors": 0,
+          "mean_wall_s": 379.65,
+          "wall_valid_n": 80,
+          "mean_calls": 81.42,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_swap": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 402.44,
+            "wall_valid_n": 10,
+            "mean_calls": 113.1,
+            "calls_valid_n": 10
+          },
+          "libero_10_task": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 0,
+            "mean_wall_s": 452.63,
+            "wall_valid_n": 10,
+            "mean_calls": 113.6,
+            "calls_valid_n": 10
+          },
+          "libero_goal_swap": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 366.0,
+            "wall_valid_n": 10,
+            "mean_calls": 80.8,
+            "calls_valid_n": 10
+          },
+          "libero_goal_task": {
+            "n": 10,
+            "wins": 1,
+            "sr_pct": 10.0,
+            "errors": 0,
+            "mean_wall_s": 288.72,
+            "wall_valid_n": 10,
+            "mean_calls": 74.0,
+            "calls_valid_n": 10
+          },
+          "libero_object_swap": {
+            "n": 10,
+            "wins": 7,
+            "sr_pct": 70.0,
+            "errors": 0,
+            "mean_wall_s": 268.67,
+            "wall_valid_n": 10,
+            "mean_calls": 53.9,
+            "calls_valid_n": 10
+          },
+          "libero_object_task": {
+            "n": 10,
+            "wins": 1,
+            "sr_pct": 10.0,
+            "errors": 0,
+            "mean_wall_s": 286.42,
+            "wall_valid_n": 10,
+            "mean_calls": 65.2,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_swap": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 510.3,
+            "wall_valid_n": 10,
+            "mean_calls": 74.4,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_task": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 0,
+            "mean_wall_s": 461.99,
+            "wall_valid_n": 10,
+            "mean_calls": 76.4,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "baseline_k1_ds1214_pro_s2": {
+        "source_dir": "reference_baselines/baseline_k1_ds1214_pro_s2",
+        "harness": "k1-visual-servo",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 05:40:41",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "calls_metric": "LLM planner calls (done.json calls)",
+        "overall": {
+          "n": 80,
+          "wins": 46,
+          "sr_pct": 57.5,
+          "errors": 0,
+          "mean_wall_s": 1034.65,
+          "wall_valid_n": 80,
+          "mean_calls": 37.0,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_swap": {
+            "n": 10,
+            "wins": 3,
+            "sr_pct": 30.0,
+            "errors": 0,
+            "mean_wall_s": 1455.72,
+            "wall_valid_n": 10,
+            "mean_calls": 52.9,
+            "calls_valid_n": 10
+          },
+          "libero_10_task": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 1355.43,
+            "wall_valid_n": 10,
+            "mean_calls": 52.1,
+            "calls_valid_n": 10
+          },
+          "libero_goal_swap": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 1339.07,
+            "wall_valid_n": 10,
+            "mean_calls": 39.2,
+            "calls_valid_n": 10
+          },
+          "libero_goal_task": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 1146.93,
+            "wall_valid_n": 10,
+            "mean_calls": 37.2,
+            "calls_valid_n": 10
+          },
+          "libero_object_swap": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 630.22,
+            "wall_valid_n": 10,
+            "mean_calls": 32.8,
+            "calls_valid_n": 10
+          },
+          "libero_object_task": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 618.62,
+            "wall_valid_n": 10,
+            "mean_calls": 31.0,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_swap": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 947.03,
+            "wall_valid_n": 10,
+            "mean_calls": 26.6,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_task": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 784.22,
+            "wall_valid_n": 10,
+            "mean_calls": 24.2,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "baseline_fastrua_ds1214_t100_pro_s2": {
+        "source_dir": "reference_baselines/baseline_fastrua_ds1214_t100_pro_s2",
+        "harness": "Fast-RUA",
+        "model": "deepseek-v41-flash-1214",
+        "max_turns": 100,
+        "date": "2026-12-16 03:35:38",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "calls_metric": "LLM planner calls/turns",
+        "overall": {
+          "n": 80,
+          "wins": 48,
+          "sr_pct": 60.0,
+          "errors": 0,
+          "mean_wall_s": 460.75,
+          "wall_valid_n": 80,
+          "mean_calls": 26.04,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_swap": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 511.18,
+            "wall_valid_n": 10,
+            "mean_calls": 30.3,
+            "calls_valid_n": 10
+          },
+          "libero_10_task": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 583.57,
+            "wall_valid_n": 10,
+            "mean_calls": 36.6,
+            "calls_valid_n": 10
+          },
+          "libero_goal_swap": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 543.13,
+            "wall_valid_n": 10,
+            "mean_calls": 24.3,
+            "calls_valid_n": 10
+          },
+          "libero_goal_task": {
+            "n": 10,
+            "wins": 2,
+            "sr_pct": 20.0,
+            "errors": 0,
+            "mean_wall_s": 533.43,
+            "wall_valid_n": 10,
+            "mean_calls": 23.4,
+            "calls_valid_n": 10
+          },
+          "libero_object_swap": {
+            "n": 10,
+            "wins": 10,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 267.96,
+            "wall_valid_n": 10,
+            "mean_calls": 22.6,
+            "calls_valid_n": 10
+          },
+          "libero_object_task": {
+            "n": 10,
+            "wins": 10,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 234.51,
+            "wall_valid_n": 10,
+            "mean_calls": 23.3,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_swap": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 513.36,
+            "wall_valid_n": 10,
+            "mean_calls": 24.3,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_task": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 498.83,
+            "wall_valid_n": 10,
+            "mean_calls": 23.5,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "baseline_hexashell_ds1214_t100_pro_s2": {
+        "source_dir": "reference_baselines/baseline_hexashell_ds1214_t100_pro_s2",
+        "harness": "hexashell-official-no-skills",
+        "model": "deepseek-v41-flash-1214",
+        "max_turns": 100,
+        "date": "2026-12-16 06:08:21",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "calls_metric": "LLM planner calls/turns",
+        "overall": {
+          "n": 80,
+          "wins": 45,
+          "sr_pct": 56.25,
+          "errors": 0,
+          "mean_wall_s": 438.82,
+          "wall_valid_n": 80,
+          "mean_calls": 40.36,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_swap": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 630.84,
+            "wall_valid_n": 10,
+            "mean_calls": 63.0,
+            "calls_valid_n": 10
+          },
+          "libero_10_task": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 636.24,
+            "wall_valid_n": 10,
+            "mean_calls": 57.7,
+            "calls_valid_n": 10
+          },
+          "libero_goal_swap": {
+            "n": 10,
+            "wins": 3,
+            "sr_pct": 30.0,
+            "errors": 0,
+            "mean_wall_s": 579.61,
+            "wall_valid_n": 10,
+            "mean_calls": 45.0,
+            "calls_valid_n": 10
+          },
+          "libero_goal_task": {
+            "n": 10,
+            "wins": 3,
+            "sr_pct": 30.0,
+            "errors": 0,
+            "mean_wall_s": 426.17,
+            "wall_valid_n": 10,
+            "mean_calls": 36.4,
+            "calls_valid_n": 10
+          },
+          "libero_object_swap": {
+            "n": 10,
+            "wins": 10,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 238.69,
+            "wall_valid_n": 10,
+            "mean_calls": 31.2,
+            "calls_valid_n": 10
+          },
+          "libero_object_task": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 184.75,
+            "wall_valid_n": 10,
+            "mean_calls": 24.3,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_swap": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 423.09,
+            "wall_valid_n": 10,
+            "mean_calls": 36.5,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_task": {
+            "n": 10,
+            "wins": 7,
+            "sr_pct": 70.0,
+            "errors": 0,
+            "mean_wall_s": 391.19,
+            "wall_valid_n": 10,
+            "mean_calls": 28.8,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "flashrua_v2_ds1214_pro_s2_r5_full": {
+        "source_dir": "reference_baselines/flashrua_v2_ds1214_pro_s2/r5_full",
+        "harness": "flashrua-v2 (r5_full, planner+glm-5-3-flash spotter+SAM3)",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 07:43:50",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "calls_metric": "planner wakeups (mean_actions=14.5)",
+        "overall": {
+          "n": 80,
+          "wins": 56,
+          "sr_pct": 70.0,
+          "errors": 0,
+          "mean_wall_s": 187.98,
+          "wall_valid_n": 80,
+          "mean_calls": 9.5,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_swap": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 286.6,
+            "wall_valid_n": 10,
+            "mean_calls": 14.4,
+            "calls_valid_n": 10
+          },
+          "libero_10_task": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 452.38,
+            "wall_valid_n": 10,
+            "mean_calls": 20.1,
+            "calls_valid_n": 10
+          },
+          "libero_goal_swap": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 213.65,
+            "wall_valid_n": 10,
+            "mean_calls": 9.2,
+            "calls_valid_n": 10
+          },
+          "libero_goal_task": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 216.03,
+            "wall_valid_n": 10,
+            "mean_calls": 12.1,
+            "calls_valid_n": 10
+          },
+          "libero_object_swap": {
+            "n": 10,
+            "wins": 7,
+            "sr_pct": 70.0,
+            "errors": 0,
+            "mean_wall_s": 125.84,
+            "wall_valid_n": 10,
+            "mean_calls": 8.3,
+            "calls_valid_n": 10
+          },
+          "libero_object_task": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 79.96,
+            "wall_valid_n": 10,
+            "mean_calls": 5.3,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_swap": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 63.15,
+            "wall_valid_n": 10,
+            "mean_calls": 3.4,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_task": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 66.21,
+            "wall_valid_n": 10,
+            "mean_calls": 3.2,
+            "calls_valid_n": 10
+          }
+        }
+      }
+    },
+    "other_models_or_scopes": {
+      "baseline_pi05_full40_standalone_pro80_s2": {
+        "source_file": "reference_baselines/baseline_pi05_full40_standalone/pro80_s2.json",
+        "harness": "pi0.5-libero-standalone (openpi)",
+        "model": "pi0.5-libero (VLA)",
+        "date": "2026-12-14 06:49:42",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "calls_metric": "VLA action chunks",
+        "overall": {
+          "n": 80,
+          "wins": 21,
+          "sr_pct": 26.25,
+          "errors": 0,
+          "mean_wall_s": 149.04,
+          "wall_valid_n": 80,
+          "mean_calls": 59.23,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_swap": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 0,
+            "mean_wall_s": 224.26,
+            "wall_valid_n": 10,
+            "mean_calls": 104.0,
+            "calls_valid_n": 10
+          },
+          "libero_10_task": {
+            "n": 10,
+            "wins": 1,
+            "sr_pct": 10.0,
+            "errors": 0,
+            "mean_wall_s": 250.94,
+            "wall_valid_n": 10,
+            "mean_calls": 100.8,
+            "calls_valid_n": 10
+          },
+          "libero_goal_swap": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 127.35,
+            "wall_valid_n": 10,
+            "mean_calls": 49.1,
+            "calls_valid_n": 10
+          },
+          "libero_goal_task": {
+            "n": 10,
+            "wins": 2,
+            "sr_pct": 20.0,
+            "errors": 0,
+            "mean_wall_s": 126.67,
+            "wall_valid_n": 10,
+            "mean_calls": 51.8,
+            "calls_valid_n": 10
+          },
+          "libero_object_swap": {
+            "n": 10,
+            "wins": 3,
+            "sr_pct": 30.0,
+            "errors": 0,
+            "mean_wall_s": 123.59,
+            "wall_valid_n": 10,
+            "mean_calls": 48.7,
+            "calls_valid_n": 10
+          },
+          "libero_object_task": {
+            "n": 10,
+            "wins": 1,
+            "sr_pct": 10.0,
+            "errors": 0,
+            "mean_wall_s": 142.73,
+            "wall_valid_n": 10,
+            "mean_calls": 53.3,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_swap": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 95.99,
+            "wall_valid_n": 10,
+            "mean_calls": 32.4,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_task": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 100.82,
+            "wall_valid_n": 10,
+            "mean_calls": 33.7,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "pro_v71_relaxed10k_ds_s2_flashrua_ds1017": {
+        "source_dir": "reference_baselines/pro_v71_relaxed10k_ds_s2",
+        "harness": "flashrua-relaxed-10k-osc7d",
+        "model": "deepseek-v41-flash-1017",
+        "date": "2026-12-15 04:33:50",
+        "init_state": 2,
+        "perturbation_scope": "swap+task (80 tasks)",
+        "status": "complete",
+        "note": "PRIOR MODEL deepseek-v41-flash-1017 (NOT ds1214); relaxed 10k step cap (wins_1200=52 identical)",
+        "calls_metric": "planner wakeups",
+        "overall": {
+          "n": 80,
+          "wins": 52,
+          "sr_pct": 65.0,
+          "errors": 0,
+          "mean_wall_s": 350.07,
+          "wall_valid_n": 80,
+          "mean_calls": 40.02,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_swap": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 417.42,
+            "wall_valid_n": 10,
+            "mean_calls": 53.8,
+            "calls_valid_n": 10
+          },
+          "libero_10_task": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 499.01,
+            "wall_valid_n": 10,
+            "mean_calls": 67.2,
+            "calls_valid_n": 10
+          },
+          "libero_goal_swap": {
+            "n": 10,
+            "wins": 7,
+            "sr_pct": 70.0,
+            "errors": 0,
+            "mean_wall_s": 449.32,
+            "wall_valid_n": 10,
+            "mean_calls": 36.4,
+            "calls_valid_n": 10
+          },
+          "libero_goal_task": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 367.09,
+            "wall_valid_n": 10,
+            "mean_calls": 55.6,
+            "calls_valid_n": 10
+          },
+          "libero_object_swap": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 343.39,
+            "wall_valid_n": 10,
+            "mean_calls": 43.7,
+            "calls_valid_n": 10
+          },
+          "libero_object_task": {
+            "n": 10,
+            "wins": 7,
+            "sr_pct": 70.0,
+            "errors": 0,
+            "mean_wall_s": 380.78,
+            "wall_valid_n": 10,
+            "mean_calls": 36.9,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_swap": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 238.14,
+            "wall_valid_n": 10,
+            "mean_calls": 23.0,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_task": {
+            "n": 10,
+            "wins": 10,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 105.43,
+            "wall_valid_n": 10,
+            "mean_calls": 3.6,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "flashrua_ds_pro_objlan80_s2_diff_scope": {
+        "source_dir": "reference_baselines/flashrua_ds_pro_objlan80_s2",
+        "harness": "flashrua-pro-objlan80",
+        "model": "deepseek-v41-flash-1017",
+        "date": "2026-12-15 11:55:43",
+        "init_state": 2,
+        "perturbation_scope": "object+lan (80 tasks \u2014 DIFFERENT SCOPE from swap+task!)",
+        "status": "complete",
+        "note": "PRIOR MODEL deepseek-v41-flash-1017 AND DIFFERENT PERTURBATION SCOPE (object+lan, NOT swap+task). Do NOT compare directly against swap+task!",
+        "calls_metric": "planner wakeups",
+        "overall": {
+          "n": 80,
+          "wins": 45,
+          "sr_pct": 56.25,
+          "errors": 0,
+          "mean_wall_s": 205.6,
+          "wall_valid_n": 80,
+          "mean_calls": 11.55,
+          "calls_valid_n": 80
+        },
+        "by_suite": {
+          "libero_10_lan": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 305.23,
+            "wall_valid_n": 10,
+            "mean_calls": 19.4,
+            "calls_valid_n": 10
+          },
+          "libero_10_object": {
+            "n": 10,
+            "wins": 3,
+            "sr_pct": 30.0,
+            "errors": 0,
+            "mean_wall_s": 436.1,
+            "wall_valid_n": 10,
+            "mean_calls": 23.8,
+            "calls_valid_n": 10
+          },
+          "libero_goal_lan": {
+            "n": 10,
+            "wins": 7,
+            "sr_pct": 70.0,
+            "errors": 0,
+            "mean_wall_s": 160.67,
+            "wall_valid_n": 10,
+            "mean_calls": 6.7,
+            "calls_valid_n": 10
+          },
+          "libero_goal_object": {
+            "n": 10,
+            "wins": 7,
+            "sr_pct": 70.0,
+            "errors": 0,
+            "mean_wall_s": 214.67,
+            "wall_valid_n": 10,
+            "mean_calls": 9.6,
+            "calls_valid_n": 10
+          },
+          "libero_object_lan": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 212.36,
+            "wall_valid_n": 10,
+            "mean_calls": 12.3,
+            "calls_valid_n": 10
+          },
+          "libero_object_object": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 117.72,
+            "wall_valid_n": 10,
+            "mean_calls": 9.2,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_lan": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 87.89,
+            "wall_valid_n": 10,
+            "mean_calls": 5.8,
+            "calls_valid_n": 10
+          },
+          "libero_spatial_object": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 110.13,
+            "wall_valid_n": 10,
+            "mean_calls": 5.6,
+            "calls_valid_n": 10
+          }
+        }
+      }
+    }
+  },
+  "standard_libero_40": {
+    "ds1214_state1": {
+      "baseline_k1_ds1214_std40_s1": {
+        "source_dir": "reference_baselines/baseline_k1_ds1214_std40_s1",
+        "harness": "k1-visual-servo-std40",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 07:55:08",
+        "init_state": 1,
+        "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
+        "status": "complete",
+        "calls_metric": "LLM planner calls (done.json calls)",
+        "overall": {
+          "n": 40,
+          "wins": 24,
+          "sr_pct": 60.0,
+          "errors": 0,
+          "mean_wall_s": 900.92,
+          "wall_valid_n": 40,
+          "mean_calls": 38.75,
+          "calls_valid_n": 40
+        },
+        "by_suite": {
+          "libero_10": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 1495.18,
+            "wall_valid_n": 10,
+            "mean_calls": 57.5,
+            "calls_valid_n": 10
+          },
+          "libero_goal": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 1169.8,
+            "wall_valid_n": 10,
+            "mean_calls": 35.8,
+            "calls_valid_n": 10
+          },
+          "libero_object": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 451.45,
+            "wall_valid_n": 10,
+            "mean_calls": 34.6,
+            "calls_valid_n": 10
+          },
+          "libero_spatial": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 487.23,
+            "wall_valid_n": 10,
+            "mean_calls": 27.1,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "baseline_fastrua_ds1214_t100_std40_s1": {
+        "source_dir": "reference_baselines/baseline_fastrua_ds1214_t100_std40_s1",
+        "harness": "Fast-RUA",
+        "model": "deepseek-v41-flash-1214",
+        "max_turns": 100,
+        "date": "2026-12-16 07:59:36",
+        "init_state": 1,
+        "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
+        "status": "partial_in_progress (21/40, in_progress_dirs=['libero_goal_t0', 'libero_goal_t2'])",
+        "calls_metric": "LLM planner calls/turns",
+        "overall": {
+          "n": 21,
+          "wins": 16,
+          "sr_pct": 76.19,
+          "errors": 0,
+          "mean_wall_s": 175.19,
+          "wall_valid_n": 21,
+          "mean_calls": 21.52,
+          "calls_valid_n": 21
+        },
+        "by_suite": {
+          "libero_goal": {
+            "n": 1,
+            "wins": 1,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 58.2,
+            "wall_valid_n": 1,
+            "mean_calls": 6.0,
+            "calls_valid_n": 1
+          },
+          "libero_object": {
+            "n": 10,
+            "wins": 10,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 121.56,
+            "wall_valid_n": 10,
+            "mean_calls": 22.2,
+            "calls_valid_n": 10
+          },
+          "libero_spatial": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 240.51,
+            "wall_valid_n": 10,
+            "mean_calls": 22.4,
+            "calls_valid_n": 10
+          }
+        },
+        "in_progress_dirs": [
+          "libero_goal_t0",
+          "libero_goal_t2"
+        ]
+      },
+      "flashrua_ds1214_std40_s1": {
+        "source_dir": "reference_baselines/flashrua_ds1214_std40_s1",
+        "harness": "flashrua",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 05:10:49",
+        "init_state": 1,
+        "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
+        "status": "complete",
+        "calls_metric": "planner wakeups",
+        "overall": {
+          "n": 40,
+          "wins": 28,
+          "sr_pct": 70.0,
+          "errors": 0,
+          "mean_wall_s": 181.53,
+          "wall_valid_n": 40,
+          "mean_calls": 9.53,
+          "calls_valid_n": 40
+        },
+        "by_suite": {
+          "libero_10": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 271.51,
+            "wall_valid_n": 10,
+            "mean_calls": 11.2,
+            "calls_valid_n": 10
+          },
+          "libero_goal": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 214.83,
+            "wall_valid_n": 10,
+            "mean_calls": 11.0,
+            "calls_valid_n": 10
+          },
+          "libero_object": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 169.53,
+            "wall_valid_n": 10,
+            "mean_calls": 12.1,
+            "calls_valid_n": 10
+          },
+          "libero_spatial": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 70.27,
+            "wall_valid_n": 10,
+            "mean_calls": 3.8,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "flashrua_v2_ds1214_std40_s1": {
+        "source_dir": "reference_baselines/flashrua_v2_ds1214_std40_s1",
+        "harness": "flashrua-v2",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 06:31:04",
+        "init_state": 1,
+        "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
+        "status": "complete",
+        "calls_metric": "planner wakeups",
+        "overall": {
+          "n": 40,
+          "wins": 26,
+          "sr_pct": 65.0,
+          "errors": 0,
+          "mean_wall_s": 195.59,
+          "wall_valid_n": 40,
+          "mean_calls": 9.12,
+          "calls_valid_n": 40
+        },
+        "by_suite": {
+          "libero_10": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 383.25,
+            "wall_valid_n": 10,
+            "mean_calls": 17.1,
+            "calls_valid_n": 10
+          },
+          "libero_goal": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 184.58,
+            "wall_valid_n": 10,
+            "mean_calls": 8.1,
+            "calls_valid_n": 10
+          },
+          "libero_object": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 124.13,
+            "wall_valid_n": 10,
+            "mean_calls": 6.9,
+            "calls_valid_n": 10
+          },
+          "libero_spatial": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 90.41,
+            "wall_valid_n": 10,
+            "mean_calls": 4.4,
+            "calls_valid_n": 10
+          }
+        }
+      }
+    },
+    "ds1017_and_vla_state1": {
+      "baseline_k1_ds_std40_s1": {
+        "source_dir": "reference_baselines/baseline_k1_ds_std40_s1",
+        "harness": "k1-visual-servo-std40",
+        "model": "deepseek-v41-flash-1017",
+        "date": "2026-12-15 10:26:00",
+        "init_state": 1,
+        "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
+        "status": "complete",
+        "calls_metric": "LLM planner calls (done.json calls)",
+        "overall": {
+          "n": 40,
+          "wins": 25,
+          "sr_pct": 62.5,
+          "errors": 0,
+          "mean_wall_s": 789.34,
+          "wall_valid_n": 40,
+          "mean_calls": 43.98,
+          "calls_valid_n": 40
+        },
+        "by_suite": {
+          "libero_10": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "errors": 0,
+            "mean_wall_s": 1068.25,
+            "wall_valid_n": 10,
+            "mean_calls": 52.1,
+            "calls_valid_n": 10
+          },
+          "libero_goal": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 1155.09,
+            "wall_valid_n": 10,
+            "mean_calls": 54.8,
+            "calls_valid_n": 10
+          },
+          "libero_object": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 435.5,
+            "wall_valid_n": 10,
+            "mean_calls": 39.2,
+            "calls_valid_n": 10
+          },
+          "libero_spatial": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 498.5,
+            "wall_valid_n": 10,
+            "mean_calls": 29.8,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "baseline_fastrua_ds_std40_s1": {
+        "source_dir": "reference_baselines/baseline_fastrua_ds_std40_s1",
+        "harness": "Fast-RUA",
+        "model": "deepseek-v41-flash-1017",
+        "max_turns": 40,
+        "date": "2026-12-14 07:59:43",
+        "init_state": 1,
+        "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
+        "status": "complete",
+        "calls_metric": "LLM planner calls/turns",
+        "overall": {
+          "n": 40,
+          "wins": 20,
+          "sr_pct": 50.0,
+          "errors": 0,
+          "mean_wall_s": 109.96,
+          "wall_valid_n": 40,
+          "mean_calls": 26.35,
+          "calls_valid_n": 40
+        },
+        "by_suite": {
+          "libero_10": {
+            "n": 10,
+            "wins": 2,
+            "sr_pct": 20.0,
+            "errors": 0,
+            "mean_wall_s": 152.18,
+            "wall_valid_n": 10,
+            "mean_calls": 34.7,
+            "calls_valid_n": 10
+          },
+          "libero_goal": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 122.36,
+            "wall_valid_n": 10,
+            "mean_calls": 26.0,
+            "calls_valid_n": 10
+          },
+          "libero_object": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 76.19,
+            "wall_valid_n": 10,
+            "mean_calls": 24.4,
+            "calls_valid_n": 10
+          },
+          "libero_spatial": {
+            "n": 10,
+            "wins": 6,
+            "sr_pct": 60.0,
+            "errors": 0,
+            "mean_wall_s": 89.1,
+            "wall_valid_n": 10,
+            "mean_calls": 20.3,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "baseline_hexashell_ds_std40_s1": {
+        "source_dir": "reference_baselines/baseline_hexashell_ds_std40_s1",
+        "harness": "hexashell-official-no-skills-std40",
+        "model": "deepseek-v41-flash-1017",
+        "max_turns": 40,
+        "date": "2026-12-15 04:44:30",
+        "init_state": 1,
+        "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
+        "status": "complete",
+        "calls_metric": "LLM planner calls/turns",
+        "overall": {
+          "n": 40,
+          "wins": 17,
+          "sr_pct": 42.5,
+          "errors": 0,
+          "mean_wall_s": 206.66,
+          "wall_valid_n": 40,
+          "mean_calls": 30.38,
+          "calls_valid_n": 40
+        },
+        "by_suite": {
+          "libero_10": {
+            "n": 10,
+            "wins": 2,
+            "sr_pct": 20.0,
+            "errors": 0,
+            "mean_wall_s": 280.98,
+            "wall_valid_n": 10,
+            "mean_calls": 37.0,
+            "calls_valid_n": 10
+          },
+          "libero_goal": {
+            "n": 10,
+            "wins": 3,
+            "sr_pct": 30.0,
+            "errors": 0,
+            "mean_wall_s": 201.43,
+            "wall_valid_n": 10,
+            "mean_calls": 29.6,
+            "calls_valid_n": 10
+          },
+          "libero_object": {
+            "n": 10,
+            "wins": 8,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 142.43,
+            "wall_valid_n": 10,
+            "mean_calls": 27.5,
+            "calls_valid_n": 10
+          },
+          "libero_spatial": {
+            "n": 10,
+            "wins": 4,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 201.81,
+            "wall_valid_n": 10,
+            "mean_calls": 27.4,
+            "calls_valid_n": 10
+          }
+        }
+      },
+      "baseline_pi05_full40_standalone_std40_s1": {
+        "source_file": "reference_baselines/baseline_pi05_full40_standalone/std_libero40_s1.json",
+        "harness": "pi0.5-libero-standalone (openpi)",
+        "model": "pi0.5-libero (VLA)",
+        "date": "2026-12-14 05:59:19",
+        "init_state": 1,
+        "perturbation_scope": "standard LIBERO 40 (4 suites x 10)",
+        "status": "complete",
+        "calls_metric": "VLA action chunks",
+        "overall": {
+          "n": 40,
+          "wins": 38,
+          "sr_pct": 95.0,
+          "errors": 0,
+          "mean_wall_s": 60.64,
+          "wall_valid_n": 40,
+          "mean_calls": 33.3,
+          "calls_valid_n": 40
+        },
+        "by_suite": {
+          "libero_10": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 91.42,
+            "wall_valid_n": 10,
+            "mean_calls": 54.6,
+            "calls_valid_n": 10
+          },
+          "libero_goal": {
+            "n": 10,
+            "wins": 9,
+            "sr_pct": 90.0,
+            "errors": 0,
+            "mean_wall_s": 50.84,
+            "wall_valid_n": 10,
+            "mean_calls": 26.7,
+            "calls_valid_n": 10
+          },
+          "libero_object": {
+            "n": 10,
+            "wins": 10,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 58.69,
+            "wall_valid_n": 10,
+            "mean_calls": 30.7,
+            "calls_valid_n": 10
+          },
+          "libero_spatial": {
+            "n": 10,
+            "wins": 10,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 41.62,
+            "wall_valid_n": 10,
+            "mean_calls": 21.2,
+            "calls_valid_n": 10
+          }
+        }
+      }
+    }
+  },
+  "capgym_robosuite_25": {
+    "ds1214_same_model": {
+      "baseline_k1_ds1214_robosuite25": {
+        "source_dir": "reference_baselines/baseline_k1_ds1214_robosuite25",
+        "harness": "k1-robosuite-rgbd-lk",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 06:36:48",
+        "init_state": null,
+        "perturbation_scope": "CaP-Gym RoboSuite 5 tasks x 5 seeds (25 episodes)",
+        "status": "complete",
+        "calls_metric": "LLM planner calls (done.json calls)",
+        "overall": {
+          "n": 25,
+          "wins": 14,
+          "sr_pct": 56.0,
+          "errors": 0,
+          "mean_wall_s": 685.19,
+          "wall_valid_n": 25,
+          "mean_calls": 37.96,
+          "calls_valid_n": 25
+        },
+        "by_task": {
+          "cube_lifting": {
+            "n": 5,
+            "wins": 5,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 178.07,
+            "wall_valid_n": 5,
+            "mean_calls": 20.6,
+            "calls_valid_n": 5
+          },
+          "cube_restack": {
+            "n": 5,
+            "wins": 4,
+            "sr_pct": 80.0,
+            "errors": 0,
+            "mean_wall_s": 661.51,
+            "wall_valid_n": 5,
+            "mean_calls": 43.2,
+            "calls_valid_n": 5
+          },
+          "cube_stack": {
+            "n": 5,
+            "wins": 5,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 353.06,
+            "wall_valid_n": 5,
+            "mean_calls": 37.8,
+            "calls_valid_n": 5
+          },
+          "nut_assembly": {
+            "n": 5,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 0,
+            "mean_wall_s": 1200.15,
+            "wall_valid_n": 5,
+            "mean_calls": 39.8,
+            "calls_valid_n": 5
+          },
+          "spill_wipe": {
+            "n": 5,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 0,
+            "mean_wall_s": 1033.16,
+            "wall_valid_n": 5,
+            "mean_calls": 48.4,
+            "calls_valid_n": 5
+          }
+        }
+      },
+      "flashrua_ds1214_capgym25": {
+        "source_dir": "reference_baselines/flashrua_ds1214_capgym25",
+        "harness": "flashrua-capgym-robosuite",
+        "model": "deepseek-v41-flash-1214",
+        "date": "2026-12-16 04:27:45",
+        "horizon": 500,
+        "perturbation_scope": "CaP-Gym RoboSuite 5 tasks x 5 seeds (25 episodes)",
+        "status": "complete",
+        "calls_metric": "planner wakeups",
+        "overall": {
+          "n": 25,
+          "wins": 16,
+          "sr_pct": 64.0,
+          "errors": 0,
+          "mean_wall_s": 202.97,
+          "wall_valid_n": 25,
+          "mean_calls": 9.44,
+          "calls_valid_n": 25
+        },
+        "shared4_capx_no_spill": {
+          "n": 20,
+          "wins": 15,
+          "sr_pct": 75.0
+        },
+        "by_task": {
+          "cube_lifting": {
+            "n": 5,
+            "wins": 5,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 20.71,
+            "wall_valid_n": 5,
+            "mean_calls": 2.0,
+            "calls_valid_n": 5
+          },
+          "cube_restack": {
+            "n": 5,
+            "wins": 5,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 95.91,
+            "wall_valid_n": 5,
+            "mean_calls": 6.0,
+            "calls_valid_n": 5
+          },
+          "cube_stack": {
+            "n": 5,
+            "wins": 5,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 40.82,
+            "wall_valid_n": 5,
+            "mean_calls": 2.6,
+            "calls_valid_n": 5
+          },
+          "nut_assembly": {
+            "n": 5,
+            "wins": 1,
+            "sr_pct": 20.0,
+            "errors": 0,
+            "mean_wall_s": 700.31,
+            "wall_valid_n": 5,
+            "mean_calls": 28.4,
+            "calls_valid_n": 5
+          },
+          "spill_wipe": {
+            "n": 5,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 0,
+            "mean_wall_s": 157.1,
+            "wall_valid_n": 5,
+            "mean_calls": 8.2,
+            "calls_valid_n": 5
+          }
+        }
+      }
+    },
+    "ds1017_prior_model": {
+      "flashrua_ds_capgym_robosuite25": {
+        "source_dir": "reference_baselines/flashrua_ds_capgym_robosuite25",
+        "harness": "flashrua-capgym-robosuite",
+        "model": "deepseek-v41-flash-1017",
+        "date": "2026-12-15 09:44:50",
+        "horizon": 500,
+        "perturbation_scope": "CaP-Gym RoboSuite 5 tasks x 5 seeds (25 episodes)",
+        "status": "complete",
+        "calls_metric": "planner wakeups",
+        "overall": {
+          "n": 25,
+          "wins": 17,
+          "sr_pct": 68.0,
+          "errors": 0,
+          "mean_wall_s": 104.77,
+          "wall_valid_n": 25,
+          "mean_calls": 5.8,
+          "calls_valid_n": 25
+        },
+        "shared4_capx_no_spill": {
+          "n": 20,
+          "wins": 15,
+          "sr_pct": 75.0
+        },
+        "by_task": {
+          "cube_lifting": {
+            "n": 5,
+            "wins": 5,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 18.36,
+            "wall_valid_n": 5,
+            "mean_calls": 2.0,
+            "calls_valid_n": 5
+          },
+          "cube_restack": {
+            "n": 5,
+            "wins": 5,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 79.48,
+            "wall_valid_n": 5,
+            "mean_calls": 7.4,
+            "calls_valid_n": 5
+          },
+          "cube_stack": {
+            "n": 5,
+            "wins": 5,
+            "sr_pct": 100.0,
+            "errors": 0,
+            "mean_wall_s": 28.52,
+            "wall_valid_n": 5,
+            "mean_calls": 2.2,
+            "calls_valid_n": 5
+          },
+          "nut_assembly": {
+            "n": 5,
+            "wins": 2,
+            "sr_pct": 40.0,
+            "errors": 0,
+            "mean_wall_s": 273.98,
+            "wall_valid_n": 5,
+            "mean_calls": 12.4,
+            "calls_valid_n": 5
+          },
+          "spill_wipe": {
+            "n": 5,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "errors": 0,
+            "mean_wall_s": 123.5,
+            "wall_valid_n": 5,
+            "mean_calls": 5.0,
+            "calls_valid_n": 5
+          }
+        }
+      },
+      "baseline_capx_ds_robosuite40": {
+        "source_dir": "reference_baselines/baseline_capx_ds_robosuite40",
+        "harness": "cap-x-official-multiturn-vf",
+        "model": "deepseek-v41-flash-1017",
+        "date": "2026-12-15 04:24:15",
+        "perturbation_scope": "CaP-Gym RoboSuite (10-trial protocol, DIFFERENT model ds1017 & incomplete nut_assembly)",
+        "status": "partial (43 recorded trials across 5 tasks; nut_assembly stopped at 4 sandbox_rc=1 trials, spill_wipe 9 trials)",
+        "note": "PRIOR MODEL deepseek-v41-flash-1017 (NO ds1214 CaP-X RoboSuite run exists; baseline_capx_ds_robosuite only has 1-trial cube_stack_smoke 1/1).",
+        "overall_recorded": {
+          "n": 43,
+          "wins": 17,
+          "sr_pct": 39.53
+        },
+        "by_task": {
+          "cube_lifting": {
+            "n": 10,
+            "wins": 3,
+            "sr_pct": 30.0,
+            "mean_wall_s": 33.63,
+            "total_elapsed_s": 336.31,
+            "mean_calls": 3.5,
+            "status": "complete"
+          },
+          "cube_restack": {
+            "n": 10,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "mean_wall_s": 20.46,
+            "total_elapsed_s": 204.58,
+            "mean_calls": 1.1,
+            "status": "complete"
+          },
+          "cube_stack": {
+            "n": 10,
+            "wins": 5,
+            "sr_pct": 50.0,
+            "mean_wall_s": 17.62,
+            "total_elapsed_s": 176.18,
+            "mean_calls": 1.0,
+            "status": "complete"
+          },
+          "nut_assembly": {
+            "n": 4,
+            "wins": 0,
+            "sr_pct": 0.0,
+            "mean_wall_s": null,
+            "mean_calls": null,
+            "status": "incomplete/sandbox_rc1 (4 trials, no summaries.txt)"
+          },
+          "spill_wipe": {
+            "n": 9,
+            "wins": 9,
+            "sr_pct": 100.0,
+            "mean_wall_s": 16.93,
+            "total_elapsed_s": 152.41,
+            "mean_calls": 1.556,
+            "status": "partial (9/10)"
+          }
+        }
+      },
+      "baseline_capx_ds_robosuite": {
+        "source_dir": "reference_baselines/baseline_capx_ds_robosuite",
+        "model": "deepseek-v41-flash-1017",
+        "date": "2026-12-15 04:23:16",
+        "status": "smoke_only (1 trial cube_stack_smoke: 1/1, wall=26.55s, code_blocks=1.0)"
+      }
+    }
+  }
+}

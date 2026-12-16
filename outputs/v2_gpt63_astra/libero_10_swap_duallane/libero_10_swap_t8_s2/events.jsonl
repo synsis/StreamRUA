@@ -1,0 +1,34 @@
+{"t": 4.263, "type": "scene_init", "task": "put both moka pots on the stove", "true_task": "put both moka pots on the stove", "n_elements": 1, "elements": ["o1:1 stove @(-1.518, -0.002, 0.910) z_top=0.929 rim=(-0.231, -0.067, 1.308) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 4.2633, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 13.0984, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 0, "content": "query \"moka pots\""}
+{"t": 13.0987, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 23.4772, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "query \"moka pot\""}
+{"t": 23.4774, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 78.5849, "type": "action_done", "epoch": 3, "cmd": "skill \"pick up the right moka pot and place it on the stove\" 120", "status": "completed", "fault": "", "steps": 120, "clocks": {"obs": 21335.4, "net": 4615.2, "inf": 997.0, "line": 297.4, "disp": 0.1, "phys_resp": 902.5, "exec": 49197.6, "fb": null, "frame_to_disp": 27245.2}}
+{"t": 78.5851, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the right moka pot and place it on the stove\" 120"}
+{"t": 78.5853, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 121, "thinking": "low", "mode": "stream_evidence"}
+{"t": 124.7762, "type": "action_done", "epoch": 4, "cmd": "skill \"pick up the left moka pot and place it on the stove\" 120", "status": "completed", "fault": "", "steps": 120, "clocks": {"obs": 4537.2, "net": 4652.4, "inf": 7207.0, "line": 538.8, "disp": 0.1, "phys_resp": 381.3, "exec": 33792.6, "fb": null, "frame_to_disp": 16935.5}}
+{"t": 124.7764, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the left moka pot and place it on the stove\" 120"}
+{"t": 124.7766, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 241, "thinking": "low", "mode": "stream_evidence"}
+{"t": 181.0623, "type": "action_done", "epoch": 5, "cmd": "skill \"put both moka pots on the stove\" 120", "status": "completed", "fault": "", "steps": 100, "clocks": {"obs": 5604.4, "net": 4336.0, "inf": 8845.2, "line": 308.7, "disp": 0.1, "phys_resp": 355.4, "exec": 42795.6, "fb": null, "frame_to_disp": 19094.5}}
+{"t": 181.0627, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 1, "reasoning_chars": 0, "content": "skill \"put both moka pots on the stove\" 120"}
+{"t": 181.0629, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 341, "thinking": "low", "mode": "stream_evidence"}
+{"t": 191.4218, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 0, "reasoning_chars": 0, "content": ""}
+{"t": 191.422, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 341, "thinking": "low", "mode": "stream_evidence"}
+{"t": 198.0467, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "query \"silver espresso maker\""}
+{"t": 198.0469, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 341, "thinking": "low", "mode": "stream_evidence"}
+{"t": 205.9564, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 1, "reasoning_chars": 0, "content": "query \"red circular tabletop burner\""}
+{"t": 205.9567, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 341, "thinking": "low", "mode": "stream_evidence"}
+{"t": 213.0819, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "query \"hot plate\""}
+{"t": 213.0822, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 341, "thinking": "low", "mode": "stream_evidence"}
+{"t": 221.1148, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 1, "reasoning_chars": 0, "content": "query \"electric burner\""}
+{"t": 221.1151, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 341, "thinking": "low", "mode": "stream_evidence"}
+{"t": 227.5649, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 1, "reasoning_chars": 0, "content": "query \"red concentric rings\""}
+{"t": 227.5655, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 341, "thinking": "low", "mode": "stream_evidence"}
+{"t": 236.7906, "type": "action_done", "epoch": 12, "cmd": "reach o5:1 preplace normal", "status": "fault", "fault": "proprio_slip", "steps": 11, "clocks": {"obs": 64186.0, "net": 5413.0, "inf": 700.7, "line": 190.2, "disp": 0.4, "phys_resp": 0.9, "exec": 2920.9, "fb": null, "frame_to_disp": 70490.3}}
+{"t": 236.7909, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 4, "reasoning_chars": 0, "content": "reach o5:1 preplace normal\nreach o5:1 support slow\nopen o5:1\nlift 0.10 normal"}
+{"t": 236.7911, "type": "turn_start", "turn": 13, "epoch": 13, "frame_seq": 352, "thinking": "low", "mode": "stream_evidence"}
+{"t": 244.0764, "type": "action_done", "epoch": 13, "cmd": "open", "status": "completed", "fault": "", "steps": 14, "clocks": {"obs": 236.1, "net": 3493.1, "inf": 950.7, "line": 0.2, "disp": 0.3, "phys_resp": 0.0, "exec": 2841.0, "fb": null, "frame_to_disp": 4680.4}}
+{"t": 255.0733, "type": "action_done", "epoch": 13, "cmd": "reach o4:1 pregrasp normal", "status": "budget", "fault": "", "steps": 48, "clocks": {"obs": 236.1, "net": 3493.1, "inf": 1546.9, "line": 0.3, "disp": 2245.2, "phys_resp": 0.7, "exec": 10996.7, "fb": null, "frame_to_disp": 7521.6}}
+{"t": 255.0736, "type": "turn_done", "turn": 13, "epoch": 13, "parsed": 5, "reasoning_chars": 0, "content": "open\nreach o4:1 pregrasp normal\nreach o4:1 grasp slow\nclose o4:1 firm\nlift 0.12 slow"}
+{"t": 255.0737, "type": "run_done", "status": "timeout", "success": false, "turns": 13, "ttfm_ms": 26026.4, "wall_s": 250.811}

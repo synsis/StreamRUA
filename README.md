@@ -74,45 +74,50 @@ All demos play at **1× original real-time speed** (unaccelerated 20 Hz physics,
 
 ---
 
-## Headline Results (`DeepSeek-V4.1-Flash-1214`, Official `LIBERO-PRO`, `state=2`)
+## Headline Results (`DeepSeek-V4.1-Flash-1214` & `GPT-6.3-Astra`)
 
-All StreamRUA results enforce strict unmodified 20 Hz 7D `OSC_POSE` control, zero privileged simulator poses, zero cross-episode memory, and zero runtime errors.
+All StreamRUA results enforce strict unmodified 20 Hz `OSC_POSE` control, zero privileged simulator poses, zero cross-episode memory, and zero runtime errors.
 
-### 1. Official `LIBERO-PRO` Spatial (20 Tasks: `Swap 10` + `Task 10`, `state=2`)
+### 1. Dynamic, Interactive & 1× Real-Time 20 Hz Main Battlefield (`LIBERO-PRO` Spatial-Swap)
 
-| Method | Model / Policy | Swap (10) | Task (10) | **Spatial-20 (%)** | TTFM (ms) | Calls / Turns | Mean Wall (s) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| $\pi_{0.5}$ (standalone VLA) | `pi05_libero` | — | — | 50.0 | — | — | — |
-| `uni-robot-agent` (direct CLI) | DeepSeek-V4.1 | — | — | 20.0 | — | 72.5 | 318 |
-| `Fast-RUA` (code + sim mask) | DeepSeek-V4.1 | — | — | 30.0 | — | 27.8 | 159 |
-| `Robo-Harness K1` (RGB-D / LK) | DeepSeek-V4.1 | — | — | 55.0 | — | 42.6 | 933 |
-| [`FlashRUA`](https://arxiv.org/abs/2612.13580) (+SAM3 + Spotter) | DeepSeek-V4.1 | — | — | 60.0 | — | 9.9 | 132 |
-| [`FlashRUA`](https://arxiv.org/abs/2612.13580) (+SAM3 + GraspNet + Spotter) | DeepSeek-V4.1 | — | — | 80.0 | — | 10.7 | 144 |
-| **StreamRUA (`thinking=off`)** | DeepSeek-V4.1-1214 | 70.0 (7/10) | 70.0 (7/10) | 70.0 (14/20) | **292.5** | 2.85 | **12.13** |
-| **StreamRUA (`adaptive`)** | DeepSeek-V4.1-1214 | **80.0 (8/10)** | **90.0 (9/10)** | **85.0 (17/20)** | 1,096.9 | **2.65** | 12.26 |
-
-### 2. Controlled Mid-Flight Target-Shift Disturbance (`step=4`, Hidden from Policy, `N=5`)
-
-| Disturbance Regime | Method | SR (%) | TTFM (ms) | Turns | JIT Re-Binds | Invalidations | Preemptions |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Small Drift (2.9 cm)** | `stream_global` (global snapshot flush) | 80.0 (4/5) | 365.6 | 3.4 | 0 | 11 | 0 |
-| | **StreamRUA (`stream_evidence`)** | **80.0 (4/5)** | 624.9 | **2.4** | **3** | **1 (11×↓)** | 0 |
-| **Large Shift (8.7 cm)** | Open-Loop Streaming (no live preempt) | 0.0 (0/5) | 226.3 | 7.2 | 0 | 0 | 0 |
-| | **StreamRUA (Epoch Preemption)** | **60.0 (3/5)** | **206.1** | **5.0** | 1 | 0 | **4/5** |
-
-### 3. 1× Real-Time 20 Hz Continuous Physics (`--realtime-1x`, `N=5`)
-
-| Variant (`DeepSeek-V4.1-Flash-1214`) | SR (%) | Mean TTFM (ms) | Mean Wall (s) | Turns |
-| :--- | :---: | :---: | :---: | :---: |
-| `complete / low` (turn-blocking) | 100.0 (5/5) | 793.2 | 12.44 | 2.0 |
-| **StreamRUA (`stream_evidence / off`)** | **100.0 (5/5)** | **372.7 (2.13×↓)** | **11.27** | **2.0** |
+| Regime | Method | SR (%) | TTFM (ms) | Wall (s) | Turns | Re-Binds | Inval. / Preempt | Override React (Ov.→Act) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1× RT Drift 2.9 cm (`N=10`)** | `stream_global / low` | 50.0 (5/10) | 1,689.3 | 31.94 | 6.60 | 0 | 22 / 0 | — |
+| | **StreamRUA (`stream / low`)** | **50.0 (5/10)** | **1,183.8** | **26.61** | **3.30 (2×↓)** | **7** | **0 / 0** | — |
+| **Paced 20 Hz Human Override (`N=10`)** | Blocking (`complete/low`, no watch) | 60.0 (6/10) | 3,115.5 | 21.58 | 3.90 | 0 | 0 / 0 | 6,754.8 ms (8.10 s) |
+| | Blocking (`complete/low`, watched) | 70.0 (7/10) | 2,603.4 | 23.06 | 5.10 | 0 | 0 / 10 | 0.2 ms (1.17 s) |
+| | **StreamRUA (`stream / low`)** | **70.0 (7/10)** | 2,877.9 | 20.03 | 4.20 | 0 | 0 / **10** | 0.3 ms (1.26 s) |
+| | **StreamRUA (`stream / off`)** | 60.0 (6/10) | **334.9** | **16.67** | **3.70** | 0 | 0 / **10** | **0.5 ms (0.41 s, 19.5×↓)** |
+| **Paused Shift 8.7 cm (`N=5`)** | Open-Loop Streaming (no preempt) | 0.0 (0/5) | 226.3 | 17.38 | 7.20 | 0 | 0 / 0 | — |
+| | **StreamRUA (Epoch Preemption)** | **60.0 (3/5)** | **206.1** | 17.76 | **5.00** | 1 | 0 / **4** | — |
+| **1× RT Static 20 Hz (`N=5`)** | Blocking (`complete / low`) | 100.0 (5/5) | 793.2 | 12.44 | 2.00 | 0 | 0 / 0 | — |
+| | **StreamRUA (`stream / off`)** | **100.0 (5/5)** | **372.7 (2.13×↓)** | **11.27** | **2.00** | 0 | 0 / 0 | — |
 
 <p align="center">
-  <img src="paper/figures/six_clocks_latency.png" alt="Six-Clock Latency and 1x Real-Time Pacing" width="96%" />
+  <img src="paper/figures/dynamic_realtime.png" alt="Dynamic, Interactive, and 1x Real-Time 20Hz Main Battlefield" width="98%" />
 </p>
 
+### 2. Full 4-Suite `LIBERO-PRO` (80 Tasks, `state=2`, Same-Model `DeepSeek-V4.1-Flash-1214`)
+
+| Method | Spatial (20) | Object (20) | Goal (20) | Long-10 (20) | **PRO-80 (%)** | Calls / Turns | Mean Wall (s) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| $\pi_{0.5}$ (standalone VLA) | 50.0 (10/20) | 5.0 (1/20) | 15.0 (3/20) | 0.0 (0/20) | 17.5 (14/80) | — | **28.3** |
+| `CaP-X` | 0.0 (0/20) | 5.0 (1/20) | 5.0 (1/20) | 0.0 (0/20) | 2.5 (2/80) | 2.5 | 124.1 |
+| `uni-robot-agent` | 30.0 (6/20) | 40.0 (8/20) | 30.0 (6/20) | 20.0 (4/20) | 30.0 (24/80) | 81.4 | 379.6 |
+| `HexaShell` | 55.0 (11/20) | 95.0 (19/20) | 30.0 (6/20) | 45.0 (9/20) | 56.3 (45/80) | 40.4 | 438.8 |
+| `Robo-Harness K1` | 55.0 (11/20) | 90.0 (18/20) | 50.0 (10/20) | 35.0 (7/20) | 57.5 (46/80) | 37.0 | 1,034.7 |
+| `Fast-RUA` | 60.0 (12/20) | **100.0** (20/20) | 30.0 (6/20) | **50.0** (10/20) | 60.0 (48/80) | 26.0 | 460.7 |
+| [`FlashRUA v2`](https://arxiv.org/abs/2612.13580) (static queue) | **90.0** (18/20) | 80.0 (16/20) | **60.0** (12/20) | **50.0** (10/20) | **70.0** (56/80) | 9.5 | 188.0 |
+| **StreamRUA (Dual-Lane, Adaptive)** | 85.0 (17/20) | 70.0 (14/20) | 35.0 (7/20) | 25.0 (5/20) | 53.8 (43/80) | **4.03** | **75.8 (2.5×–13.7×↓)** |
+
+### 3. Standard `LIBERO` (40 Tasks), Cross-Simulator `RoboSuite 1.5` (25 Tasks), & `GPT-6.3-Astra` Transfer
+
+- **Standard `LIBERO` (40 tasks, `state=0`)**: **`60.0% (24/40)`** (`Spatial 80% | Object 60% | Goal 70% | Long-10 30%`) in **`72.6 s`** and **`4.13` turns** (for reference, same-model `K1` on `state=1` attains `60.0%` in `900.9 s`).
+- **Cross-Simulator CaP-Gym `RoboSuite 1.5` (25 tasks, seeds `0..4`)**: **`56.0% (14/25)`** (`cube_lifting 5/5 @ 10.3 s [17.3×↓]`, `cube_stack 5/5 @ 29.2 s [12.1×↓]`, `cube_restack 4/5 @ 87.3 s [7.6×↓]`, `nut_assembly 0/5`, `spill_wipe 0/5`) in **`72.4 s`** and **`7.96` turns** — matching `Robo-Harness K1` (`56.0%, 685.2 s, 38.0 calls`) at **9.5× faster wall-clock**.
+- **Frontier Backend Transfer (`GPT-6.3-Astra` via OpenAI `/v1/responses` SSE)**: **`100% (2/2)`** on Spatial-Swap + SAM3/SoM, **`20.0% (2/10, 0 errors)`** on complete 10-task `LIBERO-Long` Swap (solving `t5` where `DeepSeek-V4.1-Flash` failed and beating standalone $\pi_{0.5}$'s `0/10`), and **`0/3`** without SAM3/SoM (including 1/3 HTTP `ReadError`).
+
 <p align="center">
-  <img src="paper/figures/disturbance_recovery.png" alt="Mid-Flight Disturbance Recovery" width="84%" />
+  <img src="paper/figures/suites_and_ablations.png" alt="LIBERO-PRO 80 Pareto, RoboSuite 25, and Controlled Ablations" width="98%" />
 </p>
 
 ---

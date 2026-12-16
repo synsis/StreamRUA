@@ -1,0 +1,68 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+2.1     2  reach o1:1 preplace normal           2058    434      0     41      0      1   3533   6471  completed
+2.2     2  reach o1:1 support slow              2058    434     42    440   3094      0   3060   3411  completed
+2.3     2  delta 0.03 0.05 0 normal             2058    434    482      0   6154      0   1464   1947  completed
+2.4     2  delta 0.03 0.05 0 normal             2058    434    482      0   7618      0   1079    867  completed
+2.5     2  delta 0.03 0.05 0 normal             2058    434    482      0   8697      0    867      0  completed
+2.6     2  observe                              2058    434    482      0   9564      -      0      0  observe
+3.1     3  reach o1:1 support slow               162    210      0     40      0      0   3763   3518  completed
+3.2     3  delta -0.03 0.05 0 normal             162    210     40    346   3418      0   1337   2181  completed
+3.3     3  delta -0.03 0.05 0 normal             162    210    386      0   4754      0   1122   1059  completed
+3.4     3  delta -0.03 0.05 0 normal             162    210    386      0   5876      0   1058      1  completed
+3.5     3  observe                               162    210    386      0   6935      -      0      1  observe
+4.1     4  reach o1:1 support slow               166    206      0     32      0      1   4482   3516  completed
+4.2     4  delta 0.03 0.05 0 normal              166    206     33    401   4082      0   1482   2034  completed
+4.3     4  delta 0.03 0.05 0 normal              166    206    433      0   5564      0   1087    946  completed
+4.4     4  delta 0.03 0.05 0 normal              166    206    434      0   6652      0    945      0  completed
+4.5     4  observe                               166    206    434      0   7597      -      0      0  observe
+5.1     5  reach o1:1 support slow               247    780      0      0      0      1   4066   3532  completed
+5.2     5  delta -0.03 0.05 0 normal             247    780      0      0   4066      0   1287   2245  completed
+5.3     5  delta -0.03 0.05 0 normal             247    780      1    357   4996      0   1182   1063  completed
+5.4     5  delta -0.03 0.05 0 normal             247    780    358      0   6177      0   1062      0  completed
+5.5     5  observe                               247    780    358      0   7240      -      0      0  observe
+6.1     6  reach o1:1 support slow               166    435      0      0      0      0   4114   3475  completed
+6.2     6  delta 0.03 0.05 0 normal              166    435      0    497   3618      0   1551   1924  completed
+6.3     6  delta 0.03 0.05 0 normal              166    435      0    497   5170      0   1066    858  completed
+6.4     6  delta 0.03 0.05 0 normal              166    435    497      0   6235      0    857      0  completed
+6.5     6  observe                               166    435    497      0   7092      -      0      0  observe
+7.1     7  reach o1:1 support slow               159    211      0     30      0      0   4148   3709  completed
+7.2     7  delta -0.03 0.05 0 normal             159    211     30    340   3808      0   1390   2319  completed
+7.3     7  delta -0.03 0.05 0 normal             159    211    370      0   5198      0   1182   1137  completed
+7.4     7  delta -0.03 0.05 0 normal             159    211    370      0   6379      0   1137      0  completed
+7.5     7  observe                               159    211    370      0   7516      -      0      0  observe
+8.1     8  reach o1:1 support slow               167    222      0     30      0      1   4462   3713  completed
+8.2     8  delta 0.03 0.05 0 normal              167    222     30    577   3886      0   1476   2236  completed
+8.3     8  delta 0.03 0.05 0 normal              167    222    608      0   5362      0   1074   1162  completed
+8.4     8  delta 0.03 0.05 0 normal              167    222    608      0   6436      0   1162      0  completed
+8.5     8  observe                               167    222    608      0   7597      -      0      0  observe
+9.1     9  reach o1:1 support slow               159    207      0     32      0      1   4290   3895  completed
+9.2     9  delta -0.03 0.05 0 normal             159    207     32    364   3927      0   1663   2232  completed
+9.3     9  delta -0.03 0.05 0 normal             159    207    397      0   5590      0   1160   1071  completed
+9.4     9  delta -0.03 0.05 0 normal             159    207    397      0   6750      0   1070      0  completed
+9.5     9  observe                               159    207    397      0   7821      -      0      0  observe
+10.1    10  reach o1:1 support slow               167    381      0      9      0      1   4509   3410  completed
+10.2    10  delta 0.03 0.05 0 normal              167    381      9    371   4139      0   1469   1941  completed
+10.3    10  delta 0.03 0.05 0 normal              167    381    380      0   5608      0   1076    865  completed
+10.4    10  delta 0.03 0.05 0 normal              167    381    380      0   6683      0    865      0  completed
+10.5    10  observe                               167    381    380      0   7548      -      0      0  observe
+11.1    11  reach o1:1 support slow               160    454      0      0      0      0   4008   3560  completed
+11.2    11  delta -0.03 0.05 0 normal             160    454      1    341   3668      0   1280   2280  completed
+11.3    11  delta -0.03 0.05 0 normal             160    454    342      0   4947      0   1077   1203  completed
+11.4    11  delta -0.03 0.05 0 normal             160    454    342      0   6024      0   1203      0  completed
+11.5    11  observe                               160    454    342      0   7227      -      0      0  observe
+12.1    12  reach o1:1 support slow               167    218      0     21      0      0   3826   3487  completed
+12.2    12  delta -0.03 0.05 0 normal             167    218     21    357   3470      0   1288   2198  completed
+12.3    12  delta -0.03 0.05 0 normal             167    218    378      0   4758      0   1093   1105  completed
+12.4    12  delta -0.03 0.05 0 normal             167    218    378      0   5851      0   1104      0  completed
+12.5    12  observe                               167    218    379      0   6955      -      0      0  observe
+13.1    13  reach o1:1 support slow               174    220      0     26      0      0   4000   3510  completed
+13.2    13  delta -0.03 0.05 0 normal             174    220     26    359   3642      1   1318   2191  completed
+13.3    13  delta -0.03 0.05 0 normal             174    220    385      0   4960      0   1103   1088  completed
+13.4    13  delta -0.03 0.05 0 normal             174    220    385      0   6063      0   1088      0  completed
+13.5    13  observe                               174    220    385      0   7151      -      0      0  observe
+14.1    14  reach o1:1 support slow               170    552      0     41      0      1   1103      -  budget
+14.2    14  delta -0.03 0.05 0 normal             170    552     42    561      -      -      -      -  flushed
+14.3    14  delta -0.03 0.05 0 normal             170    552    602      0      -      -      -      -  flushed
+14.4    14  delta -0.03 0.05 0 normal             170    552    603      0      -      -      -      -  flushed
+14.5    14  observe                               170    552    603      0      -      -      -      -  flushed

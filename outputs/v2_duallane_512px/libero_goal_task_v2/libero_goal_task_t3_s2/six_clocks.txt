@@ -1,0 +1,12 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  skill o2:1 "open the top drawer...   4750    254    219     70      0    394  33412      0  completed
+2.1     2  skill o2:1 "open the top drawer...   4944    253      0     58      0    495  32862      0  completed
+3.1     3  reach o3:2 preplace normal           4928    242      0     37      0      2   2575      0  fault
+3.2     3  reach o3:2 support slow              4928    242     37    425      -      -      -      -  flushed
+3.3     3  open o3:2                            4928    242    462      0      -      -      -      -  flushed
+3.4     3  lift 0.10 normal                     4928    242    463      0      -      -      -      -  flushed
+4.1     4  reach o1:1 pregrasp normal            218    245      0     42      0      1   9743      -  completed
+4.2     4  reach o1:1 grasp slow                 218    245     42    467   9277      1  11004      -  completed
+4.3     4  close o1:1 firm                       218    245    509      0  20280      0   2706      -  completed
+4.4     4  lift 0.12 slow                        218    245    510      0  22986      1   1771      -  budget

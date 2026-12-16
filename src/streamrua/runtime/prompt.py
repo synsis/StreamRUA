@@ -58,8 +58,10 @@ def build_system_prompt(
         )
     if not has_sam3:
         p += (
-            "\nNote: No 3D object detector is available in this mode. Do NOT emit `query` or `o<id>:<inc>` refs; "
-            "directly control the arm using `move <x> <y> <z>`, `delta <dx> <dy> <dz>`, `close`, `open`, `lift` (or `skill` if available)."
+            "\nNote: Zero-plugin RGB-only mode (no 3D object detector). Do NOT emit `query` or `o<id>:<inc>` refs. "
+            "Use the yellow -x/+x/-y/+y world-axis markers on the first image, the red center reticle on the wrist camera, "
+            "and your live `eef=(x,y,z)` proprioception to visually servo directly with `move <x> <y> <z>`, `delta <dx> <dy> <dz>`, "
+            "`close`, `open`, `lift` (for hollow bowls, pinch the rim wall rather than empty center air)."
         )
     return p
 

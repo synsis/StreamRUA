@@ -1,0 +1,4 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  skill o1:1 "open the middle dra...   3547    560    318     64      0    455  31479      1  completed
+2.1     2  skill o3:1 "open the middle dra...   4204    433      0     60      0    420  16466      -  task_done

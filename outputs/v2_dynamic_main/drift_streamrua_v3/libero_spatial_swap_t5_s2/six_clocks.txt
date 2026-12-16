@@ -1,0 +1,21 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o2:1 pregrasp normal           2313    139      0     30      0      1   5746   9087  completed
+1.2     1  reach o2:1 grasp slow                2313    139     30    184   5563      1   6229   2858  completed
+1.3     1  close o2:1 firm                      2313    139    214      0  11792      0   1113   1745  completed
+1.4     1  lift 0.12 slow                       2313    139    214      0  12905      1   1744      0  completed
+2.1     2  reach o1:1 preplace normal             66    152      0     30      0      1   2656   3622  completed
+2.2     2  reach o1:1 support slow                66    152     30    188   2468      0   1488   2134  completed
+2.3     2  open o1:1                              66    152    218      0   3956      0   1259    875  completed
+2.4     2  lift 0.10 normal                       66    152    218      0   5215      1    875      0  completed
+2.5     2  observe                                66    152    218      0   6090      -      0      0  observe
+3.1     3  reach o3:1 pregrasp normal             62    227      0     31      0      1   1379   4001  completed
+3.2     3  reach o3:1 grasp slow                  62    227     31    168   1211      0   1632   2369  completed
+3.3     3  close o3:1 firm                        62    227    200      0   2844      0    984   1384  completed
+3.4     3  lift 0.12 slow                         62    227    200      0   3827      1   1384      0  completed
+3.5     3  observe                                62    227    200      0   5211      -      0      0  observe
+4.1     4  reach o1:1 preplace normal             58    218      0     33      0      1   1377      -  completed
+4.2     4  reach o1:1 support slow                58    218     33    153      -      -      -      -  cancelled
+4.3     4  open o1:1                              58    218    186      0      -      -      -      -  flushed
+4.4     4  lift 0.10 normal                       58    218    186      0      -      -      -      -  flushed
+4.5     4  observe                                58    218    186      0      -      -      -      -  flushed

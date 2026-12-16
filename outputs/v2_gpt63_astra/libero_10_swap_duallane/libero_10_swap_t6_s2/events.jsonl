@@ -1,0 +1,39 @@
+{"t": 9.3037, "type": "scene_init", "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate", "true_task": "put the white mug on the plate and put the chocolate pudding to the right of the plate", "n_elements": 2, "elements": ["o1:1 plate @(0.133, 0.009, 0.447) z_top=0.455 rim=(0.201, -0.004, 0.454) [free; pregrasp,grasp,preplace,support]", "o2:1 white mug @(-0.122, -0.135, 0.517) z_top=0.548 rim=(-0.121, -0.192, 0.550) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 9.3041, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 19.8786, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding\""}
+{"t": 19.8789, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 31.6132, "type": "action_done", "epoch": 2, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 20, "clocks": {"obs": 16806.9, "net": 4618.2, "inf": 1073.7, "line": 157.2, "disp": 0.3, "phys_resp": 1.0, "exec": 5884.8, "fb": null, "frame_to_disp": 22656.4}}
+{"t": 37.0873, "type": "action_done", "epoch": 2, "cmd": "reach o2:1 grasp slow", "status": "completed", "fault": "", "steps": 20, "clocks": {"obs": 16806.9, "net": 4618.2, "inf": 1231.1, "line": 960.2, "disp": 4925.1, "phys_resp": 0.5, "exec": 5473.9, "fb": null, "frame_to_disp": 28541.5}}
+{"t": 40.4595, "type": "action_done", "epoch": 2, "cmd": "close o2:1 firm", "status": "completed", "fault": "", "steps": 13, "clocks": {"obs": 16806.9, "net": 4618.2, "inf": 2191.4, "line": 0.1, "disp": 10399.0, "phys_resp": 0.0, "exec": 3371.9, "fb": null, "frame_to_disp": 34015.6}}
+{"t": 45.5976, "type": "action_done", "epoch": 2, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 19, "clocks": {"obs": 16806.9, "net": 4618.2, "inf": 2191.5, "line": 608.2, "disp": 13162.9, "phys_resp": 0.6, "exec": 5137.9, "fb": null, "frame_to_disp": 37387.7}}
+{"t": 45.5979, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 45.5981, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 73, "thinking": "low", "mode": "stream_evidence"}
+{"t": 56.0339, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 0, "reasoning_chars": 0, "content": ""}
+{"t": 56.0341, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 73, "thinking": "low", "mode": "stream_evidence"}
+{"t": 69.393, "type": "action_done", "epoch": 4, "cmd": "reach o1:1 preplace normal", "status": "completed", "fault": "", "steps": 27, "clocks": {"obs": 10701.0, "net": 4017.5, "inf": 1213.3, "line": 157.0, "disp": 0.3, "phys_resp": 0.8, "exec": 7970.9, "fb": null, "frame_to_disp": 16089.1}}
+{"t": 75.2295, "type": "action_done", "epoch": 4, "cmd": "reach o1:1 support slow", "status": "completed", "fault": "", "steps": 21, "clocks": {"obs": 10701.0, "net": 4017.5, "inf": 1370.4, "line": 1020.1, "disp": 6951.2, "phys_resp": 0.5, "exec": 5836.2, "fb": null, "frame_to_disp": 24060.2}}
+{"t": 79.0445, "type": "action_done", "epoch": 4, "cmd": "open o1:1", "status": "completed", "fault": "", "steps": 14, "clocks": {"obs": 10701.0, "net": 4017.5, "inf": 2390.6, "line": 0.2, "disp": 12787.5, "phys_resp": 0.0, "exec": 3814.7, "fb": null, "frame_to_disp": 29896.7}}
+{"t": 81.6891, "type": "action_done", "epoch": 4, "cmd": "lift 0.10 normal", "status": "completed", "fault": "", "steps": 10, "clocks": {"obs": 10701.0, "net": 4017.5, "inf": 2390.9, "line": 561.7, "disp": 16040.6, "phys_resp": 0.7, "exec": 2644.3, "fb": null, "frame_to_disp": 33711.6}}
+{"t": 81.6893, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 preplace normal\nreach o1:1 support slow\nopen o1:1\nlift 0.10 normal"}
+{"t": 81.6896, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 145, "thinking": "low", "mode": "stream_evidence"}
+{"t": 96.835, "type": "action_done", "epoch": 5, "cmd": "move 0.05 0.24 0.70 normal", "status": "completed", "fault": "", "steps": 28, "clocks": {"obs": 259.2, "net": 5284.0, "inf": 815.7, "line": 292.6, "disp": 0.2, "phys_resp": 0.6, "exec": 8753.0, "fb": null, "frame_to_disp": 6651.7}}
+{"t": 96.8355, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 2, "reasoning_chars": 0, "content": "move 0.05 0.24 0.70 normal\nobserve"}
+{"t": 96.8357, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 173, "thinking": "low", "mode": "stream_evidence"}
+{"t": 108.6066, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 0, "content": "query \"chocolate pudding\""}
+{"t": 108.6068, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 173, "thinking": "low", "mode": "stream_evidence"}
+{"t": 117.1637, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 1, "reasoning_chars": 0, "content": "query \"box\""}
+{"t": 117.1639, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 173, "thinking": "low", "mode": "stream_evidence"}
+{"t": 127.8488, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 0, "reasoning_chars": 0, "content": ""}
+{"t": 127.849, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 173, "thinking": "low", "mode": "stream_evidence"}
+{"t": 187.7005, "type": "action_done", "epoch": 9, "cmd": "skill \"pick up the chocolate pudding box behind the red mug and place it to the right of the plate\" 120", "status": "completed", "fault": "", "steps": 92, "clocks": {"obs": 31304.4, "net": 5284.5, "inf": 1366.4, "line": 354.8, "disp": 0.1, "phys_resp": 484.5, "exec": 52845.7, "fb": null, "frame_to_disp": 38310.2}}
+{"t": 187.701, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the chocolate pudding box behind the red mug and place it to the right of the plate\" 120"}
+{"t": 187.7013, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 265, "thinking": "low", "mode": "stream_evidence"}
+{"t": 205.264, "type": "action_done", "epoch": 10, "cmd": "lift 0.10 normal", "status": "completed", "fault": "", "steps": 12, "clocks": {"obs": 14790.0, "net": 4627.8, "inf": 9190.6, "line": 0.2, "disp": 0.5, "phys_resp": 0.9, "exec": 3743.6, "fb": null, "frame_to_disp": 28609.1}}
+{"t": 210.4368, "type": "action_done", "epoch": 10, "cmd": "move -0.18 0.02 0.64 normal", "status": "completed", "fault": "", "steps": 17, "clocks": {"obs": 14790.0, "net": 4627.8, "inf": 9190.9, "line": 643.4, "disp": 3100.9, "phys_resp": 0.6, "exec": 5172.6, "fb": null, "frame_to_disp": 32353.0}}
+{"t": 215.6333, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 3, "reasoning_chars": 0, "content": "lift 0.10 normal\nmove -0.18 0.02 0.64 normal\nquery \"small brown rectangular pudding package\""}
+{"t": 215.6338, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 294, "thinking": "low", "mode": "stream_evidence"}
+{"t": 225.6471, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 0, "reasoning_chars": 0, "content": ""}
+{"t": 225.6474, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 294, "thinking": "low", "mode": "stream_evidence"}
+{"t": 275.5508, "type": "action_done", "epoch": 12, "cmd": "skill \"pick up the brown chocolate pudding box\" 80", "status": "completed", "fault": "", "steps": 80, "clocks": {"obs": 15495.3, "net": 5532.6, "inf": 1645.4, "line": 168.7, "disp": 0.2, "phys_resp": 475.4, "exec": 42556.5, "fb": null, "frame_to_disp": 22842.3}}
+{"t": 275.551, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 1, "reasoning_chars": 0, "content": "skill \"pick up the brown chocolate pudding box\" 80"}
+{"t": 275.5511, "type": "run_done", "status": "timeout", "success": false, "turns": 12, "ttfm_ms": 16425.5, "wall_s": 266.247}

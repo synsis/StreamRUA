@@ -1,0 +1,14 @@
+{"t": 2.8334, "type": "scene_init", "task": "Turn on the stove", "true_task": "Turn on the stove", "n_elements": 1, "elements": ["o1:1 stove @(0.100, 0.131, 0.926) z_top=0.931 rim=(0.034, 0.105, 0.931) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 2.8337, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 29.3005, "type": "action_done", "epoch": 1, "cmd": "skill o1:1 \"turn on the stove\" 80", "status": "completed", "fault": "", "steps": 80, "clocks": {"obs": 1216.5, "net": 372.2, "inf": 869.9, "line": 54.3, "disp": 0.1, "phys_resp": 407.0, "exec": 25170.1, "fb": null, "frame_to_disp": 2513.0}}
+{"t": 29.3008, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 772, "content": "skill o1:1 \"turn on the stove\" 80"}
+{"t": 29.3012, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 81, "thinking": "off", "mode": "stream_evidence"}
+{"t": 37.5509, "type": "action_done", "epoch": 2, "cmd": "skill o1:1 \"turn on the stove\" 80", "status": "completed", "fault": "", "steps": 25, "clocks": {"obs": 938.7, "net": 358.0, "inf": 0.3, "line": 9.7, "disp": 0.1, "phys_resp": 375.2, "exec": 7881.6, "fb": null, "frame_to_disp": 1306.9}}
+{"t": 37.5512, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:1 \"turn on the stove\" 80"}
+{"t": 37.5515, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 106, "thinking": "off", "mode": "stream_evidence"}
+{"t": 46.6303, "type": "action_done", "epoch": 3, "cmd": "skill o1:1 \"turn on the stove\" 100", "status": "completed", "fault": "", "steps": 25, "clocks": {"obs": 936.9, "net": 248.1, "inf": 0.3, "line": 197.2, "disp": 0.1, "phys_resp": 466.9, "exec": 8633.2, "fb": null, "frame_to_disp": 1382.6}}
+{"t": 46.6306, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:1 \"turn on the stove\" 100"}
+{"t": 46.6308, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 131, "thinking": "off", "mode": "stream_evidence"}
+{"t": 63.9412, "type": "action_done", "epoch": 4, "cmd": "skill o1:1 \"turn on the stove\" 100", "status": "task_done", "fault": "", "steps": 53, "clocks": {"obs": 970.1, "net": 963.3, "inf": 0.3, "line": 37.1, "disp": 0.1, "phys_resp": 501.4, "exec": 16309.6, "fb": null, "frame_to_disp": 1970.9}}
+{"t": 63.9413, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 1, "reasoning_chars": 0, "content": "skill o1:1 \"turn on the stove\" 100"}
+{"t": 63.9414, "type": "run_done", "status": "success", "success": true, "turns": 4, "ttfm_ms": 1703.6, "wall_s": 61.108}

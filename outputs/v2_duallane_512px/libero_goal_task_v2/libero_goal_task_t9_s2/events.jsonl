@@ -1,0 +1,17 @@
+{"t": 4.8215, "type": "scene_init", "task": "Put the cream cheese on the rack", "true_task": "Put the cream cheese on the rack", "n_elements": 1, "elements": ["o1:1 box @(-0.054, 0.133, 0.919) z_top=0.920 rim=(-0.092, 0.115, 0.919) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 4.8218, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 7.4867, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 1163, "content": "query \"wooden rack\""}
+{"t": 7.4868, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 1, "thinking": "off", "mode": "stream_evidence"}
+{"t": 14.8368, "type": "action_done", "epoch": 2, "cmd": "reach o1:1 pregrasp normal", "status": "completed", "fault": "", "steps": 30, "clocks": {"obs": 5952.0, "net": 269.1, "inf": 0.3, "line": 32.5, "disp": 0.2, "phys_resp": 0.6, "exec": 7047.9, "fb": null, "frame_to_disp": 6254.0}}
+{"t": 21.8221, "type": "action_done", "epoch": 2, "cmd": "reach o1:1 grasp slow", "status": "completed", "fault": "", "steps": 32, "clocks": {"obs": 5952.0, "net": 269.1, "inf": 32.8, "line": 545.1, "disp": 6503.2, "phys_resp": 0.5, "exec": 6985.1, "fb": null, "frame_to_disp": 13302.1}}
+{"t": 23.3631, "type": "action_done", "epoch": 2, "cmd": "close o1:1 firm", "status": "completed", "fault": "", "steps": 8, "clocks": {"obs": 5952.0, "net": 269.1, "inf": 577.9, "line": 0.1, "disp": 13488.4, "phys_resp": 0.0, "exec": 1540.9, "fb": null, "frame_to_disp": 20287.4}}
+{"t": 27.1189, "type": "action_done", "epoch": 2, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 5952.0, "net": 269.1, "inf": 577.9, "line": 0.1, "disp": 15029.3, "phys_resp": 0.6, "exec": 3755.6, "fb": null, "frame_to_disp": 21828.4}}
+{"t": 27.1191, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 4, "reasoning_chars": 0, "content": "reach o1:1 pregrasp normal\nreach o1:1 grasp slow\nclose o1:1 firm\nlift 0.12 slow"}
+{"t": 27.1192, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 89, "thinking": "off", "mode": "stream_evidence"}
+{"t": 43.3269, "type": "action_done", "epoch": 3, "cmd": "reach o2:1 preplace normal", "status": "budget", "fault": "", "steps": 64, "clocks": {"obs": 203.4, "net": 651.3, "inf": 0.3, "line": 51.5, "disp": 0.2, "phys_resp": 0.7, "exec": 15504.4, "fb": null, "frame_to_disp": 906.7}}
+{"t": 43.3272, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 preplace normal\nreach o2:1 support slow\nopen o2:1\nlift 0.10 normal"}
+{"t": 43.3273, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 153, "thinking": "off", "mode": "stream_evidence"}
+{"t": 47.469, "type": "action_done", "epoch": 4, "cmd": "reach o2:1 support slow", "status": "completed", "fault": "", "steps": 15, "clocks": {"obs": 232.4, "net": 412.0, "inf": 1.1, "line": 1.9, "disp": 0.2, "phys_resp": 0.9, "exec": 3726.5, "fb": null, "frame_to_disp": 647.6}}
+{"t": 49.9716, "type": "action_done", "epoch": 4, "cmd": "open o2:1", "status": "task_done", "fault": "", "steps": 9, "clocks": {"obs": 232.4, "net": 412.0, "inf": 3.0, "line": 499.3, "disp": 3227.6, "phys_resp": 0.0, "exec": 2502.5, "fb": null, "frame_to_disp": 4374.3}}
+{"t": 49.9718, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 4, "reasoning_chars": 0, "content": "reach o2:1 support slow\nopen o2:1\nlift 0.10 normal\nobserve"}
+{"t": 49.9718, "type": "run_done", "status": "success", "success": true, "turns": 4, "ttfm_ms": 2967.7, "wall_s": 45.15}

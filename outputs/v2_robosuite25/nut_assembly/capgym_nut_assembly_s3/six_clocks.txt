@@ -1,0 +1,46 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal            205    282    637     22      0      1  16236  15435  completed
+1.2     1  reach o1:1 grasp slow                 205    282    659    440  15796      1  12256   3179  completed
+1.3     1  close o1:1 firm                       205    282   1099      0  28053      0   3178      0  fault
+1.4     1  lift 0.12 slow                        205    282   1099      0      -      -      -      -  flushed
+2.1     2  inspect o1:1                          188    251      0      0      0      -   4764      0  ok
+3.1     3  open                                 5205    243      0     10      0      0   2785   2253  completed
+3.2     3  reach o1:1 pregrasp normal           5205    243    407      0   2388      1   2252      1  completed
+3.3     3  observe                              5205    243    407      0   4640      -      0      1  observe
+4.1     4  reach o1:1 pregrasp normal            199    482      0    173      0      1      1  15890  completed
+4.2     4  reach o1:1 grasp slow                 199    482    173     19      0      1  12699   3173  completed
+4.3     4  close o1:1 firm                       199    482    192    425  12275      0   3172      1  fault
+4.4     4  lift 0.12 slow                        199    482    617      0      -      -      -      -  flushed
+4.5     4  observe                               199    482    617      0      -      -      -      -  flushed
+5.1     5  inspect o1:1                          188    303      0     19      0      -   3342      1  ok
+6.1     6  query "square peg"                   3854    422      0     15      1      -   5398      1  ok
+7.1     7  open                                 9691    313      0     10      0      0   3129      1  completed
+7.2     7  observe                              9691    313     11    523   2606      -      0      0  observe
+8.1     8  reach o1:1 pregrasp normal            198    235      0     25      0      1   2489  17265  completed
+8.2     8  reach o1:1 grasp slow                 198    235     25    429   2060      1  13764   3501  completed
+8.3     8  close o1:1 firm                       198    235    454      0  15825      0   3500      0  fault
+8.4     8  lift 0.12 slow                        198    235    454      0      -      -      -      -  flushed
+8.5     8  observe                               198    235    454      0      -      -      -      -  flushed
+9.1     9  inspect o1:1                          200    422      0     24      0      -   2790      0  ok
+10.1    10  query "square peg"                   3437    401      0     31      0      -   5142      0  ok
+11.1    11  inspect o1:1                         9012    312      0     22      0      -   2490      0  ok
+12.1    12  open                                11837    232      0     36      0      0   2936      0  completed
+12.2    12  observe                             11837    232    458      0   2514      -      0      0  observe
+13.1    13  reach o1:1 pregrasp normal            199   1016      0      0      0      1   2429  16722  completed
+13.2    13  reach o1:1 grasp slow                 199   1016      0      0   2429      0  13157   3565  completed
+13.3    13  close o1:1 firm                       199   1016      0      0  15587      0   3564      0  fault
+13.4    13  lift 0.12 slow                        199   1016      0    430      -      -      -      -  flushed
+13.5    13  observe                               199   1016    430      0      -      -      -      -  flushed
+14.1    14  inspect o1:1                          202    729      0      0      0      -   2421      0  ok
+14.2    14  inspect o3:1                          202    729      0      0      -      -      -      -  flushed
+15.1    15  open                                 3353    524      0      0      0      0   3631      0  completed
+15.2    15  observe                              3353    524      0    838   2793      -      0      0  observe
+16.1    16  reach o1:1 pregrasp normal            198    308      0     42      0      -      -      -  invalidated
+17.1    17  inspect o1:1                          570    420      0     11      0      -   3030      0  ok
+18.1    18  inspect o1:1                         4031    224      0      5      0      -   4870      0  ok
+19.1    19  reach o1:1 pregrasp normal           9131    732      0      0      0      -      -      -  invalidated
+19.2    19  reach o1:1 grasp slow                9131    732      0      0      -      -      -      -  flushed
+19.3    19  close o1:1 firm                      9131    732      0      0      -      -      -      -  flushed
+20.1    20  inspect o1:1                         9876    754      0      0      0      -   5072      -  ok
+20.2    20  inspect o3:1                         9876    754      0      0      -      -      -      -  flushed

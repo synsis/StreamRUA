@@ -1,0 +1,26 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal           2244    248     96     33      0      1   3876  11959  completed
+1.2     1  reach o1:1 grasp slow                2244    248    129    510   3367      0   4267   7691  completed
+1.3     1  close o1:1 firm                      2244    248    639      0   7634      0   3249   4442  completed
+1.4     1  lift 0.12 slow                       2244    248    639      0  10883      1   4441      0  completed
+2.1     2  reach o2:1 preplace normal            228    264      0     30      0      1  18071      0  budget
+2.2     2  reach o2:1 support slow               228    264     31    492      -      -      -      -  flushed
+2.3     2  open o2:1                             228    264    523      0      -      -      -      -  flushed
+2.4     2  lift 0.10 normal                      228    264    523      0      -      -      -      -  flushed
+3.1     3  reach o2:1 preplace normal            286    268      0     36      0      1   5615      1  fault
+3.2     3  reach o2:1 support slow               286    268     36    537      -      -      -      -  flushed
+3.3     3  open o2:1                             286    268    573      0      -      -      -      -  flushed
+3.4     3  lift 0.10 normal                      286    268    574      0      -      -      -      -  flushed
+3.5     3  observe                               286    268    574      0      -      -      -      -  flushed
+4.1     4  reach o2:1 support slow               247    262      0     29      0      1   3162      1  fault
+4.2     4  open o2:1                             247    262     29    530      -      -      -      -  flushed
+4.3     4  lift 0.10 normal                      247    262    560      0      -      -      -      -  flushed
+4.4     4  observe                               247    262    560      0      -      -      -      -  flushed
+5.1     5  reach o2:1 preplace normal            249    496      0     24      0      1   2730      1  fault
+5.2     5  reach o2:1 support slow               249    496     24    611      -      -      -      -  flushed
+5.3     5  open o2:1                             249    496    636      0      -      -      -      -  flushed
+5.4     5  lift 0.10 normal                      249    496    636      0      -      -      -      -  flushed
+5.5     5  observe                               249    496    636      0      -      -      -      -  flushed
+6.1     6  delta 0.05 0.05 -0.02 slow            247    641      0      0      0      1   1565      -  task_done
+6.2     6  observe                               247    641      0    536      -      -      -      -  flushed

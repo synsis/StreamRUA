@@ -1,0 +1,21 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal            227    237    562     21      0      1   4221  18684  completed
+1.2     1  reach o1:1 grasp slow                 227    237    583    471   3750      1  12648   6036  completed
+1.3     1  close o1:1 firm                       227    237   1054      1  16398      0   1965   4070  completed
+1.4     1  lift 0.12 slow                        227    237   1056      0  18362      1   4070      0  completed
+2.1     2  reach o2:1 preplace normal            213    355      1      0      0      1  10507  20332  completed
+2.2     2  reach o2:1 support slow               213    355      1      0  10507      1  12424   7907  completed
+2.3     2  open o2:1                             213    355      1   2299  20632      0   3513   4394  completed
+2.4     2  lift 0.10 normal                      213    355   2300      0  24145      1   4394      0  completed
+3.1     3  reach o1:1 pregrasp normal            834    310      0     28      0      1   2307  15619  completed
+3.2     3  reach o1:1 grasp slow                 834    310     28    473   1834      0   4086  11533  completed
+3.3     3  close o1:1 firm                       834    310    501      0   5920      0   1842   9690  completed
+3.4     3  lift 0.12 slow                        834    310    502      0   7762      1   3889   5801  completed
+3.5     3  reach o2:1 preplace normal            834    310    502      0  11652      0   2127   3674  completed
+3.6     3  reach o2:1 support slow               834    310    502      0  13779      0   3673      0  completed
+4.1     4  reach o2:1 preplace normal            214    309      0     46      0      0   2759      -  completed
+4.2     4  reach o2:1 support slow               214    309     46    473   2287      0   3189      -  completed
+4.3     4  open o2:1                             214    309    519      0   5476      0   1799      -  task_done
+4.4     4  lift 0.10 normal                      214    309    519      0      -      -      -      -  flushed
+4.5     4  observe                               214    309    519      0      -      -      -      -  flushed

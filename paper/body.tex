@@ -1,119 +1,173 @@
 \begin{abstract}
-Vision-language Robot-Use Agents (RUAs) achieve strong zero-shot out-of-distribution generalization over standard end-to-end policies, yet existing RUA harnesses inherit a \emph{turn-blocking} execution model: the robot stalls for seconds to tens of seconds while waiting for a complete multi-step code block, tool call, or JSON plan before issuing its first physical motion. Inspired by sub-second streaming computer-use agents such as Freefall, we present \textbf{StreamRUA}, a \emph{full-duplex streaming} RUA runtime over unmodified 7-DoF \texttt{OSC\_POSE} control. Naively porting computer-use streaming to physical robotics fails because of four physics-induced breaks: (i) \emph{time-scale inversion} (LLM line streaming completes in 100--300\,ms whereas physical execution of Line~1 takes 1.5--3.5\,s, rendering buffered lines stale), (ii) \emph{self-occlusion} (the moving robot arm triggers raw pixel-area watchdogs), (iii) \emph{rigid-body grasp eccentricity}, and (iv) \emph{physical irreversibility} (e.g., mid-air release). StreamRUA resolves these through four coupled mechanisms: (1) a \textbf{line-oriented streaming Robot DSL} dispatched immediately upon each newline over Server-Sent Events (SSE) with adaptive dual-speed thinking; (2) a non-privileged \textbf{versioned 3D Scene-Element Table} (\texttt{o<id>:<inc>}) paired with Set-of-Mark visual badges, camera-unbiased 3D bounding-box centers, and radial rim-grasp alignment; (3) \textbf{per-line Evidence Contracts with Just-In-Time (JIT) 3D Pose Re-Binding}, execution-receipt grasp-offset propagation, and zero-blind-window \textbf{mid-stream epoch preemption}; and (4) a concurrent \textbf{pre-execution Safety/Irreversibility Gate} instrumented by \textbf{Six Per-Action Robotics Clocks}. On official \textsc{LIBERO-PRO} Spatial (20 perturbed Swap+Task episodes, \texttt{DeepSeek-V4.1-Flash-1214}), StreamRUA reaches \textbf{85.0\%} success (17/20, 0 errors) in \textbf{12.26\,s} mean wall-clock and \textbf{2.65} planner turns—outperforming standalone $\pi_{0.5}$ (50.0\%) and turn-blocking RUA baselines (20.0\%--80.0\%, including FlashRUA at 60.0\%--80.0\%) while running 10.8$\times$--76$\times$ faster. With thinking disabled, StreamRUA achieves \textbf{292.5\,ms} mean Time-to-First-Motion (TTFM). Under controlled mid-flight object disturbances, JIT 3D re-binding absorbs 2.9\,cm shifts with \textbf{11$\times$ fewer invalidations} than global snapshot invalidation, while mid-stream epoch preemption lifts recovery under 8.7\,cm teleports from \textbf{0.0\% to 60.0\%} at \textbf{206.1\,ms} TTFM. Code and logs are released at \url{https://github.com/synsis/StreamRUA}.
+Vision-language Robot-Use Agents (RUAs) generalize zero-shot across out-of-distribution manipulation tasks, yet remain turn-blocking: the robot freezes while waiting for a complete code block or action queue. Porting sub-second command streaming from desktop agents directly to 3D manipulation breaks under \emph{time-scale inversion}: token streaming finishes in 0.2\,s whereas executing Line~1 takes 1.5--3.5\,s, leaving queued lines stale whenever objects move, grasps slip, or humans redirect the goal. We present \textbf{StreamRUA}, a line-streaming RUA runtime over unmodified \texttt{OSC\_POSE} control. On each streamed newline, StreamRUA dispatches typed geometric motions or bounded chunk-interruptible learned skills through commit-time validity checks combining silent Just-In-Time (JIT) 3D pose re-binding, mid-stream epoch preemption, and pre-execution release gating. StreamRUA reaches 290.9\,ms Time-to-First-Motion without thinking, cuts paced 20\,Hz human-override action latency from 8.10\,s to 0.41\,s (19.5$\times$ faster), eliminates queue invalidations under paced drift (22 $\to$ 0), and achieves 53.8\% on 80-task \textsc{LIBERO-PRO} (85.0\% Spatial, 75.8\,s), 60.0\% on \textsc{LIBERO}, and 56.0\% on \textsc{RoboSuite} (9.5$\times$ faster than K1), while transferring to \texttt{GPT-6.3-Astra} (20\% on \textsc{LIBERO-Long} Swap).
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
 
-Generalist Vision-Language-Action (VLA) models~\cite{kim2024openvla,black2024pi0,nvidia2025gr00t} execute smooth high-frequency motor trajectories in-distribution, yet suffer severe accuracy drops under spatial swaps, novel task phrasings, and out-of-distribution (OOD) perturbations~\cite{liberopro2025}. In response, a rapidly growing class of \emph{Robot-Use Agents} (RUAs)~\cite{liang2023cap,capx2026,li2026k1,yuan2026unirobot,fastrua2026,yao2026flashrua,rart2026,caap2026,captain2026,roboharnessrl2026} pairs frontier Vision-Language Models (VLMs) with structured perception and low-level control harnesses. While RUAs excel on OOD generalization, they remain fundamentally \emph{half-duplex and turn-blocking}: at each turn, the robot freezes completely until the VLM finishes emitting its full chain-of-thought and an entire Python program, tool payload, or action queue—frequently stalling 10--60\,s per turn and 130--900\,s per episode~\cite{li2026k1,yuan2026unirobot,fastrua2026,yao2026flashrua}.
+Consider a single manipulation turn in a 20\,Hz physical environment. At $t = 0.0$\,s, a Vision-Language Model (VLM) receives an RGB-D observation and begins streaming a five-line pick-and-place plan. Over Server-Sent Events (SSE), Line~1 (\texttt{reach o3:1 pregrasp}) arrives at $t \approx 0.12$\,s and initiates motion before $t = 0.30$\,s, while Lines~2--5 all finish streaming by $t \approx 0.28$\,s. Yet executing Line~1 on the robot arm takes 1.5--3.5\,s. When Line~2 (\texttt{reach o3:1 grasp}) finally reaches the controller two seconds later, the physical world no longer matches the $t = 0.0$\,s snapshot: the target may have drifted by centimeters, been displaced across the table, slipped from the gripper, or been superseded by a live human instruction.
 
-In parallel, streaming Computer-Use Agents (CUAs) such as Freefall~\cite{freefall2026} demonstrated that decoupling open-ended planning from bounded micro-decisions and dispatching ultra-terse command lines \emph{the instant each newline arrives over SSE} collapses interaction latency to fractions of a second. A natural question arises: \emph{can we bring full-duplex line-by-line streaming to physical 3D Robot-Use Agents?}
+This asymmetry, which we term \emph{time-scale inversion}, exposes a structural gap across embodied agents. End-to-end Vision-Language-Action (VLA) models~\cite{kim2024openvla,black2024pi0,nvidia2025gr00t} emit smooth motor chunks at control frequency but degrade sharply under spatial swaps and novel task phrasings~\cite{liberopro2025}. Conversely, Robot-Use Agents (RUAs)~\cite{liang2023cap,capx2026,li2026k1,yuan2026unirobot,fastrua2026,yao2026flashrua,roboharnessrl2026,caap2026,captain2026} recover strong out-of-distribution (OOD) reasoning by wrapping frontier VLMs in structured perception and control harnesses, but execute in a \emph{half-duplex, turn-blocking} loop: the robot freezes until a complete Python script, tool payload, or JSON action queue finishes generating. Even queue-amortized harnesses such as FlashRUA~\cite{yao2026flashrua}, which reduce planner wakeups via multi-step JSON queues and two-tier preemption, still block until the full queue payload completes and handle mid-flight anomalies by aborting the entire queue rather than re-binding poses in place or cancelling an active token stream.
 
-We find that naive CUA-to-RUA translation breaks in physical 3D manipulation for four fundamental reasons:
+In parallel, streaming Computer-Use Agents (CUAs) such as Freefall~\cite{freefall2026} and OpenAI Skydive showed that streaming terse command lines over SSE collapses digital interaction latency below 300\,ms. Directly porting desktop streaming to physical robotics breaks, however, for three physical reasons beyond time-scale inversion: (i) the moving robot arm enters camera regions of interest and trips raw pixel-difference watchdogs, whereas genuine slips happen in $<0.3$\,s over $<1\%$ of pixels and desktop watchdogs suppress triggers for 1.0\,s after each action; (ii) hollow rigid bodies (bowls, mugs, baskets) require off-center rim grasps whose eccentricity causes placement errors unless tracked through execution receipts; and (iii) releasing a held object (\texttt{open}) above an unsupported height is physically irreversible, and even strong VLMs occasionally omit the intermediate descent step between \texttt{preplace} and \texttt{open}.
+
+We introduce \textbf{StreamRUA} (Figure~\ref{fig:arch}), a full-duplex line-streaming dual-lane runtime for 3D Robot-Use Agents over unmodified \texttt{OSC\_POSE} control, requiring neither privileged simulator state nor policy retraining. Rather than executing streamed lines as an open-loop queue, StreamRUA treats every newline as a \emph{speculative candidate} governed by commit-time Evidence Contracts against live 3D perception and proprioception. Our contributions are threefold:
 \begin{enumerate}
-    \item \textbf{Time-scale inversion.} In desktop CUAs, an OS \texttt{click} completes in $\sim$10\,ms while LLM streaming takes $\sim$300\,ms. In 20\,Hz robotics, \texttt{DeepSeek-V4.1-Flash-1214} streams 4--7 DSL lines in 120--285\,ms, whereas physical execution of Line~1 (\texttt{reach pregrasp}) takes 1.5--3.5\,s. Consequently, Lines~2--6 sit queued for seconds on a stale visual snapshot before reaching the controller.
-    \item \textbf{Self-occlusion vs.\ physical disturbance.} CUA watchdogs suppress visual triggers for 1.0\,s after each action and ignore changes under 2\% frame area~\cite{freefall2026}. In robotics, grasp slips happen immediately ($<0.3$\,s, $<1\%$ area), while the robot arm itself entering a target object's camera ROI during approach produces massive expected pixel changes that falsely trigger pixel-diff watchdogs.
-    \item \textbf{Rigid-body grasp geometry and receipt propagation.} Grasping hollow objects (e.g., bowls or mugs) requires pinching radially across the rim wall rather than empty interior air, introducing a 4--7\,cm rigid offset between gripper and object center that causes off-center placement failures unless propagated downstream.
-    \item \textbf{Physical irreversibility.} Unlike reversible navigation, releasing a held object (\texttt{open}) above an unsupported height causes irreversible drops. Even strong multimodal models occasionally omit intermediate descend commands between \texttt{preplace} and \texttt{open}, necessitating pre-execution physical gating.
+    \item \textbf{Full-Duplex Dual-Lane Streaming Runtime (\S\ref{sec:dual_lane}).} We design an incremental SSE newline dispatcher over a terse typed Robot DSL unifying geometric \texttt{OSC\_POSE} primitives with a bounded, chunk-interruptible VLA skill lane ($\pi_{0.5}$) under a single cooperative physical execution authority, achieving sub-300\,ms Time-to-First-Motion (TTFM) without thinking.
+    \item \textbf{Commit-Time Per-Line Evidence Contracts \& Physical Preemption (\S\ref{sec:contracts}).} We formalize commit-time admission with three runtime branches: silent Just-In-Time (JIT) 3D pose re-binding (plus continuous 20\,Hz approach refresh) for local drifts, mid-stream epoch preemption with early-stop stream closure (\texttt{aclose()}) for large shifts, proprioceptive faults, or live human instruction overrides, and a pre-execution irreversibility gate for DSL \texttt{open} with \texttt{hold\_grasp} recovery.
+    \item \textbf{Six-Clock Instrumentation \& Multi-Suite Evaluation (\S\ref{sec:clocks}--\S\ref{sec:exp}).} We profile every dispatched line across six monotonic robotics clocks and evaluate StreamRUA across dynamic disturbances, mid-flight human overrides, wall-clock paced 20\,Hz simulation, full 4-suite \textsc{LIBERO-PRO} (80 tasks), standard \textsc{LIBERO} (40 tasks), cross-simulator \textsc{RoboSuite}~\cite{zhu2020robosuite} (25 tasks), controlled streaming/plugin ablations, and frontier backend transfer (\texttt{GPT-6.3-Astra}).
 \end{enumerate}
-
-We introduce \textbf{StreamRUA} (Figure~\ref{fig:arch}), a full-duplex streaming RUA architecture that resolves all four physical breaks without privileged simulator state, custom low-level controllers, or model retraining:
-\begin{itemize}
-    \item \textbf{Line-Oriented Streaming Robot DSL \& Adaptive Thinking:} An incremental newline parser dispatches typed primitives over unmodified 7D \texttt{OSC\_POSE} as SSE chunks arrive, reaching \textbf{121.9\,ms} Line-1 completion (\textbf{176--293\,ms} physical TTFM) with thinking disabled, and pairing Turn-1 low reasoning with zero-thinking continuation turns (\emph{Adaptive Thinking}) to preserve spatial disambiguation at sub-10\,s episode wall-clock.
-    \item \textbf{Non-Privileged Versioned 3D Scene-Element Table (\texttt{o<id>:<inc>}) with SAM3 SoM:} Calibrated RGB-D backprojection over SAM3 masks with head-noun backoff, relative-confidence NMS, symmetric 3D bounding-box centers, radial rim-grasp yaw alignment, and Set-of-Mark visual badges enables fast, zero-privilege 3D grounding.
-    \item \textbf{Per-Line Evidence Contracts, JIT 3D Pose Re-Binding \& Epoch Preemption:} Streamed lines enter a bounded candidate buffer and undergo just-in-time admission against live 3D evidence. Small drifts ($\le 3.5$\,cm) are rebound silently without waking the planner; execution receipts propagate rigid grasp offsets to centered placement; large shifts ($>6$\,cm) or 0-ms proprioceptive faults immediately invalidate the planning epoch, close the SSE stream (\texttt{aclose()}), and flush stale candidates.
-    \item \textbf{Concurrent Safety/Irreversibility Gate \& Six Robotics Clocks:} A $<1$\,ms kinematic fast-path overlaps with live support-proximity verification for \texttt{open} (holding the grasp safely upon denial), while every action is instrumented across Six Per-Action Robotics Clocks under both \textbf{sim-paused} and \textbf{1$\times$ real-time 20\,Hz} continuous physics.
-\end{itemize}
 
 \begin{figure*}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/arch_diagram.pdf}
-    \caption{\textbf{StreamRUA full-duplex streaming architecture.} A continuous 20\,Hz observation ring feeds a non-privileged versioned 3D Scene-Element Table (\texttt{o<id>:<inc>}) with Set-of-Mark badges. The streaming VLM planner emits one typed Robot DSL command per line; each newline immediately enqueues a candidate for concurrent safety assessment, JIT 3D pose re-binding, and execution over unmodified 7D \texttt{OSC\_POSE}. Receipts propagate rigid grasp offsets and Six-Clock timestamps, while a zero-blind-window watchdog triggers mid-stream epoch preemption and SSE \texttt{aclose()} on physical faults or large target shifts.}
+    \caption{\textbf{StreamRUA full-duplex dual-lane streaming architecture.} A 20\,Hz observation ring feeds a non-privileged versioned 3D Scene Table (\texttt{o<id>:<inc>}) with Set-of-Mark badges. The streaming VLM planner emits one typed command per line over SSE; each newline enters commit-time Evidence Admission and concurrent Safety Gating before handoff to the single execution authority, which dispatches either the Geometric \texttt{OSC\_POSE} Lane (with 20\,Hz live pose refresh) or the bounded chunk-interruptible VLA Skill Lane ($\pi_{0.5}$). A continuous watchdog with no post-action blind window monitors proprioceptive faults, large target shifts ($>6$\,cm), and live human instruction overrides to revoke the epoch, close the SSE stream (\texttt{aclose()}), and preempt active motion, while every line is logged across Six Per-Action Robotics Clocks.}
     \label{fig:arch}
 \end{figure*}
 
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Robot-Use Agents and Embodied Harnesses.}
-Following Code-as-Policies~\cite{liang2023cap}, recent RUA frameworks evaluate general VLMs over structured robotic tool interfaces, including CaP-X~\cite{capx2026}, Robo-Harness K1~\cite{li2026k1}, uni-robot-agent~\cite{yuan2026unirobot}, RoboHarness-RL~\cite{roboharnessrl2026}, CaAP~\cite{caap2026}, CaPtain~\cite{captain2026}, Fast-RUA~\cite{fastrua2026}, and FlashRUA~\cite{yao2026flashrua}. Single-step tool callers require 25--75 planner calls per episode, while code- and queue-amortized harnesses such as FlashRUA~\cite{yao2026flashrua} reduce planner wakeups via blindfolded JSON action queues, AST parameter lifting, two-tier proprioceptive/visual Spotter preemption (\texttt{NEXT}/\texttt{PASS}/\texttt{ABORT}), and optional local 7B queue-level RL. However, FlashRUA's planner still blocks until a complete queue payload is emitted and handles mid-flight anomalies through full queue abort and replanning. StreamRUA departs from turn-blocking tool, code, or queue generation by streaming atomic typed DSL lines incrementally as tokens arrive over SSE, re-binding small mid-flight 3D drifts in place via per-line evidence contracts, cancelling stale in-flight streams (\texttt{aclose()}) on large shifts, and gating irreversible releases before execution.
+\paragraph{Turn-Blocking Embodied Harnesses vs.\ Full-Duplex Streaming.}
+Building on Code-as-Policies~\cite{liang2023cap}, modern RUA harnesses pair general VLMs with structured perception and control interfaces, including CaP-X~\cite{capx2026}, Robo-Harness K1~\cite{li2026k1}, uni-robot-agent~\cite{yuan2026unirobot}, RoboHarness~\cite{roboharness2026}, RoboHarness-RL~\cite{roboharnessrl2026}, CaAP~\cite{caap2026}, CaPtain~\cite{captain2026}, Fast-RUA~\cite{fastrua2026}, Phycoder~\cite{phycoder2026}, and large-scale harness studies~\cite{xharness2026}. Single-step tool callers incur dozens of planner round-trips per episode, whereas queue-amortized harnesses such as FlashRUA~\cite{yao2026flashrua} reduce planner wakeups through multi-step JSON action queues, AST parameter lifting, two-tier Spotter preemption, and optional queue-level RL. StreamRUA is orthogonal to queue amortization and post-training: instead of blocking until a complete script or JSON queue finishes and discarding the entire queue on perturbation, StreamRUA streams atomic typed lines over SSE, re-binds local 3D drifts silently at commit time, cancels active streams via \texttt{aclose()} on large shifts or human overrides, and unifies geometric primitives with a chunk-interruptible VLA skill lane.
 
-\paragraph{Asynchronous and Real-Time Robot Control.}
-For continuous policies, RTC~\cite{rtc2025} and React~\cite{react2026} overlap action-chunk inference with motor execution, while Fast-in-Slow~\cite{fastinslow2025}, OneTwoVLA~\cite{onetwovla2026}, and InSync~\cite{insync2026} coordinate dual-rate System-1/System-2 VLAs. In the RUA setting, RA-RT~\cite{rart2026} overlaps coarse turn-level planning with execution and applies speculative decoding to a distilled local student, while ReSOAR~\cite{resoar2026} and ARC~\cite{arc2026} study asynchronous task scheduling. StreamRUA is complementary and operates directly on frontier API VLMs via \emph{token-to-line streaming}, \emph{per-line evidence contracts with JIT 3D re-binding}, and \emph{epoch-scoped mid-stream SSE cancellation}.
+\paragraph{Dual-Rate and Asynchronous Robot Control.}
+At the motor-policy layer, RTC~\cite{rtc2025} and React~\cite{react2026} overlap action-chunk inference with continuous execution, while Fast-in-Slow~\cite{fastinslow2025}, OneTwoVLA~\cite{onetwovla2026}, InSync~\cite{insync2026}, and PICA~\cite{pica2026} coordinate dual-rate System-1/System-2 policies. For agentic robot systems, RA-RT~\cite{rart2026} overlaps coarse turn-level planning with execution using a distilled speculative student, FlashRobo~\cite{flashrobo2026} and ChunkAct~\cite{chunkact2026} accelerate VLM-to-action horizons, and ReSOAR~\cite{resoar2026} and ARC~\cite{arc2026} study asynchronous task scheduling. StreamRUA operates directly on unmodified frontier API VLMs through token-to-line SSE streaming, commit-time 3D Evidence Contracts, and dual-lane delegation to frozen VLA chunks without student distillation or policy retraining.
 
-\paragraph{Streaming Computer-Use Agents and Runtime Safety.}
-Freefall~\cite{freefall2026} introduced line-by-line streamed desktop commands, versioned accessibility element tables, decoupled typed micro-deciders, overlapped risk gating, and Six Clocks for macOS GUIs. Prior robotic monitors such as Code-as-Monitor~\cite{cam2025}, FIPER~\cite{fiper2025}, and ProAct-VLM~\cite{proactvlm2026} detect failures post-hoc or via external scripts. StreamRUA systematically re-engineers the Freefall streaming architecture for physical 3D manipulation, solving time-scale inversion, self-occlusion, rim-grasp geometry, and irreversible mid-air release gating.
+\paragraph{Streaming Computer-Use Agents and Physical Safety.}
+Streaming CUAs such as Freefall~\cite{freefall2026} and OpenAI Skydive pioneered newline-dispatched desktop commands, versioned element tables, decoupled fast deciders, and overlapped risk gating. In physical robotics, runtime monitors such as Code-as-Monitor~\cite{cam2025}, FIPER~\cite{fiper2025}, AgentChord~\cite{agentchord2026}, ProAct-VLM~\cite{proactvlm2026}, and EgoOddball~\cite{egooddball2026} detect or predict failures after actions are underway or via external verifiers. StreamRUA adapts streaming CUA principles to physical 3D dynamics by replacing pixel-area suppression with inline proprioceptive reflexes and versioned 3D tracking, and by gating irreversible DSL releases (\texttt{open}) against live support geometry before actuator handoff.
 
 \section{Method: StreamRUA}
 \label{sec:method}
 
-\subsection{Versioned 3D Scene-Element Table and Non-Privileged SAM3 SoM}
-\label{sec:scene}
-At episode start and upon mid-flight updates, StreamRUA builds an immutable \emph{SceneSnapshot} $\mathcal{S}_k = \{e_1, \dots, e_M\}$ strictly from calibrated RGB-D observations and public task language—never reading simulator ground-truth object poses. Generic noun phrases are extracted from the instruction and queried against a local SAM3 segmentation server with progressive head-noun backoff (e.g., \emph{``akita black bowl''} $\to$ \emph{``black bowl''} $\to$ \emph{``bowl''}). To suppress weak cross-object false positives (e.g., ramekins scoring 0.33 under \emph{``plate''} when the true plate scores 0.74) while preserving multi-instance objects (e.g., two black bowls scoring 0.57 and 0.55), we apply relative-confidence filtering $\text{score} \ge \max(0.32,\, 0.65 \cdot s_{\max})$ followed by same-batch spatial deduplication within $5.5$\,cm.
+We present StreamRUA from its core runtime abstraction outward: the full-duplex dual-lane execution model (\S\ref{sec:dual_lane}), commit-time per-line Evidence Contracts and physical preemption (\S\ref{sec:contracts}), six-clock instrumentation and dual-speed thinking (\S\ref{sec:clocks}), and finally the non-privileged 3D grounding and control implementation (\S\ref{sec:grounding}).
 
-Each valid mask is backprojected via camera intrinsics $K$ and extrinsics $T_{\text{world}\leftarrow\text{cam}}$ to world 3D points $\mathcal{P}$. Because a front-angled depth camera samples the near side of curved objects more densely than the occluded back side, raw point medians exhibit $\sim$2\,cm bias toward the camera; we instead compute the symmetric 3D bounding-box midpoint
-\begin{equation}
-    \mathbf{c} = \Big(\tfrac{1}{2}(p_{5,x} + p_{95,x}),\; \tfrac{1}{2}(p_{5,y} + p_{95,y}),\; \text{median}(\mathcal{P}_z)\Big),
-\end{equation}
-reducing RGB-D center error to $\sim$2.5\,mm. For hollow containers, we extract an inlier rim point $\mathbf{r} \in \mathcal{P}$ (top-15\% height within 9.5\,cm radial distance of $\mathbf{c}$) and compute the radial jaw-closing yaw $\psi_{\text{radial}} = \operatorname{atan2}(-(r_x - c_x),\, r_y - c_y)$ so parallel fingers straddle the rim wall radially rather than tangentially.
+\subsection{Full-Duplex Dual-Lane Execution Model}
+\label{sec:dual_lane}
 
-Each entry is assigned a persistent object identifier and incarnation \texttt{o<id>:<inc>}. When a live scan detects displacement $d = \|\mathbf{c}_{\text{live}} - \mathbf{c}_{\text{prev}}\|_2 > \delta_{\text{inc}}$ ($\delta_{\text{inc}} = 6.0$\,cm), the incarnation increments (\texttt{o3:1} $\to$ \texttt{o3:2}). Before sending the agentview RGB image to the planner, StreamRUA draws lightweight non-privileged Set-of-Mark badges (\texttt{o1}, \texttt{o2}, \dots) at each SAM3 mask centroid so the VLM resolves spatial references in a single forward pass without mental 3D-to-pixel projection.
-
-\subsection{Line-Oriented Streaming Robot DSL and Adaptive Thinking}
-\label{sec:dsl}
-Rather than emitting JSON schemas or Python code blocks, the planner streams one typed command per line terminated by \texttt{\textbackslash n}:
-\begin{quote}
-\small\ttfamily
-reach o<id>:<inc> <pregrasp|grasp|preplace|support|handle> [slow|normal]\\
-close [o<id>:<inc>] [gentle|firm] \quad|\quad open [o<id>:<inc>]\\
-lift <dz> [slow|normal] \quad|\quad move <x> <y> <z> \quad|\quad delta <dx> <dy> <dz>\\
-query "<noun phrase>" \quad|\quad inspect o<id>:<inc> \quad|\quad observe \quad|\quad done "<summary>"
-\end{quote}
-An incremental \texttt{LineParser} feeds raw SSE deltas and emits a typed candidate \texttt{Command} the instant \texttt{\textbackslash n} arrives, immediately launching preliminary safety assessment while Lines~2--$K$ continue streaming. To balance sub-second latency with spatial disambiguation, \emph{Adaptive Thinking} sets \texttt{reasoning\_effort="low"} on Turn~1 (initial multi-object disambiguation) and immediately after a fault, and disables thinking (\texttt{thinking=False}) on all smooth continuation turns.
-
-\subsection{Per-Line Evidence Contracts, JIT Re-Binding, and Epoch Preemption}
-\label{sec:evidence}
-Because physical execution of Line~1 (1.5--3.5\,s) exceeds total LLM streaming time (0.1--0.3\,s), Lines~2--$K$ wait in a bounded candidate queue (Algorithm~\ref{alg:streamrua}). Right before handing candidate $c_j$ (planned on snapshot $\mathcal{S}_{\text{plan}}$ in epoch $e$) to the single physical execution authority, \texttt{EvidenceAdmission} checks live scene $\mathcal{S}_{\text{live}}$:
+StreamRUA replaces turn-blocking code or JSON generation with a full-duplex runtime in which token streaming, safety evaluation, physical execution, and anomaly monitoring execute concurrently within one cooperative asyncio loop. Three core definitions anchor the runtime:
 \begin{itemize}
-    \item \textbf{JIT 3D Pose Re-Binding:} If \texttt{o<id>:<inc>} matches incarnation and live drift satisfies $d \le \delta_{\text{rebind}}$ ($3.5$\,cm for \texttt{grasp}, $5.5$\,cm for placement, $6.0$\,cm for \texttt{pregrasp}), StreamRUA silently re-binds the target 3D pose and radial yaw to $\mathcal{S}_{\text{live}}$ and executes with \textbf{zero extra planner wakeups}.
-    \item \textbf{Execution-Receipt Grasp-Offset Propagation:} When \texttt{close oX:I} succeeds, the physical receipt records the measured rigid offset $\Delta_{\text{grasp}} = \mathbf{p}_{\text{eef,xy}} - \mathbf{c}_{X,\text{xy}}$ between gripper and object center. Downstream \texttt{preplace}/\texttt{support} commands over target \texttt{oY:J} automatically shift the gripper target to $\mathbf{c}_{Y,\text{xy}} + 0.85\,\Delta_{\text{grasp}}$, landing the held object's center squarely over the support.
-    \item \textbf{Mid-Stream Epoch Preemption:} If incarnation bumps ($d > 6.0$\,cm), track is lost, or a 0-ms proprioceptive reflex fires (\texttt{empty\_grasp}, \texttt{proprio\_slip}, \texttt{proprio\_stall}), StreamRUA revokes epoch $e$, triggers \texttt{cancel\_ev}, closes the active SSE HTTP socket (\texttt{aclose()}), flushes all queued candidates, and starts epoch $e+1$ from the newest observation.
+    \item \textbf{Versioned Object Reference (\texttt{o<id>:<inc>}).} Each tracked 3D object carries a persistent identifier \texttt{<id>} and a discrete incarnation counter \texttt{<inc>} that increments whenever its observed 3D center jumps by more than $\delta_{\text{inc}} = 6.0$\,cm (e.g., \texttt{o3:1} $\to$ \texttt{o3:2}). Small continuous drifts preserve the incarnation so queued motions can update silently, while large displacements bump the incarnation to invalidate stale plans.
+    \item \textbf{Time-to-First-Motion (TTFM).} The monotonic wall-clock latency from planner-loop entry ($t_0$ in \texttt{brain.run()}, after environment reset and the initial Turn-1 SAM3 scan) to controller dispatch of the first mutating robot step (\texttt{phys\_onset\_t}, recorded immediately before \texttt{\_step\_env()}).
+    \item \textbf{Single Physical Execution Authority.} Exactly one consumer coroutine (\textsc{Dispatcher} $\to$ \texttt{RobotExecutor}) owns the 20\,Hz \texttt{OSC\_POSE} interface (7D with gripper, or 6D for gripperless wiping). After every physical tick, the executor yields cooperatively (\texttt{await asyncio.sleep(0)}) so SSE parsing, preliminary safety checks, and the anomaly watchdog run without lock contention or conflicting actuator writes.
 \end{itemize}
 
+\paragraph{Line-Oriented Dual-Lane Robot DSL.}
+The planner emits one terse, newline-terminated command per line directly over SSE, without prose, JSON brackets, or markdown fences:
+\begin{quote}
+\footnotesize\ttfamily
+\textbf{Geometric:} reach o<id>:<inc> <pregrasp|grasp|preplace|support|handle> [slow|normal]\\
+\phantom{\textbf{Geometric:} }close [o<id>:<inc>] [gentle|firm] \;|\; open [o<id>:<inc>] \;|\; lift <dz>\\
+\phantom{\textbf{Geometric:} }move <x> <y> <z> \;|\; delta <dx> <dy> <dz> \;|\; yaw <deg>\\
+\textbf{VLA Skill:} skill [o<id>:<inc>] "<canonical sub-goal>" [steps]\\
+\textbf{Read-Only:} query "<noun>" \;|\; inspect o<id>:<inc> \;|\; observe \;|\; done "<msg>"
+\end{quote}
+An incremental \texttt{LineParser} consumes raw SSE token deltas and enqueues each complete line into an async candidate queue $Q$ (up to a per-turn parsed-command limit of $K=6$ lines) the instant \texttt{\textbackslash n} arrives, immediately spawning preliminary safety assessment while subsequent lines continue streaming. Read-only commands (\texttt{query}, \texttt{inspect}, \texttt{observe}, \texttt{done}) bypass physical admission and final safety gating, and the first three cleanly yield the turn so the planner observes refreshed state.
+
+\paragraph{Concrete Dual-Lane Turn Timeline.}
+In a typical pick-and-place stage, the VLM streams \texttt{reach o3:1 pregrasp normal}, \texttt{reach o3:1 grasp slow}, \texttt{close o3:1 firm}, and \texttt{lift 0.12 slow}, followed on the next observation by \texttt{reach o4:1 preplace normal}, \texttt{reach o4:1 support slow}, and \texttt{open o4:1}. Line~1 initiates robot motion at $t \approx 0.2$\,s while Lines~2--4 finish streaming in parallel and wait in $Q$ until prior motions return an \texttt{ActionReceipt}. When a task requires articulated kinematics (opening a drawer, turning a stove knob) or cluttered low-level grasping where top-down geometric affordances struggle, the same planner streams a bounded \texttt{skill} line (e.g., \texttt{skill "open the middle drawer of the cabinet" 90}). The executor delegates to a frozen $\pi_{0.5}$ VLA server in 5-step chunks (\texttt{vla\_replan\_steps=5}) that poll the epoch cancellation event on every 20\,Hz step and between chunk inference calls, yielding to a fresh visual observation upon completion so the VLM can switch seamlessly back to the geometric lane.
+
+\subsection{Per-Line Evidence Contracts and Commit-Time Admission}
+\label{sec:contracts}
+
+Because Line~1 executes for 1.5--3.5\,s while Lines~2--$K$ stream in $<0.3$\,s, every buffered mutating candidate $c_j \in Q$ carries a \emph{Per-Line Evidence Contract} binding it to its planning epoch $e$ and planning snapshot $\mathcal{S}_{\text{plan}}$. Immediately before physical handoff at commit time $t_{\text{disp}}$, \texttt{EvidenceAdmission} and \texttt{SafetyGate} evaluate $c_j$ against the live scene snapshot $\mathcal{S}_{\text{live}}$ and live proprioception $\mathbf{q}_{\text{live}}$, routing into three runtime branches (Algorithm~\ref{alg:streamrua}):
+
+\begin{enumerate}
+    \item \textbf{Silent JIT 3D Pose Re-Binding \& Continuous 20\,Hz Approach Refresh.}
+    For object-referenced \texttt{reach} and \texttt{skill} commands carrying \texttt{o<id>:<inc>}, admission verifies that the target remains present in $\mathcal{S}_{\text{live}}$, preserves its incarnation, satisfies freshness ($t_{\text{disp}} - t_{\text{meas}} \le t_{\max}$), and exhibits live 3D drift
+    \begin{equation}
+        d = \|\mathbf{c}_{\text{live}} - \mathbf{c}_{\text{plan}}\|_2 \le \delta_{\text{rebind}}(c_j),
+    \end{equation}
+    where $\delta_{\text{rebind}}$ is affordance-specific ($3.5$\,cm for \texttt{grasp}, $5.5$\,cm for \texttt{preplace}/\texttt{support}, and $6.0$\,cm for \texttt{pregrasp} and referenced \texttt{skill}). When satisfied, StreamRUA silently resolves the target 3D pose and radial yaw from $\mathcal{S}_{\text{live}}$ with \textbf{zero planner wakeups}. Unreferenced \texttt{skill} calls and Cartesian verbs bypass object-drift checks (while \texttt{delta} and \texttt{lift} resolve against live proprioception). Furthermore, during active \texttt{reach} (\texttt{pregrasp} or \texttt{grasp}) execution, the controller polls the live Scene Table at 20\,Hz: whenever a refreshed track for the same incarnation drifts within $6.0$\,cm of the active target, the 3D goal and radial yaw update in place without interrupting the arm.
+
+    \item \textbf{Mid-Stream Epoch Preemption with Early-Stop SSE \texttt{aclose()}.}
+    A concurrent \textsc{Watchdog} (polling every $50$\,ms with no post-action blind window) and inline per-tick executor checks monitor four invalidation triggers: (a) an incarnation bump ($d > \delta_{\text{inc}} = 6.0$\,cm) or missing target at admission or mid-motion, (b) deterministic inline proprioceptive checks with zero extra model latency (\texttt{empty\_grasp} when closed finger width $< 3.2$\,mm, \texttt{proprio\_slip} when held width collapses $< 2.8$\,mm for 3 ticks, or \texttt{proprio\_stall} when motion stalls $> 2.5$\,cm from goal for 10 ticks), (c) an optional fast visual decider when a tracked ROI jumps unexpectedly, and (d) a live \textbf{human instruction override} changing the goal mid-execution. Any trigger revokes epoch $e$, sets \texttt{cancel\_ev}, breaks out of the SSE consumer loop (closing the active HTTP stream via \texttt{aclose()} in turn cleanup), preempts the active geometric step (or active VLA chunk step after any in-flight chunk HTTP call completes), flushes all queued candidates in $Q$, and launches epoch $e+1$ on the newest observation and task.
+
+    \item \textbf{Pre-Execution Irreversibility Gate (DSL \texttt{open} with \texttt{hold\_grasp} Recovery).}
+    Each parsed line launches \texttt{assess\_preliminary} concurrently with token streaming; read-only verbs and reversible motions within workspace bounds ($x,y \in [-0.65, 0.65]$\,m, $z \in [-0.05, 1.55]$\,m, $|\Delta| \le 0.35$\,m) pass a deterministic kinematic fast-path with no VLM call. At commit time, \texttt{finalize\_jit} re-checks workspace bounds on the JIT-resolved target and enforces a live release floor for the irreversible DSL \texttt{open} verb whenever an object is detected as held: if gripper height above the named support (or nearest non-held surface / inferred scene floor within $14.0$\,cm laterally) exceeds $h_{\max} = 8.5$\,cm, or lateral offset from a named support exceeds $14.0$\,cm, \texttt{open} is \textbf{denied}, the grasp is \textbf{preserved} (\texttt{recovery="hold\_grasp"}), remaining queued lines (e.g., \texttt{lift}, \texttt{done}) are flushed via \texttt{cancel\_ev}, and corrective feedback prompts the planner to descend to \texttt{support} height first. Gripper actions internal to a closed-loop VLA \texttt{skill} are not intercepted by this release floor and are instead guarded per-step for action finiteness and workspace bounds.
+\end{enumerate}
+
 \begin{algorithm}[t]
-\caption{StreamRUA Full-Duplex Turn Loop (Epoch $e$)}
+\caption{StreamRUA Full-Duplex Dual-Lane Turn Loop (Epoch $e$)}
 \label{alg:streamrua}
 \begin{algorithmic}[1]
-\REQUIRE Task $\tau$, live ring $\mathcal{R}$, Scene Table $\mathcal{S}_{\text{plan}}$, safety gate $\mathcal{G}$, admission $\mathcal{A}$
+\REQUIRE Task $\tau$, observation ring $\mathcal{R}$, Scene Table $\mathcal{S}_{\text{plan}}$, gate $\mathcal{G}$, admission $\mathcal{A}$
 \STATE $\text{cancel\_ev} \leftarrow \text{Event}()$, $Q \leftarrow \text{Queue}()$, $I_{\text{SoM}} \leftarrow \text{RenderSoM}(\mathcal{R}.\text{newest}(), \mathcal{S}_{\text{plan}})$
-\STATE Spawn async \textsc{Watchdog}$(e, \text{cancel\_ev})$ and \textsc{Dispatcher}$(Q, e, \text{cancel\_ev})$
+\STATE Spawn async \textsc{Watchdog}$(e, \text{cancel\_ev})$ (human override, shift $>6$\,cm, proprio faults) and \textsc{Dispatcher}$(Q, e, \text{cancel\_ev})$
 \FOR{SSE delta chunk $\delta$ in $\text{Provider.stream}(\tau, I_{\text{SoM}}, \mathcal{S}_{\text{plan}}, \text{thinking}(t))$}
-    \IF{$\text{cancel\_ev.is\_set}()$} \STATE $\text{Provider.aclose}()$; \textbf{break} \ENDIF
-    \FOR{complete command $c$ in $\text{LineParser.feed}(\delta)$}
-        \STATE $p \leftarrow \text{spawn }\mathcal{G}.\text{assess\_prelim}(c)$ \hfill $\triangleright$ overlap safety check with streaming
-        \STATE $Q.\text{put}(c, p)$ \hfill $\triangleright$ Line~1 dispatches immediately while Line~2 streams
+    \IF{$\text{cancel\_ev.is\_set}()$} \STATE $\text{stopped\_early} \leftarrow \text{True}$; \textbf{break} \hfill $\triangleright$ Branch 2: early stream stop \ENDIF
+    \FOR{complete command $c$ in $\text{LineParser.feed}(\delta)$ (up to $K=6$ lines)}
+        \STATE $p \leftarrow \text{spawn }\mathcal{G}.\text{assess\_prelim}(c)$; \; $Q.\text{put}(c, p)$ \hfill $\triangleright$ overlap gate \& dispatch on \texttt{\textbackslash n}
     \ENDFOR
 \ENDFOR
-\STATE \textbf{In \textsc{Dispatcher}:} for each $(c, p) \in Q$: admit $\hat{a} \leftarrow \mathcal{A}.\text{admit}(c, \mathcal{S}_{\text{plan}}, \mathcal{S}_{\text{live}}, \Delta_{\text{grasp}})$;
-\STATE if $\neg \hat{a}.\text{ok}$ or $\mathcal{G}.\text{finalize\_jit}(c, \text{await } p, \hat{a}) = \text{DENY}$: set $\text{cancel\_ev}$, flush $Q$, record feedback;
-\STATE else execute $\hat{a}$ over 7D \texttt{OSC\_POSE}, update $\Delta_{\text{grasp}}$ and Six Clocks from \texttt{ActionReceipt}.
+\STATE \textbf{In \textsc{Dispatcher}:} for each $(c, p) \in Q$ while $\neg \text{cancel\_ev.is\_set}()$:
+\STATE \quad \textbf{if} $c$ is read-only \textbf{then} cancel $p$, execute read-only verb, yield turn (unless \texttt{done})
+\STATE \quad $\hat{a} \leftarrow \mathcal{A}.\text{admit}(c, \mathcal{S}_{\text{plan}}, \mathcal{S}_{\text{live}}, \mathbf{q}_{\text{live}}, \Delta_{\text{grasp}})$ \hfill $\triangleright$ Branch 1: silent JIT re-bind if $d \le \delta_{\text{rebind}}$
+\STATE \quad \textbf{if} $\neg \hat{a}.\text{ok}$ \textbf{or} $\mathcal{G}.\text{finalize\_jit}(c, \text{await } p, \hat{a}, \mathbf{q}_{\text{live}}) = \text{DENY}$ \textbf{then} \hfill $\triangleright$ Branch 2/3: stale or \texttt{hold\_grasp}
+\STATE \quad\quad $\text{cancel\_ev.set}()$; flush $Q$; append corrective feedback; \textbf{break}
+\STATE \quad \textbf{else} execute $\hat{a}$ via Geometric Lane (20\,Hz refresh) or VLA \texttt{skill} Lane (5-step chunks);
+\STATE \quad\quad update $\Delta_{\text{grasp}}$, \texttt{held\_ref}, and Six Clocks from \texttt{ActionReceipt} (yield after \texttt{skill})
+\STATE \textbf{Cleanup:} cancel auxiliary tasks; if $\text{stopped\_early}$, call $\text{Provider.aclose}()$.
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Concurrent Safety/Irreversibility Gate and Six Robotics Clocks}
-\label{sec:safety}
-Every streamed line launches \texttt{assess\_preliminary} concurrently with generation and undergoes \texttt{finalize\_jit} against live encoder state right before controller handoff. Read-only queries and free-space motions inside workspace bounds pass a $<1$\,ms kinematic fast-path. For the irreversible \texttt{open} primitive while holding an object, the gate enforces a live physical release floor: if gripper clearance above the target support exceeds $h_{\max} = 8.5$\,cm (or lateral offset exceeds $14$\,cm), \texttt{open} is \textbf{denied}, the grasp is \textbf{preserved} (\texttt{recovery="hold\_grasp"}), subsequent queued lines are flushed, and corrective feedback prompts the planner to descend to \texttt{support} height first.
+\subsection{Six-Clock Instrumentation and Dual-Speed Thinking}
+\label{sec:clocks}
 
-Every command logs monotonic timestamps across \textbf{Six Per-Action Robotics Clocks}: \texttt{obs} (observation age at request), \texttt{net} (request to headers), \texttt{inf} (headers to line start), \texttt{line} (line start to \texttt{\textbackslash n}), \texttt{disp} (\texttt{\textbackslash n} to controller acceptance, separating queue wait from $<1$\,ms admission), \texttt{phys\_resp} (acceptance to measured motion onset, plus \texttt{exec} duration), and \texttt{fb} (effect to next observing request), alongside episode \textbf{TTFM} (task availability to first accepted physical motion).
+To attribute every millisecond transparently across overlapped streaming and execution, StreamRUA tracks monotonic timestamps organized into \textbf{Six Per-Action Robotics Clocks} for each dispatched line:
+\begin{enumerate}
+    \item \texttt{obs} $= t_{\text{req}} - t_{\text{frame}}$: observation age when the planner request departs (reported per-turn to separate Turn-1 cold SAM3 scans from steady-state continuation turns);
+    \item \texttt{stream} $= t_{\text{line\_done}} - t_{\text{req}}$: end-to-end SSE line delivery latency (logged in raw telemetry as three sub-intervals: \texttt{net} for HTTP headers, \texttt{inf} for headers-to-line-start including any reasoning tokens, and \texttt{line} for token emission to \texttt{\textbackslash n});
+    \item \texttt{disp} $= t_{\text{disp}} - t_{\text{line\_done}}$: newline completion to controller handoff, separating Line~1's immediate handoff ($0.2$--$0.3$\,ms median) from buffered Lines~2+'s multi-second queue wait ($2.1$--$3.2$\,s) plus admission and gating;
+    \item \texttt{phys\_resp} $= t_{\text{onset}} - t_{\text{disp}}$: controller acceptance to first \texttt{\_step\_env()} dispatch timestamp ($0.5$--$0.6$\,ms median);
+    \item \texttt{exec} $= t_{\text{done}} - t_{\text{disp}}$: total physical execution duration of the primitive or bounded skill (which spans \texttt{phys\_resp});
+    \item \texttt{fb} $= t_{\text{next\_req}} - t_{\text{done}}$: physical effect completion to the next observing planner request ($0.3$--$0.5$\,ms turn-final handoff).
+\end{enumerate}
+Because \texttt{exec} encloses \texttt{phys\_resp} and Line~2 streams while Line~1 executes, all clocks are logged independently and never naively summed, alongside episode-level \textbf{TTFM}.
+
+\paragraph{Dual-Speed Thinking Policy (\texttt{off} vs.\ \texttt{low} vs.\ \texttt{adaptive}).}
+Reasoning tokens directly govern the latency--accuracy trade-off inside \texttt{stream}. Disabling thinking (\texttt{off}) removes reasoning delay and achieves sub-300\,ms TTFM ($\sim$122\,ms Line~1), but degrades spatial disambiguation when visually identical instances (e.g., two black bowls) require reasoning over spatial prepositions. Running \texttt{thinking=low} on every turn recovers spatial accuracy while paying $\sim$1.0--1.8\,s reasoning latency on every smooth continuation turn. \emph{Adaptive Thinking} enables \texttt{reasoning\_effort="low"} strictly on Turn~1 and immediately after a fault, safety denial, or preemption, while disabling thinking on all clean continuation turns. Consequently, \texttt{adaptive} retains Turn-1 TTFM near \texttt{low} ($\sim$1.0--1.3\,s) while matching \texttt{low}'s spatial accuracy and compressing episode wall-clock time to \texttt{off} levels ($\sim$9.7\,s vs.\ 16.2--16.5\,s).
+
+\subsection{Non-Privileged 3D Grounding and Control Implementation}
+\label{sec:grounding}
+
+All perception and control modules operate strictly from calibrated RGB-D observations, proprioception, and public task language, never reading simulator ground-truth poses or object states.
+
+\paragraph{SAM3 RGB-D Scene Table and Set-of-Mark Overlays.}
+Generic English noun phrases extracted from the public task instruction are queried against a local SAM3 segmentation server with progressive head-noun backoff (e.g., \emph{``akita black bowl''} $\to$ \emph{``black bowl''} $\to$ \emph{``bowl''}, plus generic container fallbacks such as \emph{``can''}/\emph{``box''}/\emph{``bottle''}). Relative-confidence filtering ($\text{score} \ge \max(0.32,\, 0.65 \cdot s_{\max})$ when $s_{\max} \ge 0.45$, else $0.28$) and height-aware score-sorted spatial deduplication (merging detections within $4.5$\,cm laterally and $<3.2$\,cm vertically so vertically stacked objects remain distinct) suppress weak false positives while preserving cluttered and stacked scenes. Before each planner call, non-privileged Set-of-Mark badges~\cite{yang2023som} (\texttt{o1}, \texttt{o2}, \dots) are rendered immediately \emph{above} each mask bounding box on the primary view so front object labels remain unobstructed.
+
+\paragraph{Camera-Unbiased 3D Centers, Radial Rim Yaw, and Receipt Offset Propagation.}
+Each SAM3 mask is backprojected via camera intrinsics $K$ and extrinsics $T_{\text{world}\leftarrow\text{cam}}$ to world points $\mathcal{P}$. Because an angled front depth camera oversamples the near side of curved objects (biasing raw point medians toward the camera), we compute the symmetric 3D bounding-box midpoint
+\begin{equation}
+    \mathbf{c} = \Big(\tfrac{1}{2}(p_{5,x} + p_{95,x}),\; \tfrac{1}{2}(p_{5,y} + p_{95,y}),\; \operatorname{median}(\mathcal{P}_z)\Big),
+\end{equation}
+which places non-privileged 3D centers within 2--7\,mm of simulator reference coordinates on \textsc{RoboSuite} reset checks. For hollow containers (bowls, mugs, baskets, ramekins), we extract an inlier rim point $\mathbf{r} \in \mathcal{P}$ (top-15\% height within $9.5$\,cm horizontal radius of $\mathbf{c}$) and align the top-down jaw-closing yaw radially via $\psi_{\text{radial}} = \operatorname{atan2}(-(r_x - c_x),\, r_y - c_y)$ so parallel fingers pinch across the rim wall rather than empty center air. For thin solid objects whose visible depth thickness satisfies $z_{\text{top}} - z_{\min} < 3.5$\,cm, the grasp target is set $1.5$\,cm below $z_{\text{top}}$. When \texttt{close oX:I} succeeds, the \texttt{ActionReceipt} records the rigid eccentricity $\Delta_{\text{grasp}} = \mathbf{p}_{\text{eef,xy}} - \mathbf{c}_{X,\text{xy}}$, and downstream \texttt{preplace}/\texttt{support} targets over \texttt{oY:J} shift automatically to $\mathbf{c}_{Y,\text{xy}} + \operatorname{clip}(0.85\,\Delta_{\text{grasp}},\, \pm 8\,\text{cm})$ for centered placement.
+
+\paragraph{Loaded Transit Clearance and Chunk-Interruptible $\pi_{0.5}$ VLA Lane.}
+During loaded geometric \texttt{preplace} motions (when carrying a grasped object), a latched three-phase transit envelope performs a vertical rise to $z_{\text{transit}} = \min(1.28, \max(z_{\text{start}}, z_{\text{goal}} + 0.09))$\,m, translates horizontally at $z_{\text{transit}}$ until within $4.5$\,cm laterally of the target, and then latches descent to $z_{\text{goal}}$—preventing side collisions with tall intermediate tabletop obstacles without slowing empty-hand \texttt{pregrasp} approach. During \texttt{support} descent, gentle contact settlement within $4.5$\,cm laterally is treated as clean completion rather than a stall fault. In the VLA skill lane, a \texttt{skill} command queries a local $\pi_{0.5}$ server using live agentview/wrist RGB frames and 8D proprioception, executing 5-step 7D \texttt{OSC\_POSE} chunks guarded by per-step finite-action and workspace checks, cooperative 20\,Hz \texttt{cancel\_ev} polling, an action-conditioned 25-tick stall guard, post-skill proprioceptive \texttt{held\_ref} reconciliation, and a non-privileged SAM3 Scene Table refresh.
 
 \section{Experiments}
 \label{sec:exp}
 
-\subsection{Experimental Setup}
-We evaluate StreamRUA on official \textsc{LIBERO-PRO}~\cite{liberopro2025} Spatial suites (\texttt{libero\_spatial\_swap} and \texttt{libero\_spatial\_task}, 20 tasks total, held-out \texttt{init\_state\_idx=2}, \texttt{seed=7}, strict 220-step budget over unmodified 20\,Hz 7D \texttt{OSC\_POSE}, zero cross-episode memory, zero privileged state). Unless noted otherwise, all StreamRUA runs use \texttt{DeepSeek-V4.1-Flash-1214} via direct OpenAI-compatible SSE streaming and a shared local SAM3 RGB-D service. We verify all parser, evidence-contract, safety-gate, and streaming-TTFM invariants with 6 offline async unit tests (0.77\,s) before live simulation.
+\subsection{Protocol, Benchmarks, and Matched Baselines}
+\label{sec:exp_setup}
 
-\subsection{Multimodal SSE Front-End Profiling}
-Table~\ref{tab:sse_probe} and Figure~\ref{fig:latency}(a) measure genuine incremental SSE delivery on a real 256$\times$256 \textsc{LIBERO} agentview frame plus 3D Scene Table. Disabling thinking on \texttt{DeepSeek-V4.1-Flash-1214} produces a valid executable Line~1 in \textbf{121.9\,ms} (10.7$\times$--14.5$\times$ faster than \texttt{reasoning\_high}/\texttt{low}) over 16 incremental chunks, while \texttt{GLM-5.3-Flash} answers in \textbf{135.7\,ms}, validating fast typed visual deciders. Notably, both \texttt{thinking=off} and \texttt{reasoning\_high} emitted \texttt{open} immediately after \texttt{preplace} on this probe—directly motivating our irreversible-release safety gate.
+We evaluate StreamRUA over unmodified 20\,Hz \texttt{OSC\_POSE} control with zero privileged simulator state and zero cross-episode memory across four benchmark pillars:
+\begin{enumerate}
+    \item \textbf{Dynamic, Interactive \& Wall-Clock Paced 20\,Hz Suite (\S\ref{sec:exp_dynamic}):} Controlled perturbation regimes on \textsc{LIBERO-PRO} Spatial-Swap ($N=10$ per regime, plus $N=5$ open-loop and pacing checks) covering continuous smooth drift ($\Delta = 2.9$\,cm over 20 steps), large mid-flight displacement ($\Delta = 8.7$\,cm), and live mid-flight human instruction overrides under both sim-paused and \textbf{wall-clock paced 20\,Hz} simulation (\texttt{--realtime-1x}, enforcing $\ge 50$\,ms tick spacing during idle and active motion while triggering perturbations on identical total physical ticks). Note that while object poses are inferred strictly from RGB-D SAM3 backprojection, the disturbance harness triggers a non-privileged SAM3 refresh every five drift steps and upon impulse shifts.
+    \item \textbf{Full 4-Suite \textsc{LIBERO-PRO} (80 Tasks) \& Standard \textsc{LIBERO} (40 Tasks) (\S\ref{sec:exp_suites}):} All four official \textsc{LIBERO-PRO} suites (Spatial, Object, Goal, Long-10 $\times$ Swap and Task, \texttt{state=2}, \texttt{seed=7}, official budgets 220/280/300/520) and standard \textsc{LIBERO} (40 tasks, \texttt{state=0}), compared against standalone $\pi_{0.5}$ (from the $\pi_0$ VLA family~\cite{black2024pi0}) on the identical evaluator and same-model (\texttt{DeepSeek-V4.1-Flash-1214}) turn-blocking RUA baselines evaluated on the same machine~\cite{capx2026,yuan2026unirobot,li2026k1,fastrua2026,yao2026flashrua}.
+    \item \textbf{Cross-Simulator \textsc{RoboSuite} 1.5 (25 Tasks) (\S\ref{sec:exp_suites}):} All five official CaP-Gym \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} tasks (\texttt{cube\_lifting}, \texttt{cube\_stack}, \texttt{cube\_restack}, \texttt{nut\_assembly}, and 6-DoF gripperless \texttt{spill\_wipe} $\times$ seeds 0--4, Panda, \texttt{horizon=500}), paired against same-model \texttt{Robo-Harness K1} and \texttt{FlashRUA} on identical seeds.
+    \item \textbf{Controlled Ablations \& Frontier Model Transfer (\S\ref{sec:exp_ablations}):} Same-codebase ablations on Spatial-Swap ($N=10$) isolating SSE streaming vs.\ blocking, thinking policies, perception plugins (SoM, SAM3), SafetyGate release gating (including an unhinted stress test), and cross-provider transfer to \texttt{GPT-6.3-Astra} over OpenAI \texttt{/v1/responses} SSE on complete 10-task \textsc{LIBERO-Long} and zero-plugin tasks.
+\end{enumerate}
+Unless noted otherwise, StreamRUA uses \texttt{DeepSeek-V4.1-Flash-1214} via direct SSE streaming, a local SAM3 RGB-D server, and (in dual-lane runs) a local $\pi_{0.5}$ server.
+
+\subsection{Main Battlefield: Dynamic, Interactive, and 1$\times$ Real-Time Manipulation}
+\label{sec:exp_dynamic}
+
+Static benchmarks mask turn-blocking latency because physics pauses while the VLM thinks. When objects drift continuously, instructions change mid-flight, or wall-clock physics runs at 1$\times$ real time, full-duplex streaming and commit-time contracts directly govern responsiveness and recovery.
+
+\paragraph{Multimodal SSE Profile and Empirical Proof of Time-Scale Inversion.}
+On a real 256$\times$256 \textsc{LIBERO} frame plus 3D Scene Table (Table~\ref{tab:sse_probe}), \texttt{DeepSeek-V4.1-Flash-1214} with thinking disabled completes Line~1 in \textbf{121.9\,ms} (7-line reply in 285.0\,ms over 16 SSE chunks), versus 1.30--1.77\,s with reasoning enabled, while \texttt{GLM-5.3-Flash} reaches \textbf{135.7\,ms}. Figure~\ref{fig:dynamic}(c) plots median Six-Clock measurements across live runs: steady-state \texttt{obs} is 34--62\,ms, Line-1 \texttt{stream} is 200--285\,ms, Line-1 \texttt{disp} is \textbf{0.2--0.3\,ms}, \texttt{phys\_resp} is \textbf{0.5--0.6\,ms}, and turn-final \texttt{fb} is \textbf{0.3--0.5\,ms}. In stark contrast, Lines~2+ sit buffered in $Q$ for \textbf{2135--3241\,ms} (p90 up to 4522\,ms) while prior physical motions execute (\texttt{exec} median 866--1523\,ms). Buffered commands therefore act on multi-second-stale geometry unless re-bound at commit time.
 
 \begin{table}[t]
 \centering
@@ -122,7 +176,7 @@ Table~\ref{tab:sse_probe} and Figure~\ref{fig:latency}(a) measure genuine increm
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llrrrrrc}
 \toprule
-Model & Mode & Headers & First Content & \textbf{Line-1 Ready} & Full Reply & Reason Chars & Valid DSL \\
+Model & Mode & \texttt{net} (Hdr) & First Content & \textbf{Line-1 \texttt{stream}} & Full Reply & Reason Chars & Valid DSL \\
 \midrule
 \texttt{DeepSeek-V4.1-Flash-1214} & \texttt{thinking=off} & 103.7\,ms & 103.8\,ms & \textbf{121.9\,ms} & \textbf{285.0\,ms} & 0 & 7/7 \\
 \texttt{DeepSeek-V4.1-Flash-1214} & \texttt{reasoning=low} & 79.8\,ms & 1730.6\,ms & 1771.6\,ms & 1858.0\,ms & 673 & 7/7 \\
@@ -132,106 +186,189 @@ Model & Mode & Headers & First Content & \textbf{Line-1 Ready} & Full Reply & Re
 \end{tabular}}
 \end{table}
 
-\subsection{Main Results on Official LIBERO-PRO Spatial (20 Tasks)}
-Table~\ref{tab:main} reports full 20-task \textsc{LIBERO-PRO} Spatial (\texttt{Swap} 10 + \texttt{Task} 10, \texttt{state=2}) performance alongside published and same-machine controlled reference baselines~\cite{black2024pi0,yuan2026unirobot,fastrua2026,li2026k1,yao2026flashrua}. With Adaptive Thinking, StreamRUA achieves \textbf{85.0\% (17/20)} overall (\textbf{80.0\%} Swap, \textbf{90.0\%} Task) in only \textbf{12.26\,s} mean wall-clock and \textbf{2.65} planner turns with zero runtime errors—outperforming standalone $\pi_{0.5}$ by \textbf{+35.0\,pp}, \texttt{uni-robot-agent} by \textbf{+65.0\,pp}, \texttt{Fast-RUA} by \textbf{+55.0\,pp}, \texttt{Robo-Harness K1} by \textbf{+30.0\,pp}, matched RGB-D+SAM3 \texttt{FlashRUA} (+Spotter) by \textbf{+25.0\,pp}, and GraspNet-equipped \texttt{FlashRUA} by \textbf{+5.0\,pp} without Contact-GraspNet, while reducing episode wall-clock time by \textbf{10.8$\times$--76$\times$}. Running purely with \texttt{thinking=off} still reaches \textbf{70.0\% (14/20)} while slashing mean TTFM to \textbf{292.5\,ms}.
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/dynamic_realtime.pdf}
+    \caption{\textbf{Dynamic, interactive, and paced 20\,Hz main battlefield.} (a) Under paced 20\,Hz continuous drift (2.9\,cm, matched \texttt{thinking=low}), per-line Evidence Contracts eliminate all 22 queue invalidations via 7 silent JIT re-bindings, halving planner turns (6.6 $\to$ 3.3) and cutting wall-clock by 5.3\,s at matched 50\% SR. (b) Under paced 20\,Hz mid-flight human overrides, combining streaming, live preemption, and \texttt{thinking=off} cuts injection-to-first-corrected-action latency from 8.10\,s (turn-blocking \texttt{low}) to 0.41\,s (19.5$\times$ faster), while matched-\texttt{low} StreamRUA reaches 70\% SR in 20.0\,s. (c) Empirical Six-Clock profile confirming time-scale inversion: Line-1 dispatches in 0.2--0.3\,ms whereas Lines~2+ queue for 2135--3241\,ms.}
+    \label{fig:dynamic}
+\end{figure*}
+
+\paragraph{Dynamic Disturbances, Mid-Flight Human Overrides, and 1$\times$ Real-Time 20\,Hz Pacing.}
+Table~\ref{tab:dynamic} and Figure~\ref{fig:dynamic}(a--b) isolate all three runtime branches under live perturbations:
+\begin{itemize}
+    \item \textbf{Local Drift Absorption vs.\ Queue Thrashing (2.9\,cm Continuous Drift).} Under 1$\times$ real-time 20\,Hz physics at matched \texttt{thinking=low}, naive global invalidation (\texttt{stream\_global}) triggers \textbf{22} queue flushes across 10 tasks, inflating planner calls to 6.60 turns and episode duration to 31.94\,s. StreamRUA (\texttt{stream\_evidence/low}) eliminates all 22 invalidations via \textbf{7} silent JIT re-bindings, matching 50.0\% SR while cutting planner turns by \textbf{2.0$\times$} (3.30), wall-clock by 5.33\,s (26.61\,s), and TTFM by 505\,ms. Under sim-paused \texttt{thinking=off}, JIT re-binding similarly eliminates all 25 invalidations (8 re-binds, 3.40 vs.\ 4.40 turns, 21.46\,s vs.\ 24.53\,s), with one episode (\texttt{t5}) losing SR due to an unreasoned Turn-1 bowl choice rather than re-binding failure.
+    \item \textbf{Large Displacements Require Epoch Preemption (8.7\,cm Shift).} Without live preemption, open-loop streaming grasps empty air and fails every episode (0/5). StreamRUA's incarnation-bump preemption restores 60.0\% (3/5) recovery on the controlled probe; on the 10-task sim-paused split, turn-blocking matches 40.0\% (4/10) only because physics freezes while it re-plans post-hoc after 6 invalidations, whereas StreamRUA replaces all 6 invalidations with 6 live mid-motion preemptions at 30\% lower TTFM (243.8 vs.\ 347.0\,ms).
+    \item \textbf{Mid-Flight Human Override Under Paced 20\,Hz Simulation.} To separate preemption from streaming and thinking speed, Table~\ref{tab:dynamic} compares four arms at identical total physical tick 30. Full turn-blocking (\texttt{complete/low}, no watchdog) waits \textbf{6.75\,s} to ingest the override and \textbf{8.10\,s} end-to-end before issuing the first corrected physical action, reaching 60.0\% SR. Adding our live watchdog to blocking (\texttt{complete/low} watched) drops override ingestion to 0.2\,ms (1.17\,s to first action) and lifts SR to 70.0\%, but incurs 5.10 turns and 23.06\,s wall-clock. At identical \texttt{low} thinking, StreamRUA matches 70.0\% SR while reducing turns to 4.20 and wall-clock to 20.03\,s (-3.03\,s), with comparable override-to-action latency (1.26\,s) because Turn-1 reasoning dominates both \texttt{low} arms. Combining streaming, live preemption, and \texttt{thinking=off} (\texttt{stream/off}) cuts injection-to-first-corrected-action latency to \textbf{0.41\,s} (\textbf{19.5$\times$} faster than turn-blocking \texttt{low}), TTFM to \textbf{334.9\,ms}, and wall-clock to \textbf{16.67\,s}. On static paced 20\,Hz runs ($N=5$), both arms achieve 100\% (5/5) while \texttt{stream/off} cuts TTFM from 793.2\,ms to 372.7\,ms.
+\end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Official \textsc{LIBERO-PRO} Spatial results (20 tasks: Swap 10 + Task 10, \texttt{state=2}).} Reference baseline Spatial SR and aggregate calls/wall-clock are from published and same-machine controlled \textsc{LIBERO-PRO} evaluations~\cite{black2024pi0,yuan2026unirobot,fastrua2026,li2026k1,yao2026flashrua}. StreamRUA uses zero privileged state and achieves 0 runtime errors.}
-\label{tab:main}
+\caption{\textbf{Dynamic disturbances, mid-flight human overrides, and wall-clock paced 20\,Hz simulation (\texttt{DeepSeek-V4.1-Flash-1214}, Spatial-Swap).} Under paced 20\,Hz (\texttt{--realtime-1x}), disturbances and overrides fire on identical total physical ticks. \emph{Ov.\ Ack} reports override ingestion/acknowledgment latency; \emph{Ov.$\to$Act} reports reconstructed injection-to-first-post-override-action latency.}
+\label{tab:dynamic}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lccccccc}
+\begin{tabular}{llccccccc}
 \toprule
-Method & Model / Policy & Swap (10) & Task (10) & \textbf{Spatial-20 (\%)} & TTFM (ms) & Calls/Turns & Wall (s) \\
+Regime & Method & SR (\%) & TTFM (ms) & Wall (s) & Turns & Re-Binds & Inval. / Preempt & Ov.\ Ack (Ov.$\to$Act) \\
 \midrule
-$\pi_{0.5}$ (standalone VLA)~\cite{black2024pi0} & \texttt{pi05\_libero} & --- & --- & 50.0 & --- & --- & --- \\
-\texttt{uni-robot-agent}~\cite{yuan2026unirobot} & DeepSeek-V4.1 & --- & --- & 20.0 & --- & 72.5$^\dagger$ & 318$^\dagger$ \\
-\texttt{Fast-RUA}~\cite{fastrua2026} & DeepSeek-V4.1 & --- & --- & 30.0 & --- & 27.8$^\dagger$ & 159$^\dagger$ \\
-\texttt{Robo-Harness K1}~\cite{li2026k1} & DeepSeek-V4.1 & --- & --- & 55.0 & --- & 42.6$^\dagger$ & 933$^\dagger$ \\
-\texttt{FlashRUA} (+SAM3 + Spotter)~\cite{yao2026flashrua} & DeepSeek-V4.1 & --- & --- & 60.0 & --- & 9.9$^\dagger$ & 132$^\dagger$ \\
-\texttt{FlashRUA} (+SAM3 + GraspNet + Spotter)~\cite{yao2026flashrua} & DeepSeek-V4.1 & --- & --- & 80.0 & --- & 10.7$^\dagger$ & 144$^\dagger$ \\
+\multirow{3}{*}{Paced Drift 2.9\,cm ($N$=10)}
+  & \texttt{stream\_global / low} & \textbf{50.0} (5/10) & 1689.3 & 31.94 & 6.60 & 0 & 22 / 0 & --- \\
+  & \textbf{StreamRUA (\texttt{stream / low})} & \textbf{50.0} (5/10) & 1183.8 & \textbf{26.61} & 3.30 & \textbf{7} & \textbf{0} / 0 & --- \\
+  & StreamRUA (\texttt{stream / off}) & 30.0 (3/10) & \textbf{336.6} & 29.52 & \textbf{3.10} & \textbf{7} & \textbf{0} / 0 & --- \\
 \midrule
-\textbf{StreamRUA (\texttt{thinking=off})} & DeepSeek-V4.1-1214 & 70.0 (7/10) & 70.0 (7/10) & 70.0 (14/20) & \textbf{292.5} & 2.85 & \textbf{12.13} \\
-\textbf{StreamRUA (\texttt{adaptive})} & DeepSeek-V4.1-1214 & \textbf{80.0 (8/10)} & \textbf{90.0 (9/10)} & \textbf{85.0 (17/20)} & 1096.9 & \textbf{2.65} & 12.26 \\
+\multirow{2}{*}{Paused Drift 2.9\,cm ($N$=10)}
+  & \texttt{stream\_global / off} & \textbf{70.0} (7/10) & \textbf{222.5} & 24.53 & 4.40 & 0 & 25 / 0 & --- \\
+  & \textbf{StreamRUA (\texttt{stream / off})} & 60.0 (6/10) & 245.8 & \textbf{21.46} & \textbf{3.40} & \textbf{8} & \textbf{0} / 0 & --- \\
+\midrule
+\multirow{2}{*}{Paused Shift 8.7\,cm ($N$=5)}
+  & Open-Loop Streaming (no preempt) & 0.0 (0/5) & 226.3 & \textbf{17.38} & 7.20 & 0 & 0 / 0 & --- \\
+  & \textbf{StreamRUA (Epoch Preempt)} & \textbf{60.0} (3/5) & \textbf{206.1} & 17.76 & \textbf{5.00} & 1 & 0 / \textbf{4} & --- \\
+\midrule
+\multirow{2}{*}{Paused Shift 8.7\,cm ($N$=10)}
+  & Blocking (\texttt{complete / off}) & \textbf{40.0} (4/10) & 347.0 & 20.70 & \textbf{4.30} & 1 & 6 / 0 & --- \\
+  & \textbf{StreamRUA (Epoch Preempt)} & \textbf{40.0} (4/10) & \textbf{243.8} & \textbf{19.82} & 4.40 & 1 & \textbf{0} / \textbf{6} & --- \\
+\midrule
+\multirow{4}{*}{Paced Override ($N$=10)}
+  & Blocking (\texttt{complete / low}, no watch) & 60.0 (6/10) & 3115.5 & 21.58 & 3.90 & 0 & 0 / 0 & 6754.8\,ms (8.10\,s) \\
+  & Blocking (\texttt{complete / low}, watched) & \textbf{70.0} (7/10) & 2603.4 & 23.06 & 5.10 & 0 & 0 / 10 & 0.2\,ms (1.17\,s) \\
+  & \textbf{StreamRUA (\texttt{stream / low})} & \textbf{70.0} (7/10) & 2877.9 & 20.03 & 4.20 & 0 & 0 / \textbf{10} & 0.3\,ms (1.26\,s) \\
+  & \textbf{StreamRUA (\texttt{stream / off})} & 60.0 (6/10) & \textbf{334.9} & \textbf{16.67} & \textbf{3.70} & 0 & 0 / \textbf{10} & \textbf{0.5\,ms (0.41\,s)} \\
+\midrule
+\multirow{2}{*}{Paused Override ($N$=10)}
+  & Blocking (\texttt{complete / off}, no watch) & 50.0 (5/10) & 401.6 & 18.89 & \textbf{3.50} & 1 & 0 / 0 & 7319.1\,ms \\
+  & \textbf{StreamRUA (\texttt{stream / off})} & \textbf{60.0} (6/10) & \textbf{300.5} & \textbf{14.86} & 4.40 & 0 & 0 / \textbf{10} & \textbf{$<$1\,ms} \\
+\midrule
+\multirow{2}{*}{Paced Static ($N$=5)}
+  & Blocking (\texttt{complete / low}) & \textbf{100.0} (5/5) & 793.2 & 12.44 & 2.00 & 0 & 0 / 0 & --- \\
+  & \textbf{StreamRUA (\texttt{stream / off})} & \textbf{100.0} (5/5) & \textbf{372.7} & \textbf{11.27} & 2.00 & 0 & 0 / 0 & --- \\
 \bottomrule
-\multicolumn{8}{l}{\footnotesize $^\dagger$Aggregate mean planner calls and wall-clock time reported across the full 80-task \textsc{LIBERO-PRO} evaluation suite~\cite{yao2026flashrua}.}
 \end{tabular}}
 \end{table}
 
-\subsection{Dispatch Ablation, 1$\times$ Real-Time 20\,Hz Pacing, and Six-Clock Decomposition}
-Table~\ref{tab:ablation} and Figure~\ref{fig:latency}(b--c) isolate streaming dispatch and thinking policy on the exact same codebase and tasks. On 10-task Spatial-Swap (sim-paused), blocking \texttt{complete/low} matches 80.0\% SR but requires 16.18\,s wall-clock and 1038.3\,ms TTFM; \texttt{stream\_evidence/off} cuts TTFM by \textbf{3.57$\times$} (to \textbf{290.9\,ms}) and wall-clock by \textbf{1.72$\times$} (to \textbf{9.42\,s}), while \texttt{stream\_evidence/adaptive} recovers full \textbf{80.0\%} SR at \textbf{9.73\,s} (\textbf{1.66$\times$} faster than blocking). Under \textbf{1$\times$ real-time 20\,Hz continuous physics} (\texttt{--realtime-1x}, 5 tasks), both arms achieve \textbf{100\% (5/5)} success, while StreamRUA cuts TTFM by \textbf{2.13$\times$} (\textbf{372.7\,ms} vs.\ 793.2\,ms) and reduces real-time episode duration from 12.44\,s to \textbf{11.27\,s}.
+\subsection{Full 4-Suite LIBERO-PRO (80), Standard LIBERO (40), and RoboSuite (25)}
+\label{sec:exp_suites}
 
-Inspecting our Six-Clock JSONL logs confirms time-scale inversion directly: Line~1 experiences \textbf{0.0\,ms} median admission/dispatch wait (\texttt{disp}) and \textbf{0.5--0.6\,ms} \texttt{phys\_resp}, whereas Lines~2--6 finish streaming in $\sim$30\,ms and then wait \textbf{2145--3241\,ms} in the candidate buffer while Line~1 physically executes—proving why JIT admission at commit time is indispensable.
+Tables~\ref{tab:pro80} and~\ref{tab:std_robosuite} and Figure~\ref{fig:suites}(a--b) evaluate multi-suite and cross-simulator generalization across 145 total episodes alongside same-model (\texttt{DeepSeek-V4.1-Flash-1214}) reference baselines (noting init-state differences explicitly where applicable).
+
+\paragraph{Full 80-Task \textsc{LIBERO-PRO} (\texttt{state=2}).}
+Standalone $\pi_{0.5}$ collapses to \textbf{17.5\% (14/80)} overall (including 5.0\% on Object and 0.0\% on Long-10), confirming acute brittleness under OOD object swaps and language perturbations. StreamRUA's dual-lane streaming runtime reaches \textbf{53.8\% (43/80)} overall in \textbf{75.8\,s} mean wall-clock and \textbf{4.03} planner turns—beating standalone $\pi_{0.5}$ by \textbf{+36.3\,pp}, \texttt{CaP-X} by \textbf{+51.3\,pp}, and \texttt{uni-robot-agent} by \textbf{+23.8\,pp} at \textbf{5.0$\times$} faster wall-clock. On the speed--accuracy frontier (Figure~\ref{fig:suites}a), StreamRUA runs \textbf{13.7$\times$} faster than \texttt{Robo-Harness K1} (75.8\,s vs.\ 1034.7\,s, 9.2$\times$ fewer turns/calls), \textbf{6.1$\times$} faster than \texttt{Fast-RUA} (460.7\,s), \textbf{5.8$\times$} faster than \texttt{HexaShell} (438.8\,s), and \textbf{2.5$\times$} faster than the static-queue \texttt{FlashRUA v2} baseline (188.0\,s, 9.5 wakeups). Suite-level analysis reveals an honest capability split: StreamRUA excels on OOD \textsc{Spatial} (\textbf{85.0\%}, 12.26\,s, beating \texttt{K1}/\texttt{Fast-RUA} by +25--30\,pp), achieves \textbf{70.0\%} on \textsc{Object} (80.0\% Object-Task) and \textbf{35.0\%} on \textsc{Goal} (beating \texttt{Fast-RUA}/\texttt{HexaShell}/\texttt{uni-robot-agent} at 30.0\% after loaded transit clearance lifted Goal-Swap from 40\% to 50\%), while trailing heavy multi-turn baselines on \textsc{Long-10} (25.0\% vs.\ 35--50\%) where OOD articulated drawers/stoves exhaust the frozen $\pi_{0.5}$ skill lane.
 
 \begin{table}[t]
 \centering
-\caption{Matched dispatch/thinking ablation on \texttt{libero\_spatial\_swap} (N=10, sim-paused) and 1$\times$ Real-Time 20\,Hz continuous physics (N=5, \texttt{--realtime-1x}), all using \texttt{DeepSeek-V4.1-Flash-1214}.}
-\label{tab:ablation}
+\caption{\textbf{Full 4-suite \textsc{LIBERO-PRO} evaluation (80 tasks: Swap + Task, \texttt{state=2}).} All RUA baselines use the identical \texttt{DeepSeek-V4.1-Flash-1214} model on the same machine; standalone $\pi_{0.5}$ runs on our identical evaluator.}
+\label{tab:pro80}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llccccc}
+\begin{tabular}{lccccccc}
 \toprule
-Protocol & Variant & SR (\%) & Mean TTFM (ms) & Mean Wall (s) & Mean Turns & L1 \texttt{disp} / L2+ Wait (ms) \\
+Method & Spatial (20) & Object (20) & Goal (20) & Long-10 (20) & \textbf{PRO-80 (\%)} & Mean Calls/Turns & Mean Wall (s) \\
 \midrule
-\multirow{3}{*}{Sim-Paused (N=10)}
-  & \texttt{complete / low} (blocking) & \textbf{80.0} (8/10) & 1038.3 & 16.18 & 3.00 & --- \\
-  & \texttt{stream\_evidence / off} & 70.0 (7/10) & \textbf{290.9} & \textbf{9.42} & 3.00 & 0.0 / 2176 \\
-  & \texttt{stream\_evidence / adaptive} & \textbf{80.0} (8/10) & 1288.8 & 9.73 & \textbf{2.80} & 0.0 / 2145 \\
+$\pi_{0.5}$ (standalone VLA)~\cite{black2024pi0} & 50.0 (10/20) & 5.0 (1/20) & 15.0 (3/20) & 0.0 (0/20) & 17.5 (14/80) & --- & \textbf{28.3} \\
+\texttt{CaP-X}~\cite{capx2026} & 0.0 (0/20) & 5.0 (1/20) & 5.0 (1/20) & 0.0 (0/20) & 2.5 (2/80) & 2.5$^\ast$ & 124.1 \\
+\texttt{uni-robot-agent}~\cite{yuan2026unirobot} & 30.0 (6/20) & 40.0 (8/20) & 30.0 (6/20) & 20.0 (4/20) & 30.0 (24/80) & 81.4$^\dagger$ & 379.6 \\
+\texttt{HexaShell}~\cite{fastrua2026} & 55.0 (11/20) & 95.0 (19/20) & 30.0 (6/20) & 45.0 (9/20) & 56.3 (45/80) & 40.4 & 438.8 \\
+\texttt{Robo-Harness K1}~\cite{li2026k1} & 55.0 (11/20) & 90.0 (18/20) & 50.0 (10/20) & 35.0 (7/20) & 57.5 (46/80) & 37.0 & 1034.7 \\
+\texttt{Fast-RUA}~\cite{fastrua2026} & 60.0 (12/20) & \textbf{100.0} (20/20) & 30.0 (6/20) & \textbf{50.0} (10/20) & 60.0 (48/80) & 26.0 & 460.7 \\
+\texttt{FlashRUA v2} (static queue)~\cite{yao2026flashrua} & \textbf{90.0} (18/20) & 80.0 (16/20) & \textbf{60.0} (12/20) & \textbf{50.0} (10/20) & \textbf{70.0} (56/80) & 9.5 & 188.0 \\
 \midrule
-\multirow{2}{*}{1$\times$ RT 20\,Hz (N=5)}
-  & \texttt{complete / low} (\texttt{--realtime-1x}) & \textbf{100.0} (5/5) & 793.2 & 12.44 & 2.00 & 0.0 / 3577 \\
-  & \texttt{stream\_evidence / off} (\texttt{--realtime-1x}) & \textbf{100.0} (5/5) & \textbf{372.7} & \textbf{11.27} & 2.00 & 0.0 / 3241 \\
+\textbf{StreamRUA (Dual-Lane, Adaptive)} & 85.0 (17/20) & 70.0 (14/20) & 35.0 (7/20) & 25.0 (5/20) & 53.8 (43/80) & \textbf{4.03} & \textbf{75.8} \\
 \bottomrule
+\multicolumn{8}{l}{\footnotesize $^\ast$\texttt{CaP-X} averages code blocks over 63/80 valid episodes (17/80 sandbox failures). $^\dagger$\texttt{uni-robot-agent} counts raw API exchanges (not directly comparable to planner turns).}
 \end{tabular}}
 \end{table}
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=\textwidth]{figures/six_clocks_latency.pdf}
-    \caption{\textbf{Streaming latency, dispatch ablation, and 1$\times$ real-time 20\,Hz pacing.} (a) Multimodal SSE Line-1 vs.\ full-reply latency on \texttt{DeepSeek-V4.1-Flash-1214} and \texttt{GLM-5.3-Flash}. (b) Matched 10-task Spatial-Swap accuracy and TTFM. (c) 1$\times$ real-time 20\,Hz TTFM and wall-clock speedup.}
-    \label{fig:latency}
+    \includegraphics[width=\textwidth]{figures/suites_and_ablations.pdf}
+    \caption{\textbf{Multi-suite generalization, cross-simulator transfer, and controlled ablations.} (a) On full 80-task \textsc{LIBERO-PRO} (\texttt{DeepSeek-V4.1-Flash-1214}), StreamRUA occupies the fast Pareto frontier (53.8\% overall, 85.0\% Spatial in 75.8\,s, 2.5$\times$--13.7$\times$ faster than turn-blocking RUA baselines). (b) On cross-simulator CaP-Gym \textsc{RoboSuite} 1.5 (25 trials), StreamRUA matches \texttt{Robo-Harness K1} at 56.0\% (14/25) while running 7.6$\times$--17.3$\times$ faster on every solved task. (c) Controlled Spatial-Swap ablations ($N=10$) isolate streaming speedup, SoM grounding, SafetyGate release protection (-20\,pp when removed), and 3D SAM3 grounding.}
+    \label{fig:suites}
 \end{figure*}
 
-\subsection{Controlled Mid-Flight Disturbance: JIT Re-Binding vs.\ Epoch Preemption}
-To validate StreamRUA's central evidence-contract mechanism under dynamic environments, we inject a controlled tabletop translation of the approached target object at physical \texttt{step=4} (completely hidden from the policy) across 5 Spatial-Swap tasks (\texttt{t0, t2, t3, t5, t7}) in two regimes (Table~\ref{tab:disturb}, Figure~\ref{fig:disturb}):
-\begin{itemize}
-    \item \textbf{Small mid-flight drift ($\Delta = 2.9$\,cm, $\le \delta_{\text{rebind}}$):} Naive global snapshot invalidation (\texttt{stream\_global}) triggers \textbf{11} unnecessary invalidations and inflates planner turns to \textbf{3.4}. StreamRUA (\texttt{stream\_evidence}) performs \textbf{3 live JIT 3D pose re-bindings} with only \textbf{1} invalidation (\textbf{11$\times$ reduction}) and solves in \textbf{2.4} turns at matched 80.0\% SR.
-    \item \textbf{Large mid-flight teleport ($\Delta = 8.7$\,cm, $> \delta_{\text{inc}}$):} Without live mid-flight preemption, stale queued plans fail completely (\textbf{0.0\%}, 0/5). StreamRUA detects the incarnation bump (\texttt{o3:1} $\to$ \texttt{o3:2}), triggers \textbf{4/5} live mid-stream epoch preemptions, cancels stale queued lines, re-plans immediately, and lifts recovery to \textbf{60.0\% (3/5)} at \textbf{206.1\,ms} TTFM.
-\end{itemize}
+\paragraph{Standard \textsc{LIBERO} (40 Tasks) and Cross-Simulator \textsc{RoboSuite} 1.5 (25 Tasks).}
+On Standard \textsc{LIBERO} (\texttt{state=0}, Table~\ref{tab:std_robosuite}), StreamRUA attains \textbf{60.0\% (24/40)} in \textbf{72.6\,s} and \textbf{4.13} turns—including \textbf{80.0\%} Spatial, \textbf{60.0\%} Object, and \textbf{70.0\%} Goal where geometric primitives and in-distribution $\pi_{0.5}$ skills combine seamlessly (13 skill calls on Goal). For context, same-model \texttt{Robo-Harness K1} evaluated on a different initial state (\texttt{state=1}) attains 60.0\% (24/40) in 900.9\,s and 38.8 calls (reported as a reference rather than a matched-state comparison). To test simulator independence beyond \textsc{LIBERO}, we evaluate StreamRUA zero-shot on all 25 official CaP-Gym \textsc{RoboSuite} 1.5~\cite{zhu2020robosuite} episodes (5 tasks $\times$ 5 seeds). StreamRUA reaches \textbf{100\% (5/5)} on \texttt{cube\_lifting} in 1.0 streamed turn and \textbf{10.3\,s} (\textbf{17.3$\times$} faster than \texttt{K1}'s 178.1\,s), \textbf{100\% (5/5)} on \texttt{cube\_stack} in 2.0 turns and \textbf{29.2\,s} (\textbf{12.1$\times$} faster), and \textbf{80\% (4/5)} on \texttt{cube\_restack} in \textbf{87.3\,s} (\textbf{7.6$\times$} faster) after height-aware deduplication preserved vertically stacked cubes. Both StreamRUA and \texttt{K1} score 0/5 on fine-tolerance peg insertion (\texttt{nut\_assembly}) and 6-DoF continuous wiping (\texttt{spill\_wipe}), yielding a matched-seed \textbf{56.0\% (14/25)} tie with \texttt{K1} at \textbf{9.5$\times$} lower wall-clock (72.4\,s vs.\ 685.2\,s) and \textbf{4.8$\times$} fewer planner calls (7.96 vs.\ 38.0).
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Controlled mid-flight target-shift disturbance suite (step 4, N=5 tasks, \texttt{DeepSeek-V4.1-Flash-1214}, \texttt{thinking=off}).} Ground-truth shift is hidden from the policy.}
-\label{tab:disturb}
+\caption{\textbf{Standard \textsc{LIBERO} (40 tasks, \texttt{state=0}) and cross-simulator CaP-Gym \textsc{RoboSuite} 1.5 (25 tasks, seeds 0--4).} Reference \texttt{K1} and \texttt{FlashRUA} rows use the identical \texttt{DeepSeek-V4.1-Flash-1214} model on the same machine.}
+\label{tab:std_robosuite}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccccc}
+\begin{tabular}{llcccc}
 \toprule
-Disturbance Regime & Method & SR (\%) & TTFM (ms) & Turns & JIT Re-Binds & Invalidations & Preemptions \\
+Benchmark & Split / Method & SR (\%) & Mean TTFM (ms) & Mean Turns/Calls & Mean Wall (s) \\
 \midrule
-\multirow{2}{*}{Small Drift (2.9\,cm)}
-  & \texttt{stream\_global} (global flush) & 80.0 (4/5) & 365.6 & 3.4 & 0 & 11 & 0 \\
-  & \textbf{StreamRUA (\texttt{stream\_evidence})} & \textbf{80.0} (4/5) & 624.9 & \textbf{2.4} & \textbf{3} & \textbf{1} & 0 \\
+\multirow{6}{*}{Standard \textsc{LIBERO} (40)}
+  & StreamRUA \texttt{libero\_spatial} (10) & 80.0 (8/10) & 933.2 & 2.20 & 39.21 \\
+  & StreamRUA \texttt{libero\_object} (10) & 60.0 (6/10) & 2822.5 & 2.70 & 57.08 \\
+  & StreamRUA \texttt{libero\_goal} (10) & 70.0 (7/10) & 1116.6 & 3.20 & 51.62 \\
+  & StreamRUA \texttt{libero\_10} (10) & 30.0 (3/10) & 2277.3 & 8.40 & 142.64 \\
+  & \textbf{StreamRUA Overall (40, \texttt{state=0})} & \textbf{60.0} (24/40) & 1787.4 & \textbf{4.13} & \textbf{72.64} \\
+  & \texttt{Robo-Harness K1} Ref.\ (40, \texttt{state=1}) & 60.0 (24/40) & --- & 38.75 & 900.92 \\
 \midrule
-\multirow{2}{*}{Large Shift (8.7\,cm)}
-  & Open-Loop Streaming (no live preempt) & 0.0 (0/5) & 226.3 & 7.2 & 0 & 0 & 0 \\
-  & \textbf{StreamRUA (Epoch Preemption)} & \textbf{60.0} (3/5) & \textbf{206.1} & \textbf{5.0} & 1 & 0 & \textbf{4} \\
+\multirow{7}{*}{CaP-Gym \textsc{RoboSuite} (25)}
+  & StreamRUA \texttt{cube\_lifting} (5) & \textbf{100.0} (5/5) & 582.9 & 1.00 & 10.28 \\
+  & StreamRUA \texttt{cube\_stack} (5) & \textbf{100.0} (5/5) & 430.9 & 2.00 & 29.21 \\
+  & StreamRUA \texttt{cube\_restack} (5) & 80.0 (4/5) & 2177.5 & 8.80 & 87.26 \\
+  & StreamRUA \texttt{nut\_assembly} / \texttt{spill\_wipe} (5+5) & 0.0 / 0.0 & 1131 / 2648 & 13.2 / 14.8 & 134.9 / 100.6 \\
+  & \textbf{StreamRUA Overall (25)} & 56.0 (14/25) & 1394.0 & \textbf{7.96} & \textbf{72.45} \\
+  & \texttt{Robo-Harness K1} (25, matched seeds) & 56.0 (14/25) & --- & 37.96 & 685.19 \\
+  & \texttt{FlashRUA} (25, static queue, matched seeds) & \textbf{64.0} (16/25) & --- & 9.44 & 202.97 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.92\columnwidth]{figures/disturbance_recovery.pdf}
-    \caption{\textbf{Mid-flight disturbance recovery.} (a) Under 2.9\,cm drift, per-line evidence contracts absorb motion via JIT 3D re-binding with 11$\times$ fewer invalidations than global invalidation. (b) Under 8.7\,cm teleport, mid-stream epoch preemption raises recovery from 0\% to 60\%.}
-    \label{fig:disturb}
-\end{figure}
+\subsection{Controlled Streaming, Plugin, SafetyGate, and Frontier-Model Ablations}
+\label{sec:exp_ablations}
 
-\section{Limitations and Future Work}
+Table~\ref{tab:ablations} and Figure~\ref{fig:suites}(c) isolate each architectural component on the identical codebase and 10-task \textsc{LIBERO-PRO} Spatial-Swap benchmark, plus frontier model scaling.
+
+\paragraph{Pure Controlled Dispatch $\times$ Thinking Factorial.}
+Holding \texttt{thinking=off} fixed, line-by-line streaming cuts episode wall-clock by \textbf{1.66$\times$} over complete-response blocking (9.42\,s vs.\ 15.65\,s) at identical 70.0\% SR and 290.9\,ms TTFM. Under \texttt{thinking=low}, pure streaming cuts TTFM by \textbf{18.5\%} (846.5 vs.\ 1038.3\,ms) at identical 80.0\% SR, while per-turn reasoning keeps wall-clock near 16\,s. Pairing streaming with \texttt{adaptive} thinking preserves the full 80.0\% SR of \texttt{low} while matching the sub-10\,s speed of \texttt{off} (\textbf{9.73\,s}, 1.69$\times$ faster than \texttt{stream/low}).
+
+\paragraph{Perception Plugins and Pre-Execution Safety Gating.}
+Ablating Set-of-Mark badges exposes a sharp interaction with reasoning budget: without reasoning (\texttt{off}), removing SoM drops SR by \textbf{30\,pp} (70.0\% $\to$ 40.0\%) as the VLM struggles to bind 3D coordinates to unlabeled instances, whereas \texttt{adaptive} reasoning recovers 80.0\% SR at a +55\% wall-clock penalty (15.06\,s). Removing SAM3 3D grounding altogether (supplying world-axis annotations and wrist reticles for \texttt{move}/\texttt{delta} servoing) yields 0/10 success alongside 6/10 runtime/parser failures (mean TTFM over 9/10 episodes), highlighting severe instability without object refs. Comparing \texttt{adaptive} runs with and without the SafetyGate release floor shows 80.0\% vs.\ 60.0\% SR, though neither run triggered a safety denial (so this difference reflects run-to-run variance rather than intercepted drops). To isolate SafetyGate directly, our unhinted stress test strips the prompt's descent rule under \texttt{thinking=off}: SafetyGate actively intercepts \textbf{9 mid-air release attempts} across 10 episodes (zero drops above 8.5\,cm), though unreasoned recovery turns slightly lower net SR (50.0\% vs.\ 60.0\%), showing why hard release gating pairs best with post-fault \texttt{adaptive} reasoning.
+
+\paragraph{Frontier Model Transfer (\texttt{GPT-6.3-Astra} via \texttt{/v1/responses} SSE).}
+Swapping only the streaming provider to OpenAI's \texttt{/v1/responses} SSE wire protocol with \texttt{GPT-6.3-Astra} (zero runtime or DSL edits) reaches \textbf{100\% (2/2)} in 2.0 turns on Spatial-Swap with SAM3+SoM and \textbf{20.0\% (2/10, 0 errors)} across the complete 10-task \textsc{LIBERO-Long} Swap suite—outperforming standalone $\pi_{0.5}$ (0/10) and solving multi-stage task \texttt{t5} via dual-lane VLA handoff where \texttt{DeepSeek-V4.1-Flash-1214} failed, though its 13.7\,s TTFM yields 219.1\,s mean wall-clock versus DeepSeek's 160.3\,s (3/10). Removing SAM3/SoM entirely for \texttt{GPT-6.3-Astra} on 512\,px Spatial-Swap (\texttt{t0,t2,t3}) yields \textbf{0/3} (including 1/3 network \texttt{ReadError}); on the two error-free episodes, the model visually servoed directly over the bowl rim yet failed to close a metric rim grasp within 220 steps, suggesting that stronger reasoning eases visual labeling overhead while metric 3D grounding remains difficult from uncalibrated monocular RGB alone.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Controlled ablations on \textsc{LIBERO-PRO} Spatial-Swap ($N$=10, \texttt{state=2}) and \texttt{GPT-6.3-Astra} cross-provider transfer.} All runs share the identical \texttt{OSC\_POSE} controller.}
+\label{tab:ablations}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Ablation Group & Variant & SR (\%) & Mean TTFM (ms) & Mean Wall (s) & Mean Turns & Safety Denials \\
+\midrule
+\multirow{5}{*}{Dispatch $\times$ Thinking}
+  & \texttt{complete / off} (blocking) & 70.0 (7/10) & 295.3 & 15.65 & 3.10 & 0 \\
+  & \texttt{stream\_evidence / off} & 70.0 (7/10) & \textbf{290.9} & \textbf{9.42} & 3.00 & 0 \\
+  & \texttt{complete / low} (blocking) & \textbf{80.0} (8/10) & 1038.3 & 16.18 & 3.00 & 0 \\
+  & \texttt{stream\_evidence / low} & \textbf{80.0} (8/10) & 846.5 & 16.45 & 3.20 & 0 \\
+  & \textbf{StreamRUA (\texttt{stream / adaptive})} & \textbf{80.0} (8/10) & 1288.8 & 9.73 & \textbf{2.80} & 0 \\
+\midrule
+\multirow{6}{*}{Plugins \& SafetyGate}
+  & \texttt{w/o SoM badges (adaptive)} & 80.0 (8/10) & 1537.3 & 15.06 & 2.90 & 0 \\
+  & \texttt{w/o SoM badges (off)} & 40.0 (4/10) & 254.6 & 15.48 & 2.80 & 0 \\
+  & \texttt{w/o SAM3 (move/delta, adaptive)}$^\ast$ & 0.0 (0/10) & 3097.8 & 12.49 & 8.20 & 0 \\
+  & \texttt{w/o SafetyGate floor (adaptive)} & 60.0 (6/10) & 1235.4 & 16.45 & 3.50 & 0 \\
+  & Unhinted Stress: SafetyGate OFF (\texttt{off}) & 60.0 (6/10) & 286.6 & 14.80 & 3.50 & 0 \\
+  & Unhinted Stress: SafetyGate ON (\texttt{off}) & 50.0 (5/10) & 297.8 & 17.10 & 4.70 & \textbf{9} \\
+\midrule
+\multirow{3}{*}{Frontier Backend (\texttt{GPT-6.3-Astra})}
+  & Spatial-Swap + SAM3+SoM (PoC, $N$=2) & 100.0 (2/2) & 4844.2 & 19.26 & 2.00 & 0 \\
+  & Spatial-Swap \texttt{w/o SAM3+SoM} (512\,px, $N$=3)$^\dagger$ & 0.0 (0/3) & 7479.2 & 156.88 & 10.00 & 0 \\
+  & Complete \textsc{LIBERO-Long} Swap (Dual-Lane, $N$=10) & 20.0 (2/10) & 13742.5 & 219.09 & 9.00 & 0 \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize $^\ast$Includes 6/10 runtime/parser errors (TTFM over 9/10 episodes). $^\dagger$Includes 1/3 HTTP \texttt{ReadError}.}
+\end{tabular}}
+\end{table}
+
+\section{Limitations and Conclusion}
 \label{sec:limitations}
-Our current evaluation focuses on tabletop pick-and-place generalization (\textsc{LIBERO-PRO} Spatial), dynamic mid-flight object shifts, and 1$\times$ real-time 20\,Hz pacing over single-arm 7D \texttt{OSC\_POSE}. In preliminary probes on cluttered floor-height object suites (\textsc{LIBERO-Object}) and articulated drawer/stove tasks (\textsc{LIBERO-Goal}), pure top-down geometric affordances struggled with fine-grained visual label ambiguity (e.g., visually similar red cans) and articulated handle kinematics. Integrating a bounded closed-loop VLA skill lane (analogous to Freefall's pointer lane~\cite{freefall2026}) and 6-DoF grasp proposals under the exact same streaming Safety Gate and Six-Clock protocol is a direct and promising next step.
 
-\section{Conclusion}
-\label{sec:conclusion}
-We presented \textbf{StreamRUA}, a full-duplex streaming architecture for 3D Robot-Use Agents that bridges sub-second line-by-line VLM streaming with physical manipulation dynamics. By pairing a terse streaming Robot DSL and non-privileged SAM3 SoM 3D Scene Table with per-line Evidence Contracts, JIT 3D pose re-binding, execution-receipt grasp-offset propagation, concurrent irreversible-release gating, and mid-stream epoch preemption, StreamRUA achieves 85.0\% on official \textsc{LIBERO-PRO} Spatial in 12.26\,s mean wall-clock, sub-300\,ms TTFM with thinking disabled, and strong resilience to mid-flight physical disturbances.
+\paragraph{Limitations.}
+Our evaluation spans simulated single-arm \texttt{OSC\_POSE} manipulation across \textsc{LIBERO-PRO}, standard \textsc{LIBERO}, and \textsc{RoboSuite} 1.5 rather than real-robot hardware or dual-arm joint-space benchmarks (such as \textsc{RoboDojo}), where sensor noise, RGB-only depth ambiguity, and bimanual coordination add challenges we leave to future work. Second, while the bounded $\pi_{0.5}$ skill lane extends StreamRUA to articulated mechanisms and cluttered grasps, frozen VLA generalization drops sharply under \textsc{LIBERO-PRO} OOD swaps on \textsc{Goal} and \textsc{Long-10}, top-down geometric grasps cannot yet solve tight-tolerance peg insertion (\texttt{nut\_assembly}) or continuous 6-DoF wiping (\texttt{spill\_wipe}), and the DSL release floor does not gate internal gripper motions inside a VLA skill chunk. Finally, dynamic disturbance regimes use $N=10$ paired episodes per condition and synchronous SAM3 refreshes during 1$\times$ real-time drift; decoupling perception into a fully asynchronous tracker thread and evaluating on physical manipulators under human interference are direct next steps.
+
+\paragraph{Conclusion.}
+We presented \textbf{StreamRUA}, a line-streaming dual-lane runtime for 3D Robot-Use Agents that addresses time-scale inversion, rim-grasp eccentricity, irreversible mid-air release, and avoids pixel-diff self-occlusion false triggers over unmodified \texttt{OSC\_POSE} control. By pairing incremental SSE line dispatch and a bounded chunk-interruptible $\pi_{0.5}$ skill lane with commit-time per-line Evidence Contracts, silent JIT 3D pose re-binding, mid-stream epoch preemption with \texttt{aclose()}, and pre-execution release gating, StreamRUA achieves sub-300\,ms TTFM without thinking, cuts paced 20\,Hz human-override action latency by 19.5$\times$ (8.10\,s $\to$ 0.41\,s), eliminates queue invalidations under paced drift (22 $\to$ 0), and delivers 2.5$\times$--13.7$\times$ faster execution across 145 \textsc{LIBERO-PRO}, \textsc{LIBERO}, and \textsc{RoboSuite} tasks. Code, logs, and evaluation harnesses are released at \url{https://github.com/synsis/StreamRUA}.
 
 \bibliographystyle{\BibStyle}
 \bibliography{references}

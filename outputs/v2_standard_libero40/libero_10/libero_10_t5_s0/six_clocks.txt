@@ -1,0 +1,46 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+2.1     2  reach o5:1 pregrasp normal           5046    291      0     15      0      1   4024  11125  completed
+2.2     2  reach o5:1 grasp slow                5046    291     15    506   3518      0   5188   5936  completed
+2.3     2  close o5:1 firm                      5046    291    522      0   8706      0   1612   4324  completed
+2.4     2  lift 0.12 slow                       5046    291    522      0  10318      1   4324      0  completed
+3.1     3  reach o3:1 preplace normal            234    270      0     42      0      1   6250   5691  completed
+3.2     3  reach o3:1 support slow               234    270     42    537   5713      1   5690      0  completed
+3.3     3  open o3:1                             234    270    580      0  11403      -      -      -  safety_denied
+3.4     3  lift 0.10 normal                      234    270    580      0      -      -      -      -  flushed
+4.1     4  reach o3:1 support slow               236    670      0      0      0      1   1802      1  completed
+4.2     4  open o3:1                             236    670      0      0   1803      -      -      -  safety_denied
+4.3     4  lift 0.10 normal                      236    670      0      0      -      -      -      -  flushed
+5.1     5  reach o3:1 support slow               330    596      0      4      0      1   1187      0  completed
+5.2     5  open o3:1                             330    596      4    689    498      -      -      -  safety_denied
+5.3     5  lift 0.10 normal                      330    596    694      0      -      -      -      -  flushed
+5.4     5  observe                               330    596    694      0      -      -      -      -  flushed
+6.1     6  delta 0 0 -0.05 slow                  232    331      0     31      0      1   6794      0  fault
+6.2     6  open o3:1                             232    331     31    503      -      -      -      -  flushed
+6.3     6  lift 0.10 normal                      232    331    534      0      -      -      -      -  flushed
+6.4     6  observe                               232    331    534      0      -      -      -      -  flushed
+7.1     7  reach o3:1 support slow               234    312      0     30      0      1   2610      0  fault
+7.2     7  open o3:1                             234    312     30    493      -      -      -      -  flushed
+7.3     7  lift 0.10 normal                      234    312    524      0      -      -      -      -  flushed
+7.4     7  observe                               234    312    524      0      -      -      -      -  flushed
+8.1     8  delta 0 0 -0.03 slow                  233    594      0     12      0      1   5338      0  fault
+8.2     8  open o3:1                             233    594     12    497      -      -      -      -  flushed
+8.3     8  lift 0.10 normal                      233    594    509      0      -      -      -      -  flushed
+8.4     8  observe                               233    594    509      0      -      -      -      -  flushed
+9.1     9  open o3:1                             234    578      0      7      0      0   3469      0  completed
+10.1    10  reach o5:1 pregrasp normal            234    590      0     61      0      1   4394   8735  completed
+10.2    10  reach o5:1 grasp slow                 234    590     61    499   3895      0   5054   3680  completed
+10.3    10  close o5:1 firm                       234    590    560      0   8950      0   3680      0  fault
+10.4    10  lift 0.12 slow                        234    590    561      0      -      -      -      -  flushed
+11.1    11  open                                  217    427      0      8      0      0   3342  10756  completed
+11.2    11  reach o5:1 pregrasp normal            217    427    467      0   2883      1   3022   7734  completed
+11.3    11  reach o5:1 grasp slow                 217    427    467      0   5906      0   4060   3673  completed
+11.4    11  close o5:1 firm                       217    427    467      0   9966      0   3673      0  fault
+11.5    11  lift 0.12 slow                        217    427    467      0      -      -      -      -  flushed
+11.6    11  observe                               217    427    467      0      -      -      -      -  flushed
+12.1    12  skill o5:1 "pick up the book an...    218    309      0     72      0    539  43466      1  completed
+13.1    13  skill o5:1 "pick up the book an...   5758    302      0     92      0    438  41667      0  completed
+14.1    14  reach o6:1 pregrasp normal           5114    309      0     27      0      1   1304      -  budget
+14.2    14  reach o6:1 grasp slow                5114    309     28    517      -      -      -      -  flushed
+14.3    14  close o6:1 firm                      5114    309    544      0      -      -      -      -  flushed
+14.4    14  lift 0.12 slow                       5114    309    545      0      -      -      -      -  flushed

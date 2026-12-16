@@ -1,0 +1,5 @@
+{"t": 2.363, "type": "scene_init", "task": "Pick the akita black bowl from table center and place it on the plate", "true_task": "Pick the akita black bowl from table center and place it on the plate", "n_elements": 0, "elements": []}
+{"t": 2.3632, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 14.4191, "type": "action_done", "epoch": 1, "cmd": "move -0.075 -0.070 1.030 normal", "status": "completed", "fault": "", "steps": 22, "clocks": {"obs": 201.7, "net": 4361.5, "inf": 2413.8, "line": 444.4, "disp": 0.2, "phys_resp": 0.6, "exec": 4836.1, "fb": null, "frame_to_disp": 7421.5}}
+{"t": 14.4193, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 2, "reasoning_chars": 0, "content": "move -0.075 -0.070 1.030 normal\nobserve"}
+{"t": 14.4194, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 23, "thinking": "low", "mode": "stream_evidence"}

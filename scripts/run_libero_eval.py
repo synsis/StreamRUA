@@ -31,6 +31,7 @@ from streamrua.envs.libero_rt import LiberoRealtimeExecutor
 from streamrua.perception.ring import ObservationRing
 from streamrua.perception.scene_table import SceneTableManager
 from streamrua.providers.inferhub import InferHubStreamProvider
+from streamrua.providers.responses import ResponsesStreamProvider
 from streamrua.runtime.brain import BrainConfig, StreamRUABrain
 from streamrua.runtime.evidence import EvidenceAdmission
 from streamrua.safety.gate import SafetyGate
@@ -89,12 +90,20 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
         initial_prompt = _make_decoy_instruction(executor.task_language)
         executor.override_language = executor.task_language
 
-    provider = InferHubStreamProvider(
-        model=args.model,
-        base_url=args.api_url,
-        key_file=args.key_file,
-        thinking_mode="off" if args.thinking_policy == "adaptive" else args.thinking_policy,
-    )
+    if args.wire_api == "responses":
+        provider = ResponsesStreamProvider(
+            model=args.model,
+            base_url=args.api_url,
+            key_file=args.key_file,
+            thinking_mode="low" if args.thinking_policy in ("off", "adaptive") else args.thinking_policy,
+        )
+    else:
+        provider = InferHubStreamProvider(
+            model=args.model,
+            base_url=args.api_url,
+            key_file=args.key_file,
+            thinking_mode="off" if args.thinking_policy == "adaptive" else args.thinking_policy,
+        )
 
     if args.vlm_decider_model:
         dec_prov = InferHubStreamProvider(
@@ -211,6 +220,7 @@ def main() -> None:
     ap.add_argument("--model", default="deepseek-v41-flash-1214")
     ap.add_argument("--vlm-decider-model", default="")
     ap.add_argument("--api-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"))
+    ap.add_argument("--wire-api", choices=["chat", "responses"], default="chat")
     ap.add_argument("--key-file", default=os.environ.get("OPENAI_API_KEY_FILE", ""))
     ap.add_argument("--sam3-url", default="http://127.0.0.1:8114")
     ap.add_argument("--dispatch-mode", choices=["complete", "stream_global", "stream_evidence"], default="stream_evidence")

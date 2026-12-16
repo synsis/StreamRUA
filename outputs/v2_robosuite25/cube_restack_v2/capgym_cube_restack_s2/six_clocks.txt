@@ -1,0 +1,18 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+2.1     2  reach o1:1 pregrasp normal           2551    192      0     33      0      1   1890  18208  completed
+2.2     2  reach o1:1 grasp slow                2551    192     33    476   1414      1  14750   3458  completed
+2.3     2  close o1:1 firm                      2551    192    508      0  16164      0   3457      0  fault
+2.4     2  lift 0.12 slow                       2551    192    509      0      -      -      -      -  flushed
+3.1     3  inspect o1:1                          201    266      0     16      0      -   2144      0  ok
+4.1     4  open                                 2628    194      0      7      0      0   3375  13147  completed
+4.2     4  reach o1:1 pregrasp normal           2628    194    445      0   2938      1   2847  10300  completed
+4.3     4  reach o1:1 grasp slow                2628    194    445      0   5785      0   3752   6547  completed
+4.4     4  close o1:1 firm                      2628    194    445      0   9537      0   1639   4908  completed
+4.5     4  lift 0.12 slow                       2628    194    445      0  11176      0   4906      1  completed
+4.6     4  observe                              2628    194    445      0  16083      -      0      1  observe
+5.1     5  reach o2:1 preplace normal            221    397      0     33      0      1   2135      -  completed
+5.2     5  reach o2:1 support slow               221    397     33    464   1671      0   3359      -  completed
+5.3     5  open o2:1                             221    397    498      0   5031      0   2073      -  task_done
+5.4     5  lift 0.10 normal                      221    397    498      0      -      -      -      -  flushed
+5.5     5  done "Placed the red cube on to...    221    397    498    238      -      -      -      -  flushed

@@ -1,0 +1,20 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "chocolate pudding"            6232   3994   1101    170      0      -   5308      0  ok
+2.1     2  reach o2:1 pregrasp normal          16807   4618   1074    157      0      1   5885  13985  completed
+2.2     2  reach o2:1 grasp slow               16807   4618   1231    960   4925      0   5474   8511  completed
+2.3     2  close o2:1 firm                     16807   4618   2191      0  10399      0   3372   5139  completed
+2.4     2  lift 0.12 slow                      16807   4618   2192    608  13163      1   5138      0  completed
+4.1     4  reach o1:1 preplace normal          10701   4018   1213    157      0      1   7971  12296  completed
+4.2     4  reach o1:1 support slow             10701   4018   1370   1020   6951      0   5836   6460  completed
+4.3     4  open o1:1                           10701   4018   2391      0  12788      0   3815   2645  completed
+4.4     4  lift 0.10 normal                    10701   4018   2391    562  16041      1   2644      0  completed
+5.1     5  move 0.05 0.24 0.70 normal            259   5284    816    293      0      1   8753      1  completed
+5.2     5  observe                               259   5284   1960    602   7300      -      0      0  observe
+6.1     6  query "chocolate pudding"             291   4910   2715    165      0      -   3981      0  ok
+7.1     7  query "box"                         12062   4907    751    174      0      -   2725      0  ok
+9.1     9  skill "pick up the chocolate pu...  31304   5284   1366    355      0    484  52846      1  completed
+10.1    10  lift 0.10 normal                    14790   4628   9191      0      0      1   3744  10370  completed
+10.2    10  move -0.18 0.02 0.64 normal         14790   4628   9191    643   3101      1   5173   5197  completed
+10.3    10  query "small brown rectangular ...  14790   4628   9835   1247   7026      -   5196      1  ok
+12.1    12  skill "pick up the brown chocol...  15495   5533   1645    169      0    475  42556      -  completed

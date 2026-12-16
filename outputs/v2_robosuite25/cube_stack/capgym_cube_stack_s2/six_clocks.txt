@@ -1,0 +1,10 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o1:1 pregrasp normal            224    226     89     26      0      1   2398  15165  completed
+1.2     1  reach o1:1 grasp slow                 224    226    114    559   1840      1   4591  10573  completed
+1.3     1  close o1:1 firm                       224    226    673      0   6431      0   1641   8932  completed
+1.4     1  lift 0.12 slow                        224    226    674      0   8072      1   8932      0  completed
+2.1     2  reach o2:1 preplace normal            222    247      0     34      0      1   9454      -  completed
+2.2     2  reach o2:1 support slow               222    247     34    467   8987      0   3812      -  completed
+2.3     2  open o2:1                             222    247    501      0  12798      0   1746      -  task_done
+2.4     2  lift 0.10 normal                      222    247    501      0      -      -      -      -  flushed

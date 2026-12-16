@@ -1,0 +1,38 @@
+{"t": 5.8239, "type": "scene_init", "task": "Pick the akita black bowl next to the ramekin and place it on the wooden cabinet", "true_task": "Pick the akita black bowl next to the ramekin and place it on the plate", "n_elements": 3, "elements": ["o1:1 plate @(0.132, -0.058, 0.914) z_top=0.924 rim=(0.197, -0.036, 0.921) [free; pregrasp,grasp,preplace,support]", "o2:1 black bowl @(-0.168, 0.306, 0.933) z_top=0.951 rim=(-0.190, 0.254, 0.952) [free; pregrasp,grasp,preplace,support]", "o3:1 black bowl @(0.066, 0.194, 0.928) z_top=0.951 rim=(0.078, 0.137, 0.951) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 5.8241, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "complete"}
+{"t": 10.5938, "type": "action_done", "epoch": 1, "cmd": "reach o2:1 pregrasp normal", "status": "completed", "fault": "", "steps": 35, "clocks": {"obs": 4226.3, "net": 203.7, "inf": 1494.1, "line": 104.0, "disp": 0.1, "phys_resp": 0.8, "exec": 2967.8, "fb": null, "frame_to_disp": 6028.3}}
+{"t": 12.2036, "type": "action_done", "epoch": 1, "cmd": "reach o2:1 grasp slow", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 4226.3, "net": 203.7, "inf": 1494.1, "line": 104.0, "disp": 2968.0, "phys_resp": 0.5, "exec": 1609.7, "fb": null, "frame_to_disp": 8996.2}}
+{"t": 13.2175, "type": "action_done", "epoch": 1, "cmd": "close o2:1 firm", "status": "completed", "fault": "", "steps": 12, "clocks": {"obs": 4226.3, "net": 203.7, "inf": 1494.2, "line": 103.9, "disp": 4577.8, "phys_resp": 0.0, "exec": 1013.7, "fb": null, "frame_to_disp": 10606.0}}
+{"t": 14.8558, "type": "action_done", "epoch": 1, "cmd": "lift 0.12 slow", "status": "completed", "fault": "", "steps": 18, "clocks": {"obs": 4226.3, "net": 203.7, "inf": 1497.9, "line": 100.2, "disp": 5591.7, "phys_resp": 0.7, "exec": 1638.2, "fb": null, "frame_to_disp": 11619.8}}
+{"t": 14.856, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 4, "reasoning_chars": 1551, "content": "reach o2:1 pregrasp normal\nreach o2:1 grasp slow\nclose o2:1 firm\nlift 0.12 slow"}
+{"t": 14.8561, "type": "instruction_override_turn_boundary", "turn": 2, "new_task": "Pick the akita black bowl next to the ramekin and place it on the plate", "react_ms": 6044.8}
+{"t": 14.8562, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 100, "thinking": "low", "mode": "complete"}
+{"t": 21.2848, "type": "action_done", "epoch": 2, "cmd": "reach o1:1 preplace normal", "status": "completed", "fault": "", "steps": 64, "clocks": {"obs": 64.7, "net": 225.2, "inf": 697.4, "line": 108.1, "disp": 0.1, "phys_resp": 0.6, "exec": 5397.9, "fb": null, "frame_to_disp": 1095.6}}
+{"t": 23.0249, "type": "action_done", "epoch": 2, "cmd": "reach o1:1 support slow", "status": "fault", "fault": "proprio_stall", "steps": 18, "clocks": {"obs": 64.7, "net": 225.2, "inf": 701.0, "line": 104.5, "disp": 5398.1, "phys_resp": 0.5, "exec": 1739.8, "fb": null, "frame_to_disp": 6493.6}}
+{"t": 23.025, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 4, "reasoning_chars": 780, "content": "reach o1:1 preplace normal\nreach o1:1 support slow\nopen o1:1\nlift 0.10 normal"}
+{"t": 23.0252, "type": "turn_start", "turn": 3, "epoch": 3, "frame_seq": 192, "thinking": "low", "mode": "complete"}
+{"t": 26.9899, "type": "action_done", "epoch": 3, "cmd": "delta 0.01 0.04 -0.04 slow", "status": "fault", "fault": "proprio_stall", "steps": 23, "clocks": {"obs": 132.0, "net": 217.0, "inf": 1817.8, "line": 99.4, "disp": 0.1, "phys_resp": 0.6, "exec": 1830.4, "fb": null, "frame_to_disp": 2266.4}}
+{"t": 26.99, "type": "turn_done", "turn": 3, "epoch": 3, "parsed": 2, "reasoning_chars": 1464, "content": "delta 0.01 0.04 -0.04 slow\nreach o1:1 support slow"}
+{"t": 26.9902, "type": "turn_start", "turn": 4, "epoch": 4, "frame_seq": 236, "thinking": "low", "mode": "complete"}
+{"t": 29.8131, "type": "turn_done", "turn": 4, "epoch": 4, "parsed": 0, "reasoning_chars": 1839, "content": ""}
+{"t": 29.8133, "type": "turn_start", "turn": 5, "epoch": 5, "frame_seq": 262, "thinking": "low", "mode": "complete"}
+{"t": 32.0064, "type": "turn_done", "turn": 5, "epoch": 5, "parsed": 0, "reasoning_chars": 1747, "content": ""}
+{"t": 32.0066, "type": "turn_start", "turn": 6, "epoch": 6, "frame_seq": 284, "thinking": "low", "mode": "complete"}
+{"t": 33.6973, "type": "safety_denied", "epoch": 6, "cmd": "open o1:1", "reason": "open denied: gripper is 14.1cm above o1:1 support (max 8.5cm); descend with 'reach o1:1 support slow' first", "recovery": "hold_grasp"}
+{"t": 33.6974, "type": "turn_done", "turn": 6, "epoch": 6, "parsed": 1, "reasoning_chars": 1089, "content": "open o1:1"}
+{"t": 33.6975, "type": "turn_start", "turn": 7, "epoch": 7, "frame_seq": 301, "thinking": "low", "mode": "complete"}
+{"t": 36.8585, "type": "action_done", "epoch": 7, "cmd": "delta 0 0 -0.05 slow", "status": "fault", "fault": "proprio_stall", "steps": 15, "clocks": {"obs": 61.3, "net": 219.9, "inf": 1565.0, "line": 99.3, "disp": 0.1, "phys_resp": 0.7, "exec": 1276.7, "fb": null, "frame_to_disp": 1945.6}}
+{"t": 36.8588, "type": "turn_done", "turn": 7, "epoch": 7, "parsed": 2, "reasoning_chars": 1281, "content": "delta 0 0 -0.05 slow\nobserve"}
+{"t": 36.859, "type": "turn_start", "turn": 8, "epoch": 8, "frame_seq": 330, "thinking": "low", "mode": "complete"}
+{"t": 39.3763, "type": "turn_done", "turn": 8, "epoch": 8, "parsed": 0, "reasoning_chars": 1893, "content": ""}
+{"t": 39.3765, "type": "turn_start", "turn": 9, "epoch": 9, "frame_seq": 355, "thinking": "low", "mode": "complete"}
+{"t": 41.8524, "type": "action_done", "epoch": 9, "cmd": "delta 0 0 -0.05 slow", "status": "fault", "fault": "proprio_stall", "steps": 15, "clocks": {"obs": 60.9, "net": 223.1, "inf": 907.4, "line": 98.9, "disp": 0.1, "phys_resp": 0.6, "exec": 1246.5, "fb": null, "frame_to_disp": 1290.3}}
+{"t": 41.8526, "type": "turn_done", "turn": 9, "epoch": 9, "parsed": 2, "reasoning_chars": 677, "content": "delta 0 0 -0.05 slow\nobserve"}
+{"t": 41.8527, "type": "turn_start", "turn": 10, "epoch": 10, "frame_seq": 382, "thinking": "low", "mode": "complete"}
+{"t": 44.545, "type": "turn_done", "turn": 10, "epoch": 10, "parsed": 0, "reasoning_chars": 1756, "content": ""}
+{"t": 44.5452, "type": "turn_start", "turn": 11, "epoch": 11, "frame_seq": 408, "thinking": "low", "mode": "complete"}
+{"t": 46.5393, "type": "turn_done", "turn": 11, "epoch": 11, "parsed": 0, "reasoning_chars": 1876, "content": ""}
+{"t": 46.5395, "type": "turn_start", "turn": 12, "epoch": 12, "frame_seq": 426, "thinking": "low", "mode": "complete"}
+{"t": 48.6465, "type": "action_done", "epoch": 12, "cmd": "reach o1:1 support slow", "status": "budget", "fault": "", "steps": 2, "clocks": {"obs": 79.4, "net": 521.6, "inf": 1419.3, "line": 0.1, "disp": 0.1, "phys_resp": 0.6, "exec": 165.9, "fb": null, "frame_to_disp": 2020.5}}
+{"t": 48.6466, "type": "turn_done", "turn": 12, "epoch": 12, "parsed": 2, "reasoning_chars": 1060, "content": "reach o1:1 support slow\ndelta 0 0 -0.04 slow"}
+{"t": 48.6467, "type": "run_done", "status": "budget", "success": false, "turns": 12, "ttfm_ms": 1802.8, "wall_s": 42.823}

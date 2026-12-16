@@ -1,0 +1,12 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "butter"                       2799    485   1651     31      0      -   1633      0  ok
+2.1     2  reach o6:1 pregrasp normal           6601    552      0      0      0      1   4513  15395  completed
+2.2     2  reach o6:1 grasp slow                6601    552      0    699   3815      0   6043   9352  completed
+2.3     2  close o6:1 firm                      6601    552    699      0   9858      0   2631   6721  completed
+2.4     2  lift 0.12 slow                       6601    552    699      0  12489      1   6720      0  completed
+3.1     3  reach o1:1 preplace normal            327    441      0     48      0      1  11979      -  completed
+3.2     3  reach o1:1 support slow               327    441     48    696  11283      0   6923      -  completed
+3.3     3  open o1:1                             327    441    744      0  18207      0   3037      -  completed
+3.4     3  lift 0.10 normal                      327    441    744      0  21244      1   3400      -  completed
+3.5     3  done "Picked the butter and pla...    327    441    744      0  24644      -      0      -  done_claimed

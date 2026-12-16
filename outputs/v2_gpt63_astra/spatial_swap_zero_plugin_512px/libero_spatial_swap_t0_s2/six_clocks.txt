@@ -1,0 +1,22 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  move -0.075 0.155 1.020 normal        204   5092   1545    471      0      1   3753      1  completed
+1.2     1  observe                               204   5092   2016   1137   2616      -      0      1  observe
+2.1     2  move -0.040 0.030 0.900 normal        185   4789  22627    478      0      1   3049   2407  completed
+2.2     2  move -0.040 0.030 0.820 slow          185   4789  23790      1   2365      1   2406      0  fault
+2.3     2  close gentle                          185   4789  23791      0      -      -      -      -  flushed
+2.4     2  lift 0.12 slow                        185   4789  23791    405      -      -      -      -  flushed
+3.1     3  lift 0.12 normal                      170   4972   3921    199      1      1   2318   3343  completed
+3.2     3  move -0.185 0.175 1.030 normal        170   4972   4120    381   1937      1   3342      0  completed
+3.3     3  observe                               170   4972   4501    379   4900      -      0      0  observe
+4.1     4  move -0.065 0.145 0.980 normal        188   4816   2118    238      0      1   3330      1  completed
+4.2     4  observe                               188   4816   2357   1268   2062      -      0      1  observe
+5.1     5  move -0.034 0.139 0.955 slow          176   6958   3107    296      0      1   1224      1  completed
+5.2     5  observe                               176   6958   3799    828      1      -      0      0  observe
+6.1     6  delta -0.07 -0.07 -0.08 slow          218   4683  16633    396      1      1   4880      1  fault
+6.2     6  observe                               218   4683  17613    389      -      -      -      -  flushed
+7.1     7  close firm                            163   4611   1528      0      0      0   3455   3837  completed
+7.2     7  lift 0.12 slow                        163   4611   2104      0   2881      1   3836      0  completed
+7.3     7  observe                               163   4611   2104    474   6243      -      0      0  observe
+9.1     9  move 0.110 -0.035 1.030 normal      10164   4322   1568    215      0      1   4405      0  completed
+9.2     9  observe                             10164   4322   1784   1030   3375      -      0      0  observe

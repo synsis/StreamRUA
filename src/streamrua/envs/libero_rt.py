@@ -264,8 +264,10 @@ class LiberoRealtimeExecutor:
 
     def _push_frame(self) -> ProprioState:
         p = self._read_proprio()
-        av = _encode_png(self._last_obs["agentview_image"], annotate_axes=not self.pro)
-        wr = _encode_png(self._last_obs["robot0_eye_in_hand_image"], wrist_reticle=not self.pro)
+        # Show lightweight static camera-axis convention (-x/+x/-y/+y) & wrist reticle in standard or zero-plugin mode
+        show_axes = (not self.pro) or (not self.sam3_url)
+        av = _encode_png(self._last_obs["agentview_image"], annotate_axes=show_axes)
+        wr = _encode_png(self._last_obs["robot0_eye_in_hand_image"], wrist_reticle=show_axes)
         self.ring.push(
             t=p.t,
             sim_step=self._sim_step,
@@ -340,15 +342,19 @@ class LiberoRealtimeExecutor:
         ov, self._pending_override = self._pending_override, None
         return ov
 
+    def _phys_tick(self) -> int:
+        return (self._sim_step + self._idle_hold_steps) if self.realtime_1x else self._sim_step
+
     def _maybe_inject_override(self) -> None:
         if (
             self._override_injected
             or self.override_after_steps is None
             or not self.override_language
-            or self._sim_step < self.override_after_steps
+            or self._phys_tick() < self.override_after_steps
         ):
             return
         self._override_injected = True
+        t_inject = self.clock.now()
         # Only query SAM3 for genuinely NEW noun phrases not already tracked (avoids arm-occlusion scan corruption)
         new_phrases = [p for p in extract_noun_phrases(self.override_language) if p not in self._tracked_prompts]
         for p in new_phrases:
@@ -363,7 +369,7 @@ class LiberoRealtimeExecutor:
                 t=self.clock.now(),
                 img_size=self.camera_size,
             )
-        self._pending_override = (self.override_language, self.clock.now())
+        self._pending_override = (self.override_language, t_inject)
 
     def _select_disturb_joint(self, sim: Any) -> int | None:
         best_addr = None
@@ -389,7 +395,7 @@ class LiberoRealtimeExecutor:
         """Optional controlled mid-flight tabletop object shift (impulse or continuous drift, hidden from policy)."""
         if (
             self.disturb_after_steps is None
-            or self._sim_step < self.disturb_after_steps
+            or self._phys_tick() < self.disturb_after_steps
             or (self.disturb_shift_xy[0] == 0.0 and self.disturb_shift_xy[1] == 0.0)
         ):
             return
@@ -475,7 +481,7 @@ class LiberoRealtimeExecutor:
         elif done or self._sim_step >= self.max_episode_steps:
             self._done = True
         self._push_frame()
-        if count_as_active:
+        if count_as_active or self.realtime_1x:
             self._maybe_inject_override()
             self._maybe_inject_disturbance()
         return not self._done
@@ -543,7 +549,7 @@ class LiberoRealtimeExecutor:
             vel_clip = 0.55 if prof == "slow" else 0.80
             pos_tol = 0.008 if prof == "slow" else 0.014
             rot_tol = math.radians(8.0)
-            max_steps = 48 if (prof == "slow" or a.get("affordance") in ("pregrasp", "preplace")) else 36
+            max_steps = 64 if a.get("affordance") in ("pregrasp", "preplace") else (48 if prof == "slow" else 36)
 
             target_rot = _topdown_rotation(self._current_yaw_deg)
             if v == "reach" and a.get("affordance") in ("pregrasp", "grasp") and self._held_ref is None:
@@ -553,6 +559,12 @@ class LiberoRealtimeExecutor:
             stall_steps = 0
             prev_pos = np.asarray(self._last_proprio.eef_pos, dtype=float)
             slip_streak = 0
+            # Latched 3-phase transit clearance for loaded preplace:
+            # (1) pure vertical rise to z_transit, (2) lateral transit at z_transit, (3) latched descent to xyz.
+            is_transit_reach = v == "reach" and a.get("affordance") == "preplace" and self._held_ref is not None
+            z_clearance_margin = 0.09
+            z_transit = min(1.28, max(float(prev_pos[2]), float(xyz[2]) + z_clearance_margin)) if is_transit_reach else float(xyz[2])
+            transit_cleared = (not is_transit_reach) or (float(np.linalg.norm(xyz[:2] - prev_pos[:2])) <= 0.045)
 
             for _ in range(max_steps):
                 if cancel_ev.is_set() or self.is_done():
@@ -576,13 +588,16 @@ class LiberoRealtimeExecutor:
                 best_rot = min((target_rot, flipped), key=lambda r: (r * cur_rot.inv()).magnitude())
 
                 wp = xyz.copy()
-                if (
-                    v == "reach"
-                    and a.get("affordance") in ("pregrasp", "preplace")
-                    and (cur_pos[2] - xyz[2]) > 0.18
-                    and float(np.linalg.norm(xyz[:2] - cur_pos[:2])) > 0.09
-                ):
-                    wp[2] = max(xyz[2], cur_pos[2] - 0.01)
+                if not transit_cleared:
+                    xy_dist = float(np.linalg.norm(xyz[:2] - cur_pos[:2]))
+                    if xy_dist <= 0.045:
+                        transit_cleared = True
+                    elif cur_pos[2] < z_transit - 0.025:
+                        # Phase 1: Pure vertical rise before any horizontal transit
+                        wp = np.array([cur_pos[0], cur_pos[1], z_transit], dtype=float)
+                    else:
+                        # Phase 2: Horizontal transit at safe clearance height z_transit
+                        wp = np.array([xyz[0], xyz[1], z_transit], dtype=float)
 
                 delta = wp - cur_pos
                 goal_err = float(np.linalg.norm(xyz - cur_pos))

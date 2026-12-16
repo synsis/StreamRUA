@@ -1,0 +1,28 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o3:1 pregrasp normal           4504    970    774     25      0      1   6152  31729  completed
+1.2     1  reach o3:1 grasp slow                4504    970    799    612   5541      0   6066  25663  completed
+1.3     1  close o3:1 firm                      4504    970   1411      0  11607      0   8487  17176  completed
+1.4     1  lift 0.12 slow                       4504    970   1411      0  20094      1  17175      1  completed
+2.1     2  reach o2:1 preplace normal            379    312      0      1      0      1   4688  13636  completed
+2.2     2  reach o2:1 support slow               379    312      1    597   4092      1   6582   7054  completed
+2.3     2  open o2:1                             379    312    598      0  10674      0   3927   3126  completed
+2.4     2  lift 0.10 normal                      379    312    598      0  14601      1   3126      0  completed
+3.1     3  query "yellow and white mug"          409    444      0     32      0      -    926      0  ok
+4.1     4  reach o4:1 pregrasp normal           1812    636      0    175      0      1  13347  15836  completed
+4.2     4  reach o4:1 grasp slow                1812    636    175    646  12702      0   6158   9677  completed
+4.3     4  close o4:1 firm                      1812    636    821      0  18860      0   3579   6098  completed
+4.4     4  lift 0.12 slow                       1812    636    821      0  22439      1   6097      0  completed
+5.1     5  reach o1:1 preplace normal            296    367      0     56      1      2   8058  15052  completed
+5.2     5  reach o1:1 support slow               296    367     56    794   7265      1   7138   7914  completed
+5.3     5  open o1:1                             296    367    850      0  14404      0   4512   3402  completed
+5.4     5  lift 0.10 normal                      296    367    850      0  18915      1   3401      0  completed
+6.1     6  reach o3:1 pregrasp normal            304    360      0     32      0      1  15401      0  budget
+6.2     6  reach o3:1 grasp slow                 304    360     32    647      -      -      -      -  flushed
+6.3     6  close o3:1 firm                       304    360    679      0      -      -      -      -  flushed
+6.4     6  lift 0.12 slow                        304    360    679      0      -      -      -      -  flushed
+7.1     7  reach o3:1 pregrasp normal            299    435      0     20      0      1    954  11050  completed
+7.2     7  reach o3:1 grasp slow                 299    435     20    638    317      0   6090   4961  completed
+7.3     7  close o3:1 firm                       299    435    658      0   6407      0   4960      1  fault
+7.4     7  lift 0.12 slow                        299    435    658      0      -      -      -      -  flushed
+8.1     8  skill o3:1 "pick up the white m...    384    330      0     74      0    513  45475      -  completed

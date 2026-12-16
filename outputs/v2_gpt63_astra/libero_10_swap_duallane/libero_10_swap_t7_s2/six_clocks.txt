@@ -1,0 +1,20 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  reach o4:1 pregrasp normal           5044   4963  12758     88      1      2   6586  13266  completed
+1.2     1  reach o4:1 grasp slow                5044   4963  12847   1003   5584      1   5776   7489  completed
+1.3     1  close o4:1 firm                      5044   4963  13850      0  11360      0   2274   5215  completed
+1.4     1  lift 0.12 slow                       5044   4963  13851    630  13004      1   5214      1  completed
+2.1     2  reach o3:1 preplace normal            277   4735   1006    158      0      1  14237  14114  completed
+2.2     2  reach o3:1 support slow               277   4735   1164    991  13247      0   6120   7993  completed
+2.3     2  open o3:1                             277   4735   2155      0  19366      0   4494   3499  completed
+2.4     2  lift 0.10 normal                      277   4735   2156    602  23259      1   3498      0  completed
+4.1     4  reach o1:1 pregrasp normal          10456   5716   1140    551      0      1  12790  16769  completed
+4.2     4  reach o1:1 grasp slow               10456   5716   1690   1004  11788      1   5314  11454  completed
+4.3     4  close o1:1 firm                     10456   5716   2694      0  17102      0   2007   9447  completed
+4.4     4  lift 0.12 slow                      10456   5716   2694    654  18456      1   9446      1  completed
+5.1     5  reach o3:1 preplace normal            395   4255   1347    157      0      -      -      -  invalidated
+6.1     6  inspect o3:1                         6156   5525   1139    166      0      -    924      0  ok
+8.1     8  reach o3:1 preplace normal          25041   5172    874    127      0     73  12818      -  completed
+8.2     8  reach o3:1 support slow             25041   5172   1001   1134  11685      0   6960      -  completed
+8.3     8  open o3:1                           25041   5172   2135      0  18645      0   2707      -  task_done
+8.4     8  lift 0.10 normal                    25041   5172   2136    618      -      -      -      -  flushed

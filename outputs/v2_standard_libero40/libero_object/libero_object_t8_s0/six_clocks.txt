@@ -1,0 +1,12 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  query "chocolate pudding"            4797    368    167     57      0      -   3880      1  ok
+2.1     2  query "chocolate pudding box"        9269    381      0     45      0      -   2408      0  ok
+3.1     3  query "chocolate pudding box"       12104    360      0     34      0      -   3117      0  ok
+4.1     4  query "chocolate pudding box"       15617    368      0     34      0      -   2460      0  ok
+5.1     5  skill "pick up the chocolate pu...  18479    469      0     66      0    508  68938      1  completed
+6.1     6  reach o1:1 preplace normal           6832    348      0     30      0      1   7293      -  completed
+6.2     6  reach o1:1 support slow              6832    348     31    620   6674      1   6488      -  completed
+6.3     6  open o1:1                            6832    348    650      0  13162      0   2113      -  task_done
+6.4     6  lift 0.10 normal                     6832    348    651      0      -      -      -      -  flushed
+6.5     6  observe                              6832    348    651      0      -      -      -      -  flushed

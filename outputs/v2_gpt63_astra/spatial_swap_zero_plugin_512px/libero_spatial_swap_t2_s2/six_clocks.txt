@@ -1,0 +1,25 @@
+    #  ep  command                               obs    net    inf   line   disp  presp   exec     fb  status
+-------------------------------------------------------------------------------------------------------------------------
+1.1     1  move -0.085 -0.068 1.000 normal       201   5238   2501    431      0      1   7522      0  completed
+1.2     1  observe                               201   5238   2932    665   6857      -      0      0  observe
+2.1     2  delta 0.08 -0.08 -0.18 slow           184   5006  13705    471      0      1   4808      0  fault
+2.2     2  move -0.007 -0.149 0.839 slow         184   5006  14802    416      -      -      -      -  flushed
+2.3     2  close firm                            184   5006  15219      0      -      -      -      -  flushed
+2.4     2  lift 0.12 slow                        184   5006  15219    419      -      -      -      -  flushed
+3.1     3  move -0.070 0.045 1.015 normal        188   4635   4414    241      0      1   2913      1  completed
+3.2     3  observe                               188   4635   5072    415   2082      -      0      1  observe
+4.1     4  delta 0.06 0.06 -0.12 slow            302   7242  14742    444      0      1   9163      0  completed
+4.2     4  observe                               302   7242  15187   1056   8107      -      0      0  observe
+5.1     5  move -0.070 0.042 0.920 slow          162   4453   1552    274      0      1   2539      1  completed
+5.2     5  observe                               162   4453   1826    940   1600      -      0      1  observe
+7.1     7  lift 0.10 normal                    10756   6839   3494    282      0      1   2175   3119  completed
+7.2     7  move -0.205 -0.045 1.020 normal     10756   6839   3777    392   1783      0   3118      1  completed
+7.3     7  observe                             10756   6839   4169    388   4513      -      0      0  observe
+9.1     9  move -0.151 -0.081 1.015 normal     10706   4478   2014    338      0      1   1652      0  completed
+9.2     9  observe                             10706   4478   2352   1038    614      -      0      0  observe
+10.1    10  move -0.162 -0.078 0.920 slow         185   4570   2678    186      0      0   9963      1  completed
+10.2    10  observe                               185   4570   2864   1023   8940      -      0      0  observe
+11.1    11  delta -0.022 0.021 -0.018 slow        185   4663   2081    354      1      1   1441      -  budget
+11.2    11  close firm                            185   4663   2434    618      -      -      -      -  flushed
+11.3    11  lift 0.12 slow                        185   4663   3053      0      -      -      -      -  flushed
+11.4    11  observe                               185   4663   3053    412      -      -      -      -  flushed

@@ -1,0 +1,8 @@
+{"t": 8.1468, "type": "scene_init", "task": "open the middle drawer of the cabinet", "true_task": "open the middle drawer of the cabinet", "n_elements": 1, "elements": ["o1:1 cabinet @(0.033, -0.241, 1.108) z_top=1.127 rim=(-0.021, -0.163, 1.127) [free; pregrasp,grasp,preplace,support]"]}
+{"t": 8.1473, "type": "turn_start", "turn": 1, "epoch": 1, "frame_seq": 1, "thinking": "low", "mode": "stream_evidence"}
+{"t": 40.5688, "type": "action_done", "epoch": 1, "cmd": "skill o1:1 \"open the middle drawer of the cabinet\" 90", "status": "completed", "fault": "", "steps": 90, "clocks": {"obs": 3547.3, "net": 560.4, "inf": 317.5, "line": 64.4, "disp": 0.2, "phys_resp": 455.4, "exec": 31478.9, "fb": null, "frame_to_disp": 4489.8}}
+{"t": 40.5691, "type": "turn_done", "turn": 1, "epoch": 1, "parsed": 1, "reasoning_chars": 350, "content": "skill o1:1 \"open the middle drawer of the cabinet\" 90"}
+{"t": 40.5693, "type": "turn_start", "turn": 2, "epoch": 2, "frame_seq": 91, "thinking": "off", "mode": "stream_evidence"}
+{"t": 57.5288, "type": "action_done", "epoch": 2, "cmd": "skill o3:1 \"open the middle drawer of the cabinet\" 90", "status": "task_done", "fault": "", "steps": 55, "clocks": {"obs": 4203.6, "net": 432.8, "inf": 0.5, "line": 59.9, "disp": 0.2, "phys_resp": 419.6, "exec": 16466.0, "fb": null, "frame_to_disp": 4697.0}}
+{"t": 57.529, "type": "turn_done", "turn": 2, "epoch": 2, "parsed": 1, "reasoning_chars": 0, "content": "skill o3:1 \"open the middle drawer of the cabinet\" 90"}
+{"t": 57.5292, "type": "run_done", "status": "success", "success": true, "turns": 2, "ttfm_ms": 1398.1, "wall_s": 49.382}
