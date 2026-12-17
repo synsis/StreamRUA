@@ -9,10 +9,12 @@
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![Control](https://img.shields.io/badge/Control-7D_OSC__POSE_%2B_14D_Dual--Arm_IK-2ea44f.svg)](#architecture)
-[![Tests](https://img.shields.io/badge/Unit_Tests-26%2F26_Passing-brightgreen.svg)](#quickstart)
+[![Tests](https://img.shields.io/badge/Unit_Tests-36%2F36_Passing-brightgreen.svg)](#quickstart)
+[![Zero-Oracle](https://img.shields.io/badge/Zero--Oracle-Poisoned--Trap_Verified-0ea5e9.svg)](tests/test_poisoned_oracle.py)
+[![Project Page](https://img.shields.io/badge/Project_Page-GitHub_Pages-8b5cf6.svg)](https://synsis.github.io/StreamRUA/)
 [![Paper](https://img.shields.io/badge/Paper-main.pdf-b31b1b.svg)](paper/main.pdf)
 
-[main.pdf](paper/main.pdf) • [Demos](#live-full-duplex-dashboard-demos) • [Architecture](#architecture) • [Benchmark Results](#benchmark-results) • [Quickstart](#quickstart) • [ARCHITECTURE.md](docs/ARCHITECTURE.md) • [DSL_SPEC.md](docs/DSL_SPEC.md)
+[Project Page](https://synsis.github.io/StreamRUA/) • [main.pdf](paper/main.pdf) • [Demos](#live-full-duplex-dashboard-demos) • [Architecture](#architecture) • [Benchmark Results](#benchmark-results) • [Quickstart](#quickstart) • [ARCHITECTURE.md](docs/ARCHITECTURE.md) • [DSL_SPEC.md](docs/DSL_SPEC.md)
 
 </div>
 
@@ -27,14 +29,14 @@ All 157 canonical StreamRUA episodes run with **zero privileged simulator state*
 | **Paced 20 Hz Human Override** (`N=10`) | **70.0%** (`low`) / **60.0%** (`off`) | **16.7 s** (`off`) | **0.41 s** Ov.→Act | **19.6× faster** override action dispatch vs. turn-blocking (`8.09 s`), **290.9 ms** TTFM (`off`) |
 | **LIBERO-PRO 80** (`state=2`, 4 suites) | **63.8%** (`51/80`) | **25.7 s** | **4.36** turns | **#1 SR & #1 Speed** across 7 external baselines (**4.8×–40.2× faster** than turn-blocking RUAs; faster than standalone $\pi_{0.5}$ `28.2 s`) |
 | **CaP-Gym RoboSuite 1.5** (`25` tasks) | **92.0%** (`23/25`) | **58.4 s** | **3.52** turns | **+36.0 pp higher SR** & **11.7× faster** than matched-seed `Robo-Harness K1` (`56.0%`, `685.2 s`) |
-| **Official RoboDojo** (Isaac Sim 5.1, 14-DoF Pure RGB, 6 tasks × 2 seeds) | **75.0%** (`9/12`, score **77.1**) | **103.4 s** | **8.67** turns | Zero depth sensors; **27** stereo triangulations & **19** silent JIT re-binds (**+75 pp** & **1.7× faster** vs. Base) |
+| **Isaac Sim 5.1 Dual-Arm Pure-RGB** (14-DoF ARX-X5, 6 tasks × 2 seeds) | **75.0%** (`9/12`, score **77.1**) | **103.4 s** | **8.67** turns | Zero depth sensors; **27** stereo triangulations & **19** silent JIT re-binds (**+75 pp** & **1.7× faster** vs. Base) |
 | **Standard LIBERO 40** (`state=0`) | **62.5%** (`25/40`) | **29.9 s** | **4.60** turns | **9.0×–30.1× faster** than same-model external RUAs (`Fast-RUA 269.3 s`, `K1 900.9 s`) |
 
 ---
 
 ## Live Full-Duplex Dashboard Demos
 
-All four recordings below are **100% genuine live rollouts** with `DeepSeek-V4.1-Flash-1214`, zero privileged simulator state, and synchronized **StreamRUA SSE vs. Arm Motion** dual-track Gantt timelines driven verbatim by each run's `events.jsonl` Six-Clock timestamps (top row: **exact 1× real-time** paced 20 Hz LIBERO-PRO; bottom row: **2.0× playback** of multi-turn precision RoboSuite 1.5 and Official RoboDojo Isaac Sim 5.1 dual-arm pure-RGB rollouts):
+All four recordings below are **100% genuine live rollouts** with `DeepSeek-V4.1-Flash-1214`, zero privileged simulator state, and synchronized **StreamRUA SSE vs. Arm Motion** dual-track Gantt timelines driven verbatim by each run's `events.jsonl` Six-Clock timestamps (top row: **exact 1× real-time** paced 20 Hz LIBERO-PRO; bottom row: **2.0× playback** of multi-turn precision RoboSuite 1.5 and Isaac Sim 5.1 dual-arm 14-DoF pure-RGB rollouts):
 
 <table>
   <tr>
@@ -51,8 +53,8 @@ All four recordings below are **100% genuine live rollouts** with `DeepSeek-V4.1
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/demos/robodojo_stack_dashboard.gif" alt="Official RoboDojo Isaac Sim 5.1 Dual-Arm Pure-RGB Stacking Demo" width="100%" /><br />
-      <b>Official RoboDojo Dual-Arm 14-DoF Pure-RGB (Isaac Sim 5.1)</b><br />
+      <img src="assets/demos/robodojo_stack_dashboard.gif" alt="Isaac Sim 5.1 Dual-Arm 14-DoF Pure-RGB Stacking Demo" width="100%" /><br />
+      <b>Isaac Sim 5.1 Dual-Arm 14-DoF Pure-RGB (ARX-X5)</b><br />
       <sub>3-camera ARX-X5 <code>stack_blocks</code> (0 depth) • 2 stereo JIT re-binds • 5 turns • <b>48.3 s (100/100 WIN)</b> (2.0×)</sub>
     </td>
     <td align="center" width="50%">
@@ -135,9 +137,9 @@ Turn-blocking Robot-Use Agents freeze the robot until an entire Python script or
 
 <sub>*`CaP-X` RoboSuite uses a 10-trial protocol (10/10/10/4/9 recorded; 4/4 `nut_assembly` sandbox errors). †`cube_restack` runs with standard CLI `--thinking-policy low` (all other 4 tasks use `adaptive`). StreamRUA sweeps all three cube tasks (100%) and unlocks `nut_assembly` (80%) via non-privileged RGB-D 2D OBB alignment + Z-stall insertion and gripperless 6D `spill_wipe` (80%) via SVD horizontal plane sweeping.</sub>
 
-### 5. Dual-Arm Pure-RGB Official `RoboDojo` (Isaac Sim 5.1, 14-DoF ARX-X5, 6 Tasks × 2 Seeds = 12 Episodes)
+### 5. Dual-Arm Pure-RGB Manipulation in Isaac Sim 5.1 (14-DoF ARX-X5, 6 Tasks × 2 Seeds = 12 Episodes)
 
-| Task (Dimension) | Official Score (`Base → Full`) | **Full SR (%)** | Turns (`Base → Full`) | Wall s (`Base → Full`) | Full Stereo / JIT |
+| Task (Dimension) | Task Score (`Base → Full`) | **Full SR (%)** | Turns (`Base → Full`) | Wall s (`Base → Full`) | Full Stereo / JIT |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `general_pickup` (open) | 0.0 → **50.0** | 50.0 (1/2) | 7.0 → **5.0** | 106.8 → **61.3** (1.7×↓) | 4 / 4 |
 | `stack_blocks` (gen.) | 15.0 → **100.0** | **100.0** (2/2) | 17.0 → **5.0** | 174.2 → **57.4** (3.0×↓) | 4 / 4 |
@@ -147,10 +149,10 @@ Turn-blocking Robot-Use Agents freeze the robot until an entire Python script or
 | `stack_blocks_by_language` (open) | 20.0 → **100.0** | **100.0** (2/2) | 17.0 → **7.5** | 110.6 → **102.9** (1.1×↓) | 5 / 5 |
 | **Overall (12 Episodes)** | 6.7 → **77.1** | **75.0 (9/12)** | 15.92 → **8.67** | 174.9 → **103.4 (1.7×↓)** | **27 / 19** |
 
-<sub>Controlled same-codebase ablation on official pure-RGB 14-DoF ARX-X5 RoboDojo (none of the external single-arm RGB-D LIBERO/RoboSuite baselines natively support this Isaac Sim interface): <b>Base</b> = initial pure-RGB port (uncalibrated monocular priors, uncached 2×-Z stereo, CuRobo-first, straight-down IK, no <code>press</code>; 0/12 SR, 93 stereo / 30 re-binds); <b>Full</b> = StreamRUA with calibrated surface-Z cached stereo-JIT re-binding, close-in radial-tilt LM-IK, and closed-loop <code>press</code>.</sub>
+<sub>Controlled same-codebase ablation on a 6-task pure-RGB 14-DoF ARX-X5 Isaac Sim 5.1 dual-arm suite (none of the external single-arm RGB-D LIBERO/RoboSuite baselines natively support this bimanual Isaac Sim interface): <b>Base</b> = initial pure-RGB port (uncalibrated monocular priors, uncached 2×-Z stereo, CuRobo-first, straight-down IK, no <code>press</code>; 0/12 SR, 93 stereo / 30 re-binds); <b>Full</b> = StreamRUA with calibrated surface-Z cached stereo-JIT re-binding, close-in radial-tilt LM-IK, and closed-loop <code>press</code>.</sub>
 
 <p align="center">
-  <img src="paper/figures/suites_and_ablations.png" alt="LIBERO-PRO 80 Pareto, RoboSuite 25, and Dual-Arm Pure-RGB RoboDojo 12" width="98%" />
+  <img src="paper/figures/suites_and_ablations.png" alt="LIBERO-PRO 80 Pareto, RoboSuite 25, and Isaac Sim 5.1 Dual-Arm Pure-RGB 12" width="98%" />
 </p>
 
 ### 6. Controlled Ablations & Frontier Backend Transfer (`GPT-6.3-Astra` via `/v1/responses` SSE)
@@ -184,7 +186,7 @@ git clone https://github.com/synsis/StreamRUA.git
 cd StreamRUA
 pip install -e ".[dev]"
 
-# 1. Run all 26 offline async unit tests (parser, JIT re-binding, safety gate, OBB, RoboDojo v2, support patch)
+# 1. Run all 36 offline async unit tests (incl. poisoned-oracle zero-privilege traps, JIT re-binding, safety gate, OBB, bimanual IK)
 pytest -v tests/
 
 # 2. Reproduce paper tables and vector figures directly from verified outputs/
@@ -206,25 +208,33 @@ python scripts/run_libero_eval.py \
 
 ```text
 StreamRUA/
-├── assets/demos/           # Flagship dark-HUD dual-track dashboard demo GIFs (1x override, 1x JIT, RoboDojo, RoboSuite)
+├── assets/demos/           # Flagship dark-HUD dual-track dashboard demo GIFs (1x override, 1x JIT, Isaac Sim dual-arm, RoboSuite)
 ├── paper/                  # LaTeX source (main.tex, body.tex, references.bib), vector figures, and compiled main.pdf
-├── docs/                   # Architecture, Robot DSL specification, and design notes
-├── src/streamrua/          # Full-duplex streaming runtime, Scene Table, SafetyGate, EvidenceAdmission, LIBERO/RoboSuite/RoboDojo adapters
-├── scripts/                # Multimodal SSE probe, LIBERO/RoboSuite/RoboDojo eval runners, aggregator, figure & GIF generators
+├── docs/                   # GitHub Pages showcase (index.html), Architecture, Robot DSL specification, and design notes
+├── src/streamrua/          # Full-duplex streaming runtime, Scene Table, SafetyGate, EvidenceAdmission, LIBERO/RoboSuite/Isaac Sim adapters
+├── scripts/                # Multimodal SSE probe, LIBERO/RoboSuite/Isaac Sim eval runners, aggregator, figure & GIF generators
 ├── outputs/                # Curated verified evaluation logs & baselines JSON powering every paper table and figure
-└── tests/                  # 26 offline async unit tests
+└── tests/                  # 36 offline async unit tests (including poisoned-oracle zero-privilege verification)
 ```
 
 ---
 
-## Citation & Acknowledgements
+## Citation & Provenance
 
-StreamRUA builds on ideas from streaming Computer-Use Agents ([Freefall](https://github.com/walidboulanouar/freefall) / OpenAI Skydive) and non-privileged Robot-Use Agents ([FlashRUA](https://arxiv.org/abs/2612.13580), `arXiv:2612.13580`). If you find this work useful, please cite:
+StreamRUA explicitly builds on two foundations—our prior queue-amortized Robot-Use Agent harness ([FlashRUA](https://arxiv.org/abs/2612.13580), `arXiv:2612.13580`) and streaming Computer-Use Agents ([Freefall](https://github.com/walidboulanouar/freefall) / OpenAI Skydive). To keep component attribution transparent:
+
+| Provenance | Components |
+| :--- | :--- |
+| **Inherited from [FlashRUA](https://arxiv.org/abs/2612.13580)** | Deterministic 0-ms proprioceptive reflexes (`empty_grasp`, `proprio_slip`, `proprio_stall`), camera-unbiased symmetric $\operatorname{mid}(p_5, p_{95})$ RGB-D centroiding, grasp-to-center eccentricity tracking ($\Delta_{\text{grasp}}$), and modular attachment of a frozen $\pi_{0.5}$ VLA lane over unmodified `OSC_POSE`. *(Note: on static LIBERO-PRO 80 using the same `deepseek-v41-flash-1214` endpoint with `reasoning_effort="high"` + Visual Spotter, FlashRUA reports `70.0%` SR in `188 s` / `9.5` calls, whereas StreamRUA prioritizes `7.3×` lower wall-clock latency at `25.7 s` and live dynamic/override responsiveness.)* |
+| **Adapted from [Freefall](https://github.com/walidboulanouar/freefall)** | Newline-delimited SSE command dispatch (`LineParser`), versioned element table pattern, overlapped pre-execution `SafetyGate` architecture, and the Six Per-Action Clocks schema (`app_response` → `phys_resp`). |
+| **New in StreamRUA** | Commit-time Per-Line 3D Evidence Contracts with silent JIT 3D pose re-binding (local drift `<= 3.5–6.0 cm`, continuous 20 Hz approach refresh, and one-time pure-RGB monocular-to-stereo calibration within `8.0 cm` XY / `10.0 cm` Z bounds), mid-stream SSE `aclose()` preemption on `>6.0 cm` shifts or live human instruction overrides under paced 20 Hz simulation, pre-execution release-height gating on DSL `open` (`hold_grasp`), and Adaptive Turn Thinking (`low` on Turn 1/fault/stage-end, `off` on clean continuations). |
+
+If you find this work useful, please cite:
 
 ```bibtex
 @article{yao2026streamrua,
   title   = {StreamRUA: Full-Duplex Streaming Robot-Use Agents},
-  author  = {Yao, Lin},
+  author  = {Yao, Lin and Ma, Jian and Zhang, Junbiao and Lan, Yuanzhe and Sun, Nuo and Wang, Rui and Yi, Xiaohan and Sun, Shizhao},
   year    = {2026},
   url     = {https://github.com/synsis/StreamRUA}
 }

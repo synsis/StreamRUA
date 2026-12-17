@@ -97,7 +97,7 @@ def make_arch_diagram() -> None:
     # Top Row: Main Full-Duplex Pipeline (generous 0.62 gaps between outer borders)
     box(
         0.18, 2.82, 2.22, 1.84, "1. Live Ring & Scene Table",
-        "RGB-D or Pure-RGB Stereo + Proprio\nNon-privileged SAM3 SoM (o1..)\nVersioned o<id>:<inc> 3D table\nBBox midpoint + rim/OBB geometry\nZero privileged simulator state",
+        "20 Hz RGB (2-cam) + Proprio Ring\nEvent/periodic SAM3 RGB-D SoM\nVersioned o<id>:<inc> 3D table\nBBox midpoint + rim/OBB geometry\nZero privileged simulator state",
         "#eff6ff", "#2563eb", "#1d4ed8",
     )
 
@@ -109,7 +109,7 @@ def make_arch_diagram() -> None:
 
     box(
         6.16, 2.82, 2.38, 1.84, "3. Evidence & Safety Gate",
-        "Up to K=6 lines in Q on '\\n'\nB1: Silent JIT Re-Bind (<=3.5cm)\nB2: Epoch Preempt (inc / fault)\nB3: DSL 'open' -> hold_grasp\nKinematic fast-path (no VLM)",
+        "Up to K=6 lines in Q on '\\n'\nB1: Silent JIT Re-Bind (3.5-6.0cm)\nB2: Epoch Preempt (inc / fault)\nB3: DSL 'open' -> hold_grasp\nDeterministic fast-path (no VLM)",
         "#fffbeb", "#d97706", "#b45309",
     )
 
@@ -119,12 +119,12 @@ def make_arch_diagram() -> None:
         "#fdf2f8", "#db2777", "#be185d", pad=0.05, pad_top=0.10,
     )
     box(
-        9.42, 3.63, 2.84, 0.78, "Lane A: Geometric & Bimanual IK",
-        "7D/6D OSC_POSE or 14D ARX-X5 IK\n20 Hz refresh | slip/stall | grasp offset",
+        9.42, 3.63, 2.84, 0.78, "Lane A: Geometric OSC_POSE",
+        "7D/6D OSC_POSE (zero training)\n20 Hz table poll | slip/stall | offset",
         "#ffffff", "#e11d48", "#9f1239", title_fs=8.1, body_fs=7.0, pad=0.03, pad_top=0.09, body_gap=0.33,
     )
     box(
-        9.42, 2.74, 2.84, 0.74, "Lane B: VLA Skill (pi0.5)",
+        9.42, 2.74, 2.84, 0.74, "Lane B: VLA Skill (pi0.5, LIBERO)",
         "Bounded 5-step chunks | workspace guard\n20 Hz cancel_ev preempt | SAM3 refresh",
         "#faf5ff", "#9333ea", "#6b21a8", title_fs=8.1, body_fs=7.0, pad=0.03, pad_top=0.08, body_gap=0.31,
     )
@@ -152,8 +152,8 @@ def make_arch_diagram() -> None:
     box(
         0.18, 0.14, 12.22, 0.62,
         "Six Per-Action Robotics Clocks (Monotonic Timestamps — Logged Independently)",
-        "[1] obs (frame->req)   |   [2] stream (net+inf+line)   |   [3] disp (L1: 0 ms; L2+: queue+gate+rebind)   |   [4] phys_resp   |   [5] exec   |   [6] fb",
-        "#f1f5f9", "#64748b", "#0f172a", title_fs=8.3, body_fs=7.5, pad_top=0.10, body_gap=0.34,
+        "[1] obs (frame->req)  |  [2] stream (net+inf+line)  |  [3] disp (L1: 0.2-0.3 ms; L2+: queue+gate+rebind)  |  [4] phys_resp  |  [5] exec  |  [6] fb",
+        "#f1f5f9", "#64748b", "#0f172a", title_fs=8.3, body_fs=7.3, pad_top=0.10, body_gap=0.34,
     )
 
     # Forward pipeline arrows (starting/ending cleanly at outer box edges x +/- 0.05)
@@ -317,24 +317,35 @@ def make_dynamic_realtime_figure() -> None:
     fig, axes = plt.subplots(1, 3, figsize=(11.6, 3.35))
 
     # Panel A: 1x RT 20Hz Continuous Drift (2.9 cm, matched thinking=low, N=10)
+    # Use twin y-axes to avoid plotting dimensionless counts and wall-clock seconds on one scale
     ax = axes[0]
+    ax_w = ax.twinx()
     cats = ["Queue\nInval.", "JIT\nRe-Binds", "Mean\nTurns", "Wall\n(s)"]
-    g_vals = [dg_low["total_invalidated"], dg_low["total_rebound"], dg_low["mean_turns"], dg_low["mean_wall_s"]]
-    s_vals = [ds_low["total_invalidated"], ds_low["total_rebound"], ds_low["mean_turns"], ds_low["mean_wall_s"]]
-    x = np.arange(len(cats))
+    g_cnt = [dg_low["total_invalidated"], dg_low["total_rebound"], dg_low["mean_turns"]]
+    s_cnt = [ds_low["total_invalidated"], ds_low["total_rebound"], ds_low["mean_turns"]]
+    x_cnt = np.arange(3)
     w = 0.36
-    b1 = ax.bar(x - w / 2, g_vals, w, label="Global Flush (50% SR)", color="#f59e0b")
-    b2 = ax.bar(x + w / 2, s_vals, w, label="StreamRUA JIT (50% SR)", color="#2563eb")
+    b1 = ax.bar(x_cnt - w / 2, g_cnt, w, label="Global Flush (50% SR)", color="#f59e0b")
+    b2 = ax.bar(x_cnt + w / 2, s_cnt, w, label="StreamRUA JIT (50% SR)", color="#2563eb")
     for r in b1:
-        ax.text(r.get_x() + r.get_width() / 2, r.get_height() + 0.6, f"{r.get_height():.1f}", ha="center", va="bottom", fontsize=7.6)
+        ax.text(r.get_x() + r.get_width() / 2, r.get_height() + 0.5, f"{r.get_height():.1f}", ha="center", va="bottom", fontsize=7.5)
     for r in b2:
-        ax.text(r.get_x() + r.get_width() / 2, r.get_height() + 0.6, f"{r.get_height():.1f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#1d4ed8")
-    ax.set_xticks(x)
+        ax.text(r.get_x() + r.get_width() / 2, r.get_height() + 0.5, f"{r.get_height():.1f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#1d4ed8")
+    ax.axvline(2.5, color="#cbd5e1", linestyle="--", linewidth=0.9)
+    bw1 = ax_w.bar(3 - w / 2, dg_low["mean_wall_s"], w, color="#f59e0b", alpha=0.82, hatch="//", edgecolor="#b45309", linewidth=0.6)
+    bw2 = ax_w.bar(3 + w / 2, ds_low["mean_wall_s"], w, color="#2563eb", alpha=0.82, hatch="//", edgecolor="#1e40af", linewidth=0.6)
+    ax_w.text(3 - w / 2, dg_low["mean_wall_s"] + 0.7, f"{dg_low['mean_wall_s']:.1f}s", ha="center", va="bottom", fontsize=7.4)
+    ax_w.text(3 + w / 2, ds_low["mean_wall_s"] + 0.7, f"{ds_low['mean_wall_s']:.1f}s", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color="#1d4ed8")
+    ax.set_xticks(np.arange(4))
     ax.set_xticklabels(cats)
-    ax.set_ylabel("Count / Seconds (N=10)")
-    ax.set_ylim(0, 39.0)
+    ax.set_ylabel("Count / Turns (N=10)")
+    ax.set_ylim(0, 29.0)
+    ax_w.set_ylabel("Mean Wall-Clock (s)", color="#475569", fontsize=8.0)
+    ax_w.set_ylim(0, 42.0)
+    ax_w.tick_params(axis="y", labelcolor="#475569", labelsize=7.5)
+    ax_w.spines["top"].set_visible(False)
     ax.set_title("(a) 1x RT 20Hz Continuous Drift (low)")
-    ax.legend(frameon=False, loc="upper left", fontsize=7.8)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.45, 1.0), fontsize=7.4)
 
     # Panel B: 1x RT 20Hz Mid-Flight Human Override (4 arms, N=10) — Exact injection -> first post-override action
     ax = axes[1]
@@ -423,8 +434,8 @@ def make_dynamic_realtime_figure() -> None:
     ]
     y = np.arange(len(clk_labels))
     h = 0.36
-    ax.barh(y - h / 2, v_off, h, label="Sim-Paused (off)", color="#3b82f6")
-    ax.barh(y + h / 2, v_rt, h, label="1x RT 20Hz (off)", color="#10b981")
+    ax.barh(y - h / 2, v_off, h, label="Sim-Paused (off) [1st]", color="#3b82f6")
+    ax.barh(y + h / 2, v_rt, h, label="1x RT 20Hz (off) [2nd]", color="#10b981")
     for yi, a, b in zip(y, v_off, v_rt):
         mx = max(a, b)
         sa = f"{a:.1f}" if a < 10 else f"{a:.0f}"
@@ -446,7 +457,7 @@ def make_dynamic_realtime_figure() -> None:
 
 
 def make_suites_and_ablations_figure() -> None:
-    """Figure 3: Full 80-task LIBERO-PRO Pareto, Cross-Sim RoboSuite 25, & Dual-Arm Pure-RGB RoboDojo 12."""
+    """Figure 3: Full 80-task LIBERO-PRO Pareto, Cross-Sim RoboSuite 25, & Controlled Ablations."""
     vb = json.loads((OUT_ROOT / "verified_baselines.json").read_text(encoding="utf-8"))
     pro = vb["libero_pro_80_s2"]["ds1214_same_model_swap_task"]
 
@@ -470,7 +481,8 @@ def make_suites_and_ablations_figure() -> None:
     # Compute standalone pi0.5 PRO-80 exact raw mean wall and SR from embedded episode rows
     pi_rows = []
     for sp in sorted((OUT_ROOT / "v2_pi05_standalone_pro80").glob("*/summary.json")):
-        pi_rows.extend(json.loads(sp.read_text(encoding="utf-8")).get("episodes", []))
+        d_pi = json.loads(sp.read_text(encoding="utf-8"))
+        pi_rows.extend(d_pi.get("rows", d_pi.get("episodes", [])))
     pi_wall = sum(r["wall_s"] for r in pi_rows) / len(pi_rows) if pi_rows else 28.25
     pi_sr = 100.0 * sum(1 for r in pi_rows if r.get("success")) / len(pi_rows) if pi_rows else 17.5
 
@@ -491,7 +503,7 @@ def make_suites_and_ablations_figure() -> None:
     # Highlight StreamRUA
     ax.scatter(wall_pro80, sr_pro80, s=155, marker="*", color="#2563eb", edgecolor="#0f172a", linewidth=0.8, zorder=5)
     ax.annotate(
-        f"StreamRUA (#1)\n({sr_pro80:.1f}%, {wall_pro80:.1f}s)\n[4.8x-40.2x faster]",
+        f"StreamRUA (#1)\n({sr_pro80:.1f}%, {wall_pro80:.1f}s)\n[4.8x-40.2x vs RUAs]",
         (wall_pro80, sr_pro80),
         xytext=(9, 4),
         textcoords="offset points",
@@ -530,7 +542,7 @@ def make_suites_and_ablations_figure() -> None:
 
     x = np.arange(len(rs_labels))
     w = 0.27
-    ax.bar(x - w, cx_sr, w, label="CaP-X* (40%, ds1017)", color="#cbd5e1")
+    ax.bar(x - w, cx_sr, w, label="CaP-X* (39.5%, 43t, ds1017)", color="#cbd5e1")
     ax.bar(x, k1_sr, w, label="K1 (56%, 685s)", color="#f59e0b")
     b3 = ax.bar(x + w, st_sr, w, label=f"StreamRUA ({st_tot_sr:.0f}%, {st_tot_wl:.0f}s)", color="#2563eb")
     for idx, (r3, sr, wl) in enumerate(zip(b3, st_sr, st_wl)):
@@ -542,44 +554,31 @@ def make_suites_and_ablations_figure() -> None:
     ax.set_title(f"(b) Cross-Sim RoboSuite 25 ({st_tot_sr:.0f}% SR)")
     ax.legend(frameon=False, loc="upper center", fontsize=6.8, ncol=2, columnspacing=0.8, handlelength=1.3)
 
-    # Panel C: Official RoboDojo Dual-Arm ARX-X5 (Pure RGB, Isaac Sim 5.1, 12 eps) — Base vs Stereo-JIT Full
+    # Panel C: Controlled Dispatch & Plugin Ablations (Spatial-Swap N=10)
     ax = axes[2]
-    rd_tasks = [
-        ("general_pickup", "Pickup"),
-        ("stack_blocks", "Blocks"),
-        ("stack_bowls", "Bowls"),
-        ("press_by_number", "Press#"),
-        ("put_bottles_into_dustbin", "Bottles"),
-        ("stack_blocks_by_language", "LangBlk"),
+    ab_specs = [
+        ("Full\n(adapt)", "exp3_spatial_swap_stream_adaptive", "#16a34a"),
+        ("Comp.\n(low)", "exp3_spatial_swap_complete_low", "#94a3b8"),
+        ("Stream\n(off)", "exp3_spatial_swap_stream_off", "#2563eb"),
+        ("w/o SoM\n(adapt)", "v2_plugin_ablations/no_som_adaptive", "#0ea5e9"),
+        ("w/o SoM\n(off)", "v2_plugin_ablations_v2/no_som_off", "#f59e0b"),
+        ("w/o SAM3\n(adapt)", "v2_plugin_ablations_v2/no_sam3_fair", "#ef4444"),
     ]
-    rd_v1 = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((OUT_ROOT / "v2_robodojo_12ep").glob("*/summary.json"))]
-    rd_v3 = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((OUT_ROOT / "v3_robodojo_12ep").glob("*/summary.json"))]
-    v1_sc, v3_sc, v3_wl = [], [], []
-    for tkey, _ in rd_tasks:
-        e1 = [e for e in rd_v1 if e.get("task_name") == tkey]
-        e3 = [e for e in rd_v3 if e.get("task_name") == tkey]
-        v1_sc.append(sum(e["score"] for e in e1) / max(1, len(e1)))
-        v3_sc.append(sum(e["score"] for e in e3) / max(1, len(e3)))
-        v3_wl.append(sum(e["wall_s"] for e in e3) / max(1, len(e3)))
-    v1_tot_sc = sum(e["score"] for e in rd_v1) / len(rd_v1)
-    v1_tot_wl = sum(e["wall_s"] for e in rd_v1) / len(rd_v1)
-    v3_tot_sr = 100.0 * sum(1 for e in rd_v3 if e["success"]) / len(rd_v3)
-    v3_tot_sc = sum(e["score"] for e in rd_v3) / len(rd_v3)
-    v3_tot_wl = sum(e["wall_s"] for e in rd_v3) / len(rd_v3)
-
-    x = np.arange(len(rd_tasks))
-    w = 0.36
-    ax.bar(x - w / 2, v1_sc, w, label=f"Base Pure-RGB/CuRobo (score {v1_tot_sc:.1f}, {v1_tot_wl:.0f}s)", color="#94a3b8")
-    b2 = ax.bar(x + w / 2, v3_sc, w, label=f"StreamRUA Full ({v3_tot_sr:.0f}% SR, {v3_tot_sc:.1f}, {v3_tot_wl:.0f}s)", color="#2563eb")
-    for r2, sc, wl in zip(b2, v3_sc, v3_wl):
-        sc_lbl = f"{sc:.1f}" if (sc % 1) else f"{sc:.0f}"
-        ax.text(r2.get_x() + r2.get_width() / 2, sc + 2.2, f"{sc_lbl}\n{wl:.0f}s", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color="#1d4ed8")
+    ab_labels = [s[0] for s in ab_specs]
+    ab_aggs = [load_agg(s[1]) for s in ab_specs]
+    ab_srs = [a["sr_pct"] for a in ab_aggs]
+    ab_cols = [s[2] for s in ab_specs]
+    x = np.arange(len(ab_labels))
+    bars = ax.bar(x, ab_srs, 0.56, color=ab_cols)
+    for rect, a in zip(bars, ab_aggs):
+        sr = a["sr_pct"]
+        wl = a["mean_wall_s"]
+        ax.text(rect.get_x() + rect.get_width() / 2, sr + 2.5, f"{sr:.0f}%\n{wl:.1f}s", ha="center", va="bottom", fontsize=7.0, fontweight="bold")
     ax.set_xticks(x)
-    ax.set_xticklabels([t[1] for t in rd_tasks], fontsize=7.6)
-    ax.set_ylabel("Official RoboDojo Score (0-100)")
-    ax.set_ylim(0, 145)
-    ax.set_title("(c) Dual-Arm Pure-RGB RoboDojo (14-DoF)")
-    ax.legend(frameon=False, loc="upper center", fontsize=6.7, ncol=1)
+    ax.set_xticklabels(ab_labels, fontsize=7.3)
+    ax.set_ylabel("Spatial-Swap SR (%, N=10)")
+    ax.set_ylim(0, 108)
+    ax.set_title("(c) Controlled Dispatch & Plugin Ablations")
 
     fig.tight_layout(pad=0.8)
     fig.savefig(FIG_DIR / "suites_and_ablations.pdf", bbox_inches="tight")
