@@ -169,9 +169,15 @@ class StreamRUABrain:
         return "off"
 
     def _is_repeat_blocked(self, cmd: Command) -> bool:
+        # Only actions that actually executed with physical steps count towards the
+        # repeat/stuck streak (see _record_executed_action); do not mutate here.
         i = len(self._turn_actions)
-        self._turn_actions.append(cmd.canonical)
-        return self._repeat_streak >= 1 and self._turn_actions == self._prev_actions[: i + 1]
+        candidate = self._turn_actions + [cmd.canonical]
+        return self._repeat_streak >= 1 and candidate == self._prev_actions[: i + 1]
+
+    def _record_executed_action(self, cmd: Command, receipt) -> None:
+        if getattr(receipt, "status", None) == "completed" and int(getattr(receipt, "steps_executed", 0) or 0) > 0:
+            self._turn_actions.append(cmd.canonical)
 
     async def _dispatch_one(
         self,
@@ -334,6 +340,7 @@ class StreamRUABrain:
         timing.extra["steps"] = receipt.steps_executed
         if receipt.fault_code:
             timing.extra["fault"] = receipt.fault_code
+        self._record_executed_action(cmd, receipt)
 
         if self._ttfm_ms is None and receipt.steps_executed > 0:
             self._ttfm_ms = round(((timing.phys_resp_t or timing.dispatched_t) - self._run_t0) * 1000.0, 1)
@@ -849,8 +856,11 @@ class StreamRUABrain:
                 result.success = True
                 break
 
-            # Update repeat-streak stuck detector
-            if self._turn_actions:
+            # Update repeat-streak stuck detector (inspect/observe turns reset the streak)
+            if self._turn_inspects > 0:
+                self._repeat_streak = 0
+                self._prev_actions = []
+            elif self._turn_actions:
                 progressed = self.ring.changes > changes0
                 if self._turn_actions == self._prev_actions and not progressed:
                     self._repeat_streak += 1
