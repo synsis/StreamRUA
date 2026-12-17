@@ -264,7 +264,7 @@ Regime & Method & SR (\%) & TTFM (ms) & Wall (s) & Turns & Reb / Inv / Pre & Ov.
 \subsection{Multi-Suite LIBERO-PRO (80), Standard LIBERO (40), RoboSuite (25), and RoboDojo (42)}
 \label{sec:exp_suites}
 
-Tables~\ref{tab:pro80}, \ref{tab:std_robosuite}, and~\ref{tab:robodojo} and Figures~\ref{fig:suites} and~\ref{fig:robodojo} evaluate full-system performance across 187 canonical multi-simulator benchmark tasks.
+Tables~\ref{tab:pro80}, \ref{tab:std_robosuite}, and~\ref{tab:robodojo} and Figure~\ref{fig:suites} evaluate full-system performance across 187 canonical multi-simulator benchmark tasks.
 
 \paragraph{Full 80-Task \textsc{LIBERO-PRO} (\texttt{state=2}).}
 Table~\ref{tab:pro80} and Figure~\ref{fig:suites}(a) reveal a sharp accuracy--latency separation. Standalone $\pi_{0.5}$ degrades severely under OOD object swaps and novel task phrasings, whereas StreamRUA establishes the best accuracy--latency Pareto point across all seven external baselines—driven by terse multi-line DSL turns (requiring far fewer VLM calls than single-step or code-sandbox RUAs), adaptive thinking, and incremental SSE dispatch (with pure streaming isolated at 1.66$\times$ in Table~\ref{tab:ablations}). Gains concentrate on \textsc{Spatial} and \textsc{Goal}, where metric 3D grounding resolves visually identical objects and Lane~B handles articulated doors/stoves; residual errors concentrate on \textsc{Long-10}, where multi-stage articulated sub-tasks still bottleneck the frozen $\pi_{0.5}$ checkpoint (SafetyGate actively intercepted 11 premature mid-air releases during \textsc{Long-10}). Relative to our own slower turn-blocking prior work FlashRUA~\cite{yao2026flashrua}—which reaches 70.0\% on \textsc{LIBERO-PRO} 80 using \texttt{reasoning\_effort="high"} and an added \texttt{glm-5-3-flash} Visual Spotter (9.5 calls, 188\,s)—StreamRUA explicitly trades 6.2\,pp of heavy static deliberation accuracy for 7.3$\times$ lower wall-clock time and real-time dynamic preemption.
@@ -335,37 +335,32 @@ Method & Lift & Stack & Restack & Nut & Wipe & \textbf{Overall SR (\%)} & Turns 
 \end{table}
 
 \paragraph{Dual-Arm Pure-RGB \textsc{RoboDojo} in Isaac Sim 5.1 (42-Task Full Suite \& 12-Episode Ablation).}
-Table~\ref{tab:robodojo} and Figure~\ref{fig:robodojo} evaluate StreamRUA on all 42 canonical \textsc{RoboDojo} tasks across five dimensions using strictly calibrated pure RGB (zero depth sensors, 42/42 valid, 0 runtime errors). With intra-episode KV history and \texttt{Kimi-K3.1}, StreamRUA reaches \textbf{20.00\% 5-Dim Macro SR / 24.87 Macro Score} in \textbf{7.2\,min/ep} (429.6\,s, 20.4 turns)—running \textbf{13.8$\times$ faster} than published \texttt{uni-robot-agent} (\texttt{DeepSeek}, 21.39\% / 27.11 at 99.2\,min/ep) and \textbf{1.69$\times$ faster} than our heavier queue-blocking \texttt{FlashRUA v4.6} reference (\texttt{DeepSeek-V4.1-Flash-1214}, \texttt{high} reasoning, 26.25\% / 32.81 at 12.1\,min/ep), while leading Long-Horizon (12.5\% / 20.00 vs.\ 4.2\% / 14.79 and 0.0\% / 12.19). On the controlled 6-task $\times$ 2-seed pure-RGB component ablation (\texttt{DeepSeek-V4.1-Flash-1214}, Table~\ref{tab:robodojo}B), replacing uncalibrated monocular priors and straight-down IK (\emph{Base}: 0/12 SR, score 6.7, 174.9\,s) with calibrated surface-$z$ cached stereo-JIT re-binding, radial-tilt analytical LM-IK, and closed-loop \texttt{press} (\emph{Full}) lifts performance to \textbf{75.0\% SR (9/12, score 77.1)} at \textbf{103.4\,s} (1.7$\times$ faster, executing 27 stereo triangulations and 19 silent JIT re-binds).
+Table~\ref{tab:robodojo} evaluates StreamRUA on all 42 canonical \textsc{RoboDojo} tasks across five dimensions using strictly calibrated pure RGB (zero depth sensors, 42/42 valid, 0 runtime errors). With intra-episode KV history and \texttt{Kimi-K3.1}, StreamRUA reaches \textbf{20.00\% 5-Dim Macro SR / 24.87 Macro Score} in \textbf{7.2\,min/ep} (429.6\,s, 20.4 turns)—running \textbf{13.8$\times$ faster} than published \texttt{uni-robot-agent} (\texttt{DeepSeek}, 21.39\% / 27.11 at 99.2\,min/ep) and \textbf{1.69$\times$ faster} than our heavier queue-blocking \texttt{FlashRUA v4.6} reference (\texttt{DeepSeek-V4.1-Flash-1214}, \texttt{high} reasoning, 26.25\% / 32.81 at 12.1\,min/ep), while leading Long-Horizon (12.5\% / 20.00 vs.\ 4.2\% / 14.79 and 0.0\% / 12.19). On the controlled 6-task $\times$ 2-seed pure-RGB component ablation (\texttt{DeepSeek-V4.1-Flash-1214}, Table~\ref{tab:robodojo}B), replacing uncalibrated monocular priors and straight-down IK (\emph{Base}: 0/12 SR, score 6.7, 174.9\,s) with calibrated surface-$z$ cached stereo-JIT re-binding, radial-tilt analytical LM-IK, and closed-loop \texttt{press} (\emph{Full}) lifts performance to \textbf{75.0\% SR (9/12, score 77.1)} at \textbf{103.4\,s} (1.7$\times$ faster, executing 27 stereo triangulations and 19 silent JIT re-binds).
 
 \begin{table}[t]
 \centering
 \caption{\textbf{Dual-arm pure-RGB \textsc{RoboDojo} in Isaac Sim 5.1 (14-DoF ARX-X5, zero depth sensors).} (A) Official full 42-task 5-dimension benchmark (SR\% / native score). (B) Controlled 6-task $\times$ 2-seed (12-episode) same-codebase pure-RGB component ablation (\texttt{DeepSeek-V4.1-Flash-1214}).}
 \label{tab:robodojo}
+\small
+\setlength{\tabcolsep}{4pt}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
-\multicolumn{8}{l}{\textbf{(A) Official Full 42-Task 5-Dimension \textsc{RoboDojo} Benchmark (Zero Depth, Zero Privileged State)}} \\
-Method (Model) & Gen.\ (12) & Mem.\ (6) & Prec.\ (8) & Long (8) & Open (8) & \textbf{5-Dim Macro SR / Score} & Mean Wall \\
+\multicolumn{8}{l}{\textbf{(A) Official Full 42-Task 5-Dimension \textsc{RoboDojo} Benchmark (Zero Depth, No Privileged State)}} \\
+Method & Gen.\ (12) & Mem.\ (6) & Prec.\ (8) & Long (8) & Open (8) & \textbf{Macro SR / Score} & Wall \\
 \midrule
-\texttt{uni-robot-agent} (\texttt{DeepSeek}, pub.)~\cite{yuan2026unirobot} & 16.7 / 20.35 & 36.1 / 38.33 & \textbf{6.3 / 16.25} & 4.2 / 14.79 & \textbf{43.8 / 45.83} & 21.39\% / 27.11 & 99.2\,min \\
-\texttt{FlashRUA v4.6} (\texttt{DS-1214}, \texttt{high}, 84 eps)~\cite{yao2026flashrua} & \textbf{25.0 / 27.71} & \textbf{75.0 / 81.67} & 0.0 / 11.25 & 0.0 / 12.19 & 31.3 / 31.25 & \textbf{26.25\% / 32.81} & 12.1\,min \\
-\rowcolor{ourrow}\textbf{StreamRUA (Ours, \texttt{Kimi-K3.1}, +KV Hist.)} & 16.7 / 17.08 & 33.3 / 39.17 & 0.0 / 10.62 & \textbf{12.5 / 20.00} & 37.5 / 37.50 & \textbf{20.00\% / 24.87} & \textbf{7.2\,min} \\
+\texttt{uni-robot-agent} (DS)~\cite{yuan2026unirobot} & 16.7 / 20.4 & 36.1 / 38.3 & \textbf{6.3 / 16.3} & 4.2 / 14.8 & \textbf{43.8 / 45.8} & 21.39\% / 27.11 & 99.2\,min \\
+\texttt{FlashRUA v4.6} (DS, \texttt{high})~\cite{yao2026flashrua} & \textbf{25.0 / 27.7} & \textbf{75.0 / 81.7} & 0.0 / 11.3 & 0.0 / 12.2 & 31.3 / 31.3 & \textbf{26.25\% / 32.81} & 12.1\,min \\
+\rowcolor{ourrow}\textbf{StreamRUA} (\texttt{Kimi}, +Hist.) & 16.7 / 17.1 & 33.3 / 39.2 & 0.0 / 10.6 & \textbf{12.5 / 20.0} & 37.5 / 37.5 & \textbf{20.00\% / 24.87} & \textbf{7.2\,min} \\
 \midrule
-\multicolumn{8}{l}{\textbf{(B) Controlled 6-Task $\times$ 2-Seed (12-Episode) Pure-RGB Component Ablation (\texttt{DeepSeek-V4.1-Flash-1214})}} \\
-Variant & \texttt{pickup} & \texttt{stack\_blk} & \texttt{stack\_bwl} & \texttt{press\_num} & \texttt{bottles} & \texttt{stack\_lang} & \textbf{Overall SR / Score (Wall)} \\
+\multicolumn{8}{l}{\textbf{(B) Controlled 6-Task $\times$ 2-Seed (12-Episode) Pure-RGB Ablation (\texttt{DeepSeek-V4.1-Flash-1214})}} \\
+Variant & \texttt{pickup} & \texttt{stack\_blk} & \texttt{stack\_bwl} & \texttt{press\_num} & \texttt{bottles} & \texttt{stack\_lang} & \textbf{SR / Score (Wall)} \\
 \midrule
-Base (uncal.\ mono., no \texttt{press}, straight IK) & 0.0 & 15.0 & 0.0 & 0.0 & 5.0 & 20.0 & 0.0\% (0/12) / 6.7 (174.9\,s) \\
-\rowcolor{ourrow}\textbf{Full (stereo-JIT, tilt LM-IK, \texttt{press})} & \textbf{50.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{12.5} & \textbf{100.0} & \textbf{75.0\% (9/12) / 77.1 (103.4\,s)} \\
+Base (uncal.\ mono., straight IK) & 0.0 & 15.0 & 0.0 & 0.0 & 5.0 & 20.0 & 0.0\% / 6.7 (174.9\,s) \\
+\rowcolor{ourrow}\textbf{Full (stereo-JIT, tilt IK, \texttt{press})} & \textbf{50.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{12.5} & \textbf{100.0} & \textbf{75.0\% / 77.1 (103.4\,s)} \\
 \bottomrule
 \end{tabular}}
 \end{table}
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.96\textwidth]{figures/robodojo_42_overview.pdf}
-    \caption{\textbf{Full 42-task 5-dimension pure-RGB \textsc{RoboDojo} benchmark (Isaac Sim 5.1, 14-DoF ARX-X5).} (a) Per-dimension native scores comparing published \texttt{uni-robot-agent} (\texttt{DeepSeek}), queue-blocking \texttt{FlashRUA v4.6} (\texttt{DeepSeek-V4.1-Flash-1214}, \texttt{high}), and streaming StreamRUA (\texttt{Kimi-K3.1}, +KV History). (b) Speed vs.\ 5-Dim Macro Score Pareto: StreamRUA runs \textbf{13.8$\times$ faster} than \texttt{uni-robot-agent} (7.2 vs.\ 99.2\,min/ep) and 1.69$\times$ faster than \texttt{FlashRUA v4.6} (12.1\,min/ep) with zero depth sensors.}
-    \label{fig:robodojo}
-\end{figure*}
 
 \subsection{Controlled Streaming, Plugin, SafetyGate, and Protocol-Transfer Ablations}
 \label{sec:exp_ablations}

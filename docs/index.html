@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StreamRUA: Full-Duplex Streaming Robot-Use Agents</title>
-  <meta name="description" content="Full-duplex line-streaming dual-lane runtime for 3D Robot-Use Agents with sub-300 ms TTFM, commit-time 3D Evidence Contracts, silent JIT pose re-binding, and mid-stream aclose() preemption." />
+  <meta name="description" content="Full-duplex line-streaming dual-lane runtime for 3D Robot-Use Agents with sub-300 ms TTFM, commit-time 3D Evidence Contracts, silent JIT pose re-binding, and mid-stream SSE preemption." />
   <style>
     :root {
       --bg: #0b1220;
@@ -203,7 +203,7 @@
       <div class="pill-top">Full-Duplex Line-Streaming Runtime • Zero Privileged State • Zero Policy Training</div>
       <h1>StreamRUA: Full-Duplex Streaming Robot-Use Agents</h1>
       <p class="subtitle">
-        Line-by-Line SSE Robot DSL &bull; Commit-Time 3D Evidence Contracts &bull; Silent JIT Pose Re-Binding &bull; Mid-Stream <code>aclose()</code> Preemption &bull; Bounded Chunk-Interruptible VLA Skill Lane
+        Line-by-Line SSE Robot DSL &bull; Commit-Time 3D Evidence Contracts &bull; Silent JIT Pose Re-Binding &bull; Mid-Stream SSE Preemption &bull; Bounded Chunk-Interruptible VLA Skill Lane
       </p>
       <div class="authors">
         <strong>Lin Yao<sup>1,2</sup>, Jian Ma<sup>2</sup>, Junbiao Zhang<sup>2</sup>, Yuanzhe Lan<sup>2</sup>, Nuo Sun<sup>2</sup>, Rui Wang<sup>2</sup>, Xiaohan Yi<sup>2</sup>, Shizhao Sun<sup>2,*</sup></strong>
@@ -254,7 +254,7 @@
           <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/assets/demos/override_dashboard.gif" alt="Mid-Flight Human Override 1x Demo" loading="lazy" />
           <div class="demo-cap">
             <h3><span class="tag rt">1× Real-Time</span>Mid-Flight Human Override (20 Hz)</h3>
-            <p>LIBERO-PRO Spatial-Swap &bull; Live <code>aclose()</code> preemption + 0.5 ms turn-boundary handoff &bull; 3 turns &bull; <strong>13.5 s WIN</strong></p>
+            <p>LIBERO-PRO Spatial-Swap &bull; Live mid-stream preemption + 0.5 ms turn-boundary handoff &bull; 3 turns &bull; <strong>13.5 s WIN</strong></p>
           </div>
         </div>
         <div class="demo-card">
@@ -296,12 +296,12 @@
           <p>Absorbs local drifts (&le;3.5 cm grasp) and pure-RGB stereo triangulations in place at commit time with zero planner wakeups (22 &rarr; 0 invalidations).</p>
         </div>
         <div class="pillar">
-          <h3>3. Mid-Stream <code>aclose()</code> &amp; SafetyGate</h3>
+          <h3>3. Mid-Stream Preemption &amp; SafetyGate</h3>
           <p>Revokes epochs on &gt;6 cm shifts, 0-ms proprioceptive faults, or human overrides; guards irreversible <code>open</code> releases via <code>hold_grasp</code> recovery.</p>
         </div>
         <div class="pillar">
-          <h3>4. Zero-Oracle Equivalence</h3>
-          <p>Verified by poisoned-oracle runtime traps (0 violations across <code>body_xpos</code>, <code>objects_dict</code>, <code>geom_xpos</code>) and 54/54 offline unit tests.</p>
+          <h3>4. No Privileged State</h3>
+          <p>Operates solely on camera RGB/RGB-D observations and robot proprioception—zero simulator ground-truth poses and zero policy retraining across LIBERO, RoboSuite, and Isaac Sim.</p>
         </div>
       </div>
       <div class="fig-card">
@@ -319,110 +319,81 @@
       <div class="tbl-wrap">
         <table>
           <thead>
-            <tr><th>Method</th><th>Spatial</th><th>Object</th><th>Goal</th><th>Long-10</th><th>PRO-80 (%)</th><th>Calls/Turns</th><th>Wall (s)</th><th>Speedup</th></tr>
+            <tr><th>Method</th><th>Spatial</th><th>Object</th><th>Goal</th><th>Long-10</th><th>Overall SR (%)</th><th>Mean Wall (s)</th><th>Speedup</th></tr>
           </thead>
           <tbody>
-            <tr><td>&pi;<sub>0.5</sub> (standalone VLA)</td><td>50.0</td><td>5.0</td><td>15.0</td><td>0.0</td><td>17.5 (14/80)</td><td>&mdash;</td><td>28.2</td><td>1.1×</td></tr>
-            <tr><td><code>CaP-X</code></td><td>0.0</td><td>5.0</td><td>5.0</td><td>0.0</td><td>2.5 (2/80)</td><td>2.5*</td><td>124.1</td><td>4.8×</td></tr>
-            <tr><td><code>uni-robot-agent</code></td><td>30.0</td><td>40.0</td><td>30.0</td><td>20.0</td><td>30.0 (24/80)</td><td>81.4</td><td>379.6</td><td>14.8×</td></tr>
-            <tr><td><code>CaPtain-Harness</code></td><td>60.0</td><td>80.0</td><td>35.0</td><td>15.0</td><td>47.5 (38/80)</td><td>50.9</td><td>525.7</td><td>20.4×</td></tr>
-            <tr><td><code>HexaShell</code></td><td>55.0</td><td>95.0</td><td>30.0</td><td>45.0</td><td>56.3 (45/80)</td><td>40.4</td><td>438.8</td><td>17.1×</td></tr>
-            <tr><td><code>Robo-Harness K1</code></td><td>55.0</td><td>90.0</td><td>50.0</td><td>35.0</td><td>57.5 (46/80)</td><td>37.0</td><td>1,034.7</td><td>40.2×</td></tr>
-            <tr><td><code>Fast-RUA</code></td><td>60.0</td><td><strong>100.0</strong></td><td>30.0</td><td><strong>50.0</strong></td><td>60.0 (48/80)</td><td>26.0</td><td>460.7</td><td>17.9×</td></tr>
-            <tr class="ours"><td>StreamRUA (Ours)</td><td>80.0</td><td>80.0</td><td>65.0</td><td>30.0</td><td>63.8 (51/80)</td><td>4.36</td><td>25.7</td><td>1.0× (Fastest)</td></tr>
+            <tr><td>&pi;<sub>0.5</sub> (standalone VLA)</td><td>50.0</td><td>5.0</td><td>15.0</td><td>0.0</td><td>17.5 (14/80)</td><td>28.2</td><td>1.1×</td></tr>
+            <tr><td><code>CaP-X</code></td><td>0.0</td><td>5.0</td><td>5.0</td><td>0.0</td><td>2.5 (2/80)</td><td>124.1</td><td>4.8×</td></tr>
+            <tr><td><code>uni-robot-agent</code></td><td>30.0</td><td>40.0</td><td>30.0</td><td>20.0</td><td>30.0 (24/80)</td><td>379.6</td><td>14.8×</td></tr>
+            <tr><td><code>CaPtain-Harness</code></td><td>60.0</td><td>80.0</td><td>35.0</td><td>15.0</td><td>47.5 (38/80)</td><td>525.7</td><td>20.4×</td></tr>
+            <tr><td><code>HexaShell</code></td><td>55.0</td><td>95.0</td><td>30.0</td><td>45.0</td><td>56.3 (45/80)</td><td>438.8</td><td>17.1×</td></tr>
+            <tr><td><code>Robo-Harness K1</code></td><td>55.0</td><td>90.0</td><td>50.0</td><td>35.0</td><td>57.5 (46/80)</td><td>1,034.7</td><td>40.2×</td></tr>
+            <tr><td><code>Fast-RUA</code></td><td>60.0</td><td><strong>100.0</strong></td><td>30.0</td><td><strong>50.0</strong></td><td>60.0 (48/80)</td><td>460.7</td><td>17.9×</td></tr>
+            <tr class="ours"><td>StreamRUA (Ours)</td><td><strong>80.0</strong></td><td>80.0</td><td><strong>65.0</strong></td><td>30.0</td><td><strong>63.8 (51/80)</strong></td><td><strong>25.7</strong></td><td><strong>1.0× (Fastest)</strong></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="footnote">All external RUA rows share the identical frozen <code>DeepSeek-V4.1-Flash-1214</code> backbone. Even with &pi;<sub>0.5</sub> disabled (<code>w/o &pi;0.5</code>), pure-geometric StreamRUA achieves 60.0% (48/80), tying <code>Fast-RUA</code> without any VLA plugin.</p>
 
-      <h3>2. Standard LIBERO (40 Tasks: 10 per Suite, <code>state=0</code>)</h3>
+      <h3>2. Standard LIBERO (40 Tasks: 10 per Suite)</h3>
       <div class="tbl-wrap">
         <table>
           <thead>
-            <tr><th>Method</th><th>Spatial</th><th>Object</th><th>Goal</th><th>Long-10</th><th>Overall SR (%)</th><th>Calls/Turns</th><th>Wall (s)</th><th>Speedup</th></tr>
+            <tr><th>Method</th><th>Spatial</th><th>Object</th><th>Goal</th><th>Long-10</th><th>Overall SR (%)</th><th>Mean Wall (s)</th><th>Speedup</th></tr>
           </thead>
           <tbody>
-            <tr><td>&pi;<sub>0.5</sub> Standalone Ref. (<code>state=1</code>)</td><td>100.0</td><td>100.0</td><td>90.0</td><td>90.0</td><td><strong>95.0</strong> (38/40)</td><td>&mdash;</td><td>60.6</td><td>2.2×</td></tr>
-            <tr><td><code>HexaShell</code> Ref. (<code>state=1</code>, <code>ds1017</code>)</td><td>40.0</td><td>80.0</td><td>30.0</td><td>20.0</td><td>42.5 (17/40)</td><td>30.4</td><td>206.7</td><td>7.6×</td></tr>
-            <tr><td><code>Robo-Harness K1</code> Ref. (<code>state=1</code>)</td><td>60.0</td><td>80.0</td><td>50.0</td><td>50.0</td><td>60.0 (24/40)</td><td>38.8</td><td>900.9</td><td>33.3×</td></tr>
-            <tr><td><code>Fast-RUA</code> Ref. (<code>state=1</code>)</td><td>50.0</td><td>100.0</td><td>80.0</td><td>60.0</td><td>72.5 (29/40)</td><td>26.4</td><td>269.3</td><td>9.9×</td></tr>
-            <tr><td>StreamRUA (Stateless Dual-Lane, <code>state=0</code>)</td><td>80.0</td><td>80.0</td><td>70.0</td><td>20.0</td><td>62.5 (25/40)</td><td><strong>4.60</strong></td><td>29.9</td><td>1.1×</td></tr>
-            <tr class="ours"><td>StreamRUA (+KV History, Lane A, <code>state=0</code>)</td><td><strong>90.0</strong></td><td>70.0</td><td><strong>80.0</strong></td><td><strong>30.0</strong></td><td><strong>67.5 (27/40)</strong></td><td>5.48</td><td><strong>27.1</strong></td><td><strong>1.0× (Fastest)</strong></td></tr>
+            <tr><td>&pi;<sub>0.5</sub> (standalone VLA, <code>state=1</code>)</td><td>100.0</td><td>100.0</td><td>90.0</td><td>90.0</td><td><strong>95.0</strong> (38/40)</td><td>60.6</td><td>2.2×</td></tr>
+            <tr><td><code>HexaShell</code> (<code>state=1</code>, <code>ds1017</code>)</td><td>40.0</td><td>80.0</td><td>30.0</td><td>20.0</td><td>42.5 (17/40)</td><td>206.7</td><td>7.6×</td></tr>
+            <tr><td><code>Robo-Harness K1</code> (<code>state=1</code>)</td><td>60.0</td><td>80.0</td><td>50.0</td><td>50.0</td><td>60.0 (24/40)</td><td>900.9</td><td>33.3×</td></tr>
+            <tr><td><code>Fast-RUA</code> (<code>state=1</code>)</td><td>50.0</td><td>100.0</td><td>80.0</td><td>60.0</td><td>72.5 (29/40)</td><td>269.3</td><td>9.9×</td></tr>
+            <tr class="ours"><td>StreamRUA (Ours, <code>state=0</code>, no &pi;<sub>0.5</sub>)</td><td><strong>90.0</strong></td><td>70.0</td><td><strong>80.0</strong></td><td>30.0</td><td><strong>67.5 (27/40)</strong></td><td><strong>27.1</strong></td><td><strong>1.0× (Fastest)</strong></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="footnote">Enabling <code>--enable-history</code> with <code>adaptive (high&rarr;low)</code> lifts pure Lane A (zero &pi;<sub>0.5</sub> calls) by +5.0 pp while cutting mean wall-clock to 27.1 s (9.9&times;&ndash;33.3&times; faster than same-model external RUAs).</p>
 
-      <h3>3. Cross-Simulator CaP-Gym RoboSuite 1.5 (25 Tasks: 5 Tasks &times; 5 Seeds)</h3>
+      <h3>3. CaP-Gym RoboSuite 1.5 (25 Tasks: 5 Tasks &times; 5 Seeds)</h3>
       <div class="tbl-wrap">
         <table>
           <thead>
-            <tr><th>Method</th><th>Lift</th><th>Stack</th><th>Restack</th><th>Nut</th><th>Wipe</th><th>Overall SR (%)</th><th>Calls/Turns</th><th>Wall (s)</th><th>Speedup</th></tr>
+            <tr><th>Method</th><th>Lift</th><th>Stack</th><th>Restack</th><th>Nut</th><th>Wipe</th><th>Overall SR (%)</th><th>Mean Wall (s)</th><th>Speedup</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>CaP-X</code> Ref. (<code>ds1017</code>, 43 trials)</td><td>30.0</td><td>50.0</td><td>0.0</td><td>0.0</td><td><strong>100.0</strong></td><td>39.5 (17/43)</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
-            <tr><td><code>Robo-Harness K1</code> (matched 25)</td><td><strong>100.0</strong></td><td><strong>100.0</strong></td><td>80.0</td><td>0.0</td><td>0.0</td><td>56.0 (14/25)</td><td>38.0</td><td>685.2</td><td>11.7×</td></tr>
-            <tr class="ours"><td>StreamRUA (Ours, matched 25)</td><td>100.0</td><td>100.0</td><td>100.0&dagger;</td><td>80.0</td><td>80.0</td><td>92.0 (23/25)</td><td>3.52</td><td>58.4</td><td>1.0× (Fastest)</td></tr>
+            <tr><td><code>CaP-X</code> (<code>ds1017</code>, 43 trials)</td><td>30.0</td><td>50.0</td><td>0.0</td><td>0.0</td><td><strong>100.0</strong></td><td>39.5 (17/43)</td><td>&mdash;</td><td>&mdash;</td></tr>
+            <tr><td><code>Robo-Harness K1</code> (matched 25)</td><td><strong>100.0</strong></td><td><strong>100.0</strong></td><td>80.0</td><td>0.0</td><td>0.0</td><td>56.0 (14/25)</td><td>685.2</td><td>11.7×</td></tr>
+            <tr class="ours"><td>StreamRUA (Ours, matched 25)</td><td><strong>100.0</strong></td><td><strong>100.0</strong></td><td><strong>100.0</strong></td><td><strong>80.0</strong></td><td>80.0</td><td><strong>92.0 (23/25)</strong></td><td><strong>58.4</strong></td><td><strong>1.0× (Fastest)</strong></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="footnote">&dagger;<code>cube_restack</code> uses standard CLI <code>--thinking-policy low</code> (all other four tasks use <code>adaptive</code>).</p>
-
-      <h3>4a. Official Full 42-Task RoboDojo Benchmark (Isaac Sim 5.1, Dual-Arm 14-DoF ARX-X5, Pure RGB)</h3>
-      <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr><th>Method (Model)</th><th>Gen. (12)</th><th>Mem. (6)</th><th>Prec. (8)</th><th>Long (8)</th><th>Open (8)</th><th>5-Dim Macro SR / Score</th><th>Mean Wall</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>uni-robot-agent</code> (<code>DeepSeek</code>, pub.)</td><td>16.7 / 20.35</td><td>36.1 / 38.33</td><td><strong>6.3 / 16.25</strong></td><td>4.2 / 14.79</td><td><strong>43.8 / 45.83</strong></td><td>21.39% / 27.11</td><td>99.2 min</td></tr>
-            <tr><td><code>FlashRUA v4.6</code> (<code>DS-1214</code>, <code>high</code>, 84 eps)</td><td><strong>25.0 / 27.71</strong></td><td><strong>75.0 / 81.67</strong></td><td>0.0 / 11.25</td><td>0.0 / 12.19</td><td>31.3 / 31.25</td><td><strong>26.25% / 32.81</strong></td><td>12.1 min (727 s)</td></tr>
-            <tr class="ours"><td>StreamRUA (Ours, <code>Kimi-K3.1</code>, <code>+KV History</code>)</td><td>16.7 / 17.08</td><td>33.3 / 39.17</td><td>0.0 / 10.62</td><td><strong>12.5 / 20.00</strong></td><td>37.5 / 37.50</td><td>20.00% / 24.87</td><td><strong>7.2 min (429.6 s)</strong></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="footnote">Full 42-task canonical RoboDojo benchmark (42/42 valid, 0 errors, zero depth). StreamRUA runs <strong>13.8&times; faster</strong> than <code>uni-robot-agent (DeepSeek)</code> and <strong>1.69&times; faster</strong> than <code>FlashRUA v4.6</code> while leading Long-Horizon.</p>
       <div class="fig-card">
-        <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/assets/figures/robodojo_42_overview.png" alt="RoboDojo 42-Task 5-Dimension Breakdown and Speed Pareto" loading="lazy" />
+        <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/paper/figures/suites_and_ablations.png" alt="LIBERO-PRO 80 Pareto, RoboSuite 25, and Controlled Ablations" loading="lazy" />
       </div>
 
-      <h3>4b. Controlled 6-Task &times; 2-Seed (12-Episode) RoboDojo Pure-RGB Ablation (<code>DeepSeek-V4.1-Flash-1214</code>)</h3>
+      <h3>4. RoboDojo Full Suite (42 Tasks, Isaac Sim 5.1, Dual-Arm 14-DoF Pure RGB)</h3>
       <div class="tbl-wrap">
         <table>
           <thead>
-            <tr><th>Task (Dimension)</th><th>Score (Base &rarr; Full)</th><th>Full SR (%)</th><th>Turns (Base &rarr; Full)</th><th>Wall s (Base &rarr; Full)</th><th>Full Stereo / JIT</th></tr>
+            <tr><th>Method (Model)</th><th>Gen. (12)</th><th>Mem. (6)</th><th>Prec. (8)</th><th>Long (8)</th><th>Open (8)</th><th>5-Dim Macro SR / Score</th><th>Mean Wall</th><th>Speedup</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>general_pickup</code> (open)</td><td>0.0 &rarr; <strong>50.0</strong></td><td>50.0 (1/2)</td><td>7.0 &rarr; <strong>5.0</strong></td><td>106.8 &rarr; <strong>61.3</strong></td><td>4 / 4</td></tr>
-            <tr><td><code>stack_blocks</code> (gen.)</td><td>15.0 &rarr; <strong>100.0</strong></td><td><strong>100.0</strong> (2/2)</td><td>17.0 &rarr; <strong>5.0</strong></td><td>174.2 &rarr; <strong>57.4</strong></td><td>4 / 4</td></tr>
-            <tr><td><code>stack_bowls</code> (gen.)</td><td>0.0 &rarr; <strong>100.0</strong></td><td><strong>100.0</strong> (2/2)</td><td>18.5 &rarr; <strong>9.0</strong></td><td>272.8 &rarr; <strong>107.0</strong></td><td>3 / 3</td></tr>
-            <tr><td><code>press_by_number</code> (mem.)</td><td>0.0 &rarr; <strong>100.0</strong></td><td><strong>100.0</strong> (2/2)</td><td>16.0 &rarr; <strong>7.0</strong></td><td>289.0 &rarr; <strong>120.6</strong></td><td>6 / 0</td></tr>
-            <tr><td><code>put_bottles_into_dustbin</code> (long)</td><td>5.0 &rarr; <strong>12.5</strong></td><td>0.0 (0/2)</td><td>20.0 &rarr; <strong>18.5</strong></td><td>96.2 &rarr; 171.1</td><td>5 / 3</td></tr>
-            <tr><td><code>stack_blocks_by_language</code> (open)</td><td>20.0 &rarr; <strong>100.0</strong></td><td><strong>100.0</strong> (2/2)</td><td>17.0 &rarr; <strong>7.5</strong></td><td>110.6 &rarr; <strong>102.9</strong></td><td>5 / 5</td></tr>
-            <tr class="ours"><td>Overall (12 Episodes)</td><td>6.7 &rarr; 77.1</td><td>75.0 (9/12)</td><td>15.92 &rarr; 8.67</td><td>174.9 &rarr; 103.4 (1.7×)</td><td>27 / 19</td></tr>
+            <tr><td><code>uni-robot-agent</code> (<code>DeepSeek</code>)</td><td>16.7 / 20.35</td><td>36.1 / 38.33</td><td><strong>6.3 / 16.25</strong></td><td>4.2 / 14.79</td><td><strong>43.8 / 45.83</strong></td><td>21.39% / 27.11</td><td>99.2 min</td><td>13.8×</td></tr>
+            <tr><td><code>FlashRUA v4.6</code> (<code>DS-1214</code>, <code>high</code>)</td><td><strong>25.0 / 27.71</strong></td><td><strong>75.0 / 81.67</strong></td><td>0.0 / 11.25</td><td>0.0 / 12.19</td><td>31.3 / 31.25</td><td><strong>26.25% / 32.81</strong></td><td>12.1 min</td><td>1.7×</td></tr>
+            <tr class="ours"><td>StreamRUA (Ours, <code>Kimi-K3.1</code>)</td><td>16.7 / 17.08</td><td>33.3 / 39.17</td><td>0.0 / 10.62</td><td><strong>12.5 / 20.00</strong></td><td>37.5 / 37.50</td><td><strong>20.00% / 24.87</strong></td><td><strong>7.2 min</strong></td><td><strong>1.0× (Fastest)</strong></td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="fig-card">
-        <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/paper/figures/dynamic_realtime.png" alt="Dynamic 20Hz Main Battlefield" loading="lazy" />
+        <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/paper/figures/dynamic_realtime.png" alt="Dynamic Disturbances, Human Override, and Six-Clock Latency" loading="lazy" />
       </div>
-      <div class="fig-card">
-        <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/paper/figures/suites_and_ablations.png" alt="LIBERO-PRO 80 Pareto, RoboSuite 25, and Controlled Dispatch & Plugin Ablations" loading="lazy" />
-      </div>
-      <div class="fig-card">
-        <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/paper/figures/kv_history_and_std40.png" alt="Standard LIBERO 40 Pure Lane A Lift and KV-History vs Turn-2+ Thinking Decoupling" loading="lazy" />
-      </div>
+      <p class="footnote">For full component ablations (streaming vs. blocking, KV episodic history vs. Turn-2+ thinking, SoM/SAM3/&pi;<sub>0.5</sub> plugins, SafetyGate, RoboDojo 6-task pure-RGB ablation, and <code>GPT-6.3-Astra</code> transfer), see <a href="https://arxiv.org/abs/2612.26902">arXiv:2612.26902</a>.</p>
     </section>
 
     <section id="bibtex">
       <h2>Citation</h2>
       <div class="bib-box">
         <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('bib-text').innerText); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy', 1500);">Copy</button>
-        <pre id="bib-text" style="margin:0;">@article{yao2026streamrua,
+        <pre id="bib-text" style="margin:0;">@misc{yao2026streamrua,
   title         = {StreamRUA: Full-Duplex Streaming Robot-Use Agents},
   author        = {Yao, Lin and Ma, Jian and Zhang, Junbiao and Lan, Yuanzhe and Sun, Nuo and Wang, Rui and Yi, Xiaohan and Sun, Shizhao},
-  journal       = {arXiv preprint arXiv:2612.26902},
   year          = {2026},
   eprint        = {2612.26902},
   archivePrefix = {arXiv},
