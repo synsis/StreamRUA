@@ -97,14 +97,14 @@ def make_arch_diagram() -> None:
     # Top Row: Main Full-Duplex Pipeline (generous 0.62 gaps between outer borders)
     box(
         0.18, 2.82, 2.22, 1.84, "1. Live Ring & Scene Table",
-        "20 Hz RGB (2-cam) + Proprio Ring\nEvent/periodic SAM3 RGB-D SoM\nVersioned o<id>:<inc> 3D table\nBBox midpoint + rim/OBB geometry\nZero privileged simulator state",
+        "20 Hz RGB-D / Pure-RGB + Proprio\nEvent/periodic SAM3 + Stereo SoM\nVersioned o<id>:<inc> 3D table\nBBox midpoint + rim/OBB geometry\nZero privileged simulator state",
         "#eff6ff", "#2563eb", "#1d4ed8",
     )
 
     box(
         3.12, 2.82, 2.32, 1.84, "2. Streaming VLM Planner",
-        "SSE token-to-line streaming\nDual-Speed: off / low / adaptive\nGeo: reach o3:1 pregrasp\\n\nVLA: skill \"open drawer\" 90\\n\n121.9 ms Line-1 (thinking=off)",
-        "#f0fdf4", "#16a34a", "#15803d",
+        "SSE token-to-line streaming\nThinking: off/low/med/high/adapt\nOptional KV episodic history\nGeo: reach o3:1 pregrasp\\n\nVLA: skill \"open drawer\" 90\\n\n121.9 ms Line-1 (thinking=off)",
+        "#f0fdf4", "#16a34a", "#15803d", body_fs=7.15, body_gap=0.38,
     )
 
     box(
@@ -119,9 +119,9 @@ def make_arch_diagram() -> None:
         "#fdf2f8", "#db2777", "#be185d", pad=0.05, pad_top=0.10,
     )
     box(
-        9.42, 3.63, 2.84, 0.78, "Lane A: Geometric OSC_POSE",
-        "7D/6D OSC_POSE (zero training)\n20 Hz table poll | slip/stall | offset",
-        "#ffffff", "#e11d48", "#9f1239", title_fs=8.1, body_fs=7.0, pad=0.03, pad_top=0.09, body_gap=0.33,
+        9.42, 3.63, 2.84, 0.78, "Lane A: Geometric OSC / 14-DoF IK",
+        "7D/6D OSC_POSE + 14-DoF ARX-X5 IK\n20 Hz poll | stereo JIT | slip/stall",
+        "#ffffff", "#e11d48", "#9f1239", title_fs=7.9, body_fs=6.9, pad=0.03, pad_top=0.09, body_gap=0.33,
     )
     box(
         9.42, 2.74, 2.84, 0.74, "Lane B: VLA Skill (pi0.5, LIBERO)",
@@ -174,7 +174,7 @@ def make_arch_diagram() -> None:
 
     fig.tight_layout(pad=0.16)
     fig.savefig(FIG_DIR / "arch_diagram.pdf", bbox_inches="tight")
-    fig.savefig(FIG_DIR / "arch_diagram.png", dpi=240, bbox_inches="tight")
+    fig.savefig(FIG_DIR / "arch_diagram.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -452,7 +452,7 @@ def make_dynamic_realtime_figure() -> None:
 
     fig.tight_layout(pad=0.8)
     fig.savefig(FIG_DIR / "dynamic_realtime.pdf", bbox_inches="tight")
-    fig.savefig(FIG_DIR / "dynamic_realtime.png", dpi=220, bbox_inches="tight")
+    fig.savefig(FIG_DIR / "dynamic_realtime.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -582,7 +582,181 @@ def make_suites_and_ablations_figure() -> None:
 
     fig.tight_layout(pad=0.8)
     fig.savefig(FIG_DIR / "suites_and_ablations.pdf", bbox_inches="tight")
-    fig.savefig(FIG_DIR / "suites_and_ablations.png", dpi=220, bbox_inches="tight")
+    fig.savefig(FIG_DIR / "suites_and_ablations.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def make_kv_history_and_std40_figure() -> None:
+    """Figure 4: Standard LIBERO 40 pure-Lane-A lift & KV-History vs. Turn-2+ Thinking decoupling."""
+    std_old = [
+        load_agg("v3_std40/libero_spatial"),
+        load_agg("v3_std40/libero_object"),
+        load_agg("v3_std40/libero_goal"),
+        load_agg("v3_std40/libero_10"),
+    ]
+    std_new = [
+        load_agg("ablation_nonreg_libero_hist_highlow/libero_spatial"),
+        load_agg("ablation_nonreg_libero_hist_highlow/libero_object"),
+        load_agg("ablation_nonreg_libero_hist_highlow/libero_goal"),
+        load_agg("ablation_general_libero10_history_highlow"),
+    ]
+    old_sr = [a["sr_pct"] for a in std_old] + [100.0 * sum(a["wins"] for a in std_old) / sum(a["n"] for a in std_old)]
+    new_sr = [a["sr_pct"] for a in std_new] + [100.0 * sum(a["wins"] for a in std_new) / sum(a["n"] for a in std_new)]
+    old_wl = sum(a["mean_wall_s"] * a["n"] for a in std_old) / sum(a["n"] for a in std_old)
+    new_wl = sum(a["mean_wall_s"] * a["n"] for a in std_new) / sum(a["n"] for a in std_new)
+
+    l10_a = load_agg("ablation_general_libero10_stateless")
+    l10_b = load_agg("ablation_general_libero10_history")
+    l10_c = load_agg("ablation_general_libero10_history_highlow")
+
+    rs_a = load_agg("ablation_general_robosuite_restack_stateless")
+    rs_b = load_agg("ablation_general_robosuite_restack_history")
+    rs_c = load_agg("ablation_general_robosuite_restack_history_highlow")
+
+    nut_base = load_agg("v2_robosuite25/nut_assembly_v2")
+    nut_hist_lo = load_agg("ablation_nonreg_robosuite_hist_lowoff/nut_assembly")
+    nut_hist_hl = load_agg("ablation_nonreg_robosuite_hist_highlow/nut_assembly")
+    sp_hist_lo = load_agg("ablation_nonreg_libero_hist_lowoff/libero_spatial")
+    sp_hist_hl = load_agg("ablation_nonreg_libero_hist_highlow/libero_spatial")
+
+    fig, axes = plt.subplots(1, 3, figsize=(12.4, 3.65))
+
+    # Panel (a): Standard LIBERO 40 (state=0)
+    ax = axes[0]
+    labels = ["Spatial", "Object", "Goal", "Long-10", "Overall"]
+    x = np.arange(len(labels))
+    w = 0.36
+    b1 = ax.bar(x - w / 2, old_sr, w, color="#94a3b8", label=f"Stateless +pi0.5 ({old_sr[-1]:.1f}%, {old_wl:.1f}s)")
+    b2 = ax.bar(x + w / 2, new_sr, w, color="#2563eb", label=f"+KV Hist Lane A ({new_sr[-1]:.1f}%, {new_wl:.1f}s)")
+    for rect, v in zip(b1, old_sr):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 1.8, f"{v:.0f}" if v != old_sr[-1] else f"{v:.1f}", ha="center", va="bottom", fontsize=6.8, color="#475569")
+    for rect, v in zip(b2, new_sr):
+        ax.text(rect.get_x() + rect.get_width() / 2, v + 1.8, f"{v:.0f}" if v != new_sr[-1] else f"{v:.1f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color="#1d4ed8")
+    ax.axvline(3.5, color="#cbd5e1", linestyle="--", linewidth=0.9)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=7.8)
+    ax.set_ylabel("Success Rate (%)")
+    ax.set_ylim(0, 118)
+    ax.set_title("(a) Standard LIBERO 40 (Zero pi0.5)")
+    ax.legend(frameon=False, loc="upper right", fontsize=6.7)
+
+    # Panel (b): Multi-Stage Gain (LIBERO-10 & RoboSuite cube_restack)
+    ax = axes[1]
+    groups = ["LIBERO-10\n(Lane A, N=10)", "cube_restack\n(RoboSuite, N=5)"]
+    xg = np.arange(len(groups))
+    w = 0.25
+    sr_stateless = [l10_a["sr_pct"], rs_a["sr_pct"]]
+    sr_hist_lo = [l10_b["sr_pct"], rs_b["sr_pct"]]
+    sr_hist_hl = [l10_c["sr_pct"], rs_c["sr_pct"]]
+    wl_stateless = [l10_a["mean_wall_s"], rs_a["mean_wall_s"]]
+    wl_hist_lo = [l10_b["mean_wall_s"], rs_b["mean_wall_s"]]
+    wl_hist_hl = [l10_c["mean_wall_s"], rs_c["mean_wall_s"]]
+
+    c1 = ax.bar(xg - w, sr_stateless, w, color="#94a3b8", label="Stateless (low->off)")
+    c2 = ax.bar(xg, sr_hist_lo, w, color="#0ea5e9", label="+KV Hist (low->off)")
+    c3 = ax.bar(xg + w, sr_hist_hl, w, color="#16a34a", label="+KV Hist (high->low)")
+    for bars, srs, wls, col in (
+        (c1, sr_stateless, wl_stateless, "#475569"),
+        (c2, sr_hist_lo, wl_hist_lo, "#0369a1"),
+        (c3, sr_hist_hl, wl_hist_hl, "#15803d"),
+    ):
+        for r, sr, wl in zip(bars, srs, wls):
+            ax.text(r.get_x() + r.get_width() / 2, sr + 2.0, f"{sr:.0f}%\n{wl:.0f}s", ha="center", va="bottom", fontsize=6.7, fontweight="bold", color=col)
+    ax.set_xticks(xg)
+    ax.set_xticklabels(groups, fontsize=7.8)
+    ax.set_ylabel("Success Rate (%)")
+    ax.set_ylim(0, 128)
+    ax.set_title("(b) Multi-Stage Lift: Memory x Thinking")
+    ax.legend(frameon=False, loc="upper left", fontsize=6.7)
+
+    # Panel (c): Non-Regression Decoupling (nut_assembly & libero_spatial)
+    ax = axes[2]
+    d_labels = [
+        "Nut\nStateless\n(low->off)",
+        "Nut\n+KV Hist\n(low->off)",
+        "Nut\n+KV Hist\n(high->low)",
+        "Spatial\n+KV Hist\n(low->off)",
+        "Spatial\n+KV Hist\n(high->low)",
+    ]
+    d_aggs = [nut_base, nut_hist_lo, nut_hist_hl, sp_hist_lo, sp_hist_hl]
+    d_cols = ["#94a3b8", "#16a34a", "#ef4444", "#0ea5e9", "#2563eb"]
+    xd = np.arange(len(d_labels))
+    bars = ax.bar(xd, [a["sr_pct"] for a in d_aggs], 0.56, color=d_cols)
+    for r, a, col in zip(bars, d_aggs, d_cols):
+        ax.text(r.get_x() + r.get_width() / 2, a["sr_pct"] + 2.0, f"{a['sr_pct']:.0f}%\n{a['mean_wall_s']:.1f}s", ha="center", va="bottom", fontsize=6.7, fontweight="bold", color="#1e293b" if col == "#94a3b8" else col)
+    ax.axvline(2.5, color="#cbd5e1", linestyle="--", linewidth=0.9)
+    ax.set_xticks(xd)
+    ax.set_xticklabels(d_labels, fontsize=6.7)
+    ax.set_ylabel("Success Rate (%)")
+    ax.set_ylim(0, 118)
+    ax.set_title("(c) Non-Regression Decoupling")
+
+    fig.tight_layout(pad=0.85)
+    fig.savefig(FIG_DIR / "kv_history_and_std40.pdf", bbox_inches="tight")
+    fig.savefig(FIG_DIR / "kv_history_and_std40.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def make_robodojo_42_overview_figure() -> None:
+    """README / Project-Page only visual: Full 42-Task 5-Dim RoboDojo breakdown & speed Pareto (not in paper/)."""
+    assets_fig_dir = ROOT / "assets" / "figures"
+    assets_fig_dir.mkdir(parents=True, exist_ok=True)
+    v17_path = OUT_ROOT / "v17_robodojo_kimi_42tasks_cloud" / "aggregate.json"
+    if not v17_path.exists():
+        return
+    v17 = json.loads(v17_path.read_text(encoding="utf-8"))
+    dims_order = ["generalization", "memory", "precision", "long-horizon", "open"]
+    dim_labels = ["Generalization\n(12)", "Memory\n(6)", "Precision\n(8)", "Long-Horizon\n(8)", "Open\n(8)", "5-Dim\nMacro"]
+
+    sr_v17_sc = [v17["by_dimension"][k]["mean_score"] for k in dims_order]
+    sr_v17_sc.append(sum(sr_v17_sc) / len(sr_v17_sc))
+    # Published uni-robot-agent (DeepSeek) & verified FlashRUA v4.6 (DS-1214, 84 eps) 5-dim scores
+    uni_sc = [20.35, 38.33, 16.25, 14.79, 45.83]
+    uni_sc.append(sum(uni_sc) / len(uni_sc))
+    fl_sc = [27.71, 81.67, 11.25, 12.19, 31.25]
+    fl_sc.append(sum(fl_sc) / len(fl_sc))
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 3.7), gridspec_kw={"width_ratios": [1.55, 1.0]})
+
+    ax = axes[0]
+    x = np.arange(len(dim_labels))
+    w = 0.26
+    b1 = ax.bar(x - w, uni_sc, w, color="#94a3b8", label="uni-robot-agent (DS, 99.2 min/ep)")
+    b2 = ax.bar(x, fl_sc, w, color="#0ea5e9", label="FlashRUA v4.6 (DS-1214, 12.1 min/ep)")
+    b3 = ax.bar(x + w, sr_v17_sc, w, color="#2563eb", label=f"StreamRUA (Kimi-K3.1, {v17['mean_wall_s']/60.0:.1f} min/ep)")
+    for bars, vals, col in ((b1, uni_sc, "#475569"), (b2, fl_sc, "#0369a1"), (b3, sr_v17_sc, "#1d4ed8")):
+        for r, v in zip(bars, vals):
+            ax.text(r.get_x() + r.get_width() / 2, v + 1.4, f"{v:.1f}", ha="center", va="bottom", fontsize=6.4, fontweight="bold" if col == "#1d4ed8" else "normal", color=col)
+    ax.axvline(4.5, color="#cbd5e1", linestyle="--", linewidth=0.9)
+    ax.set_xticks(x)
+    ax.set_xticklabels(dim_labels, fontsize=7.6)
+    ax.set_ylabel("RoboDojo Native Score (0-100)")
+    ax.set_ylim(0, 96)
+    ax.set_title("(a) RoboDojo 42-Task 5-Dimension Score Breakdown")
+    ax.legend(frameon=False, loc="upper right", fontsize=7.0)
+
+    # Panel (b): Speed vs 5-Dim Macro Score Pareto (log time)
+    ax = axes[1]
+    pts = [
+        ("uni-robot-agent\n(DeepSeek)\n27.1 | 99.2m", 99.2, 27.11, "#64748b", "o", 70, (-62, 10)),
+        ("FlashRUA v4.6\n(DS-1214 high)\n32.8 | 12.1m", 12.12, 32.81, "#0ea5e9", "s", 75, (10, -8)),
+        (f"StreamRUA\n(Kimi-K3.1)\n{sr_v17_sc[-1]:.1f} | {v17['mean_wall_s']/60:.1f}m\n[13.8x faster]", v17["mean_wall_s"] / 60.0, sr_v17_sc[-1], "#2563eb", "*", 180, (10, -28)),
+    ]
+    for lbl, mins, sc, col, mk, sz, off in pts:
+        ax.scatter(mins, sc, s=sz, marker=mk, color=col, edgecolor="#0f172a", linewidth=0.8, zorder=4)
+        ax.annotate(lbl, (mins, sc), xytext=off, textcoords="offset points", fontsize=7.2, fontweight="bold" if mk == "*" else "normal", color=col if mk == "*" else "#334155")
+    ax.set_xscale("log")
+    ax.set_xlim(4.5, 160)
+    ax.set_ylim(15, 40)
+    ax.set_xlabel("Mean Episode Wall-Clock (min, log scale)")
+    ax.set_ylabel("5-Dim Macro Score")
+    ax.set_title("(b) RoboDojo 42-Task Speed vs. Score")
+    ax.grid(True, linestyle=":", alpha=0.45)
+
+    fig.tight_layout(pad=0.9)
+    fig.savefig(assets_fig_dir / "robodojo_42_overview.png", dpi=300, bbox_inches="tight")
+    fig.savefig(FIG_DIR / "robodojo_42_overview.pdf", bbox_inches="tight")
+    fig.savefig(FIG_DIR / "robodojo_42_overview.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -590,4 +764,6 @@ if __name__ == "__main__":
     make_arch_diagram()
     make_dynamic_realtime_figure()
     make_suites_and_ablations_figure()
-    print("Generated all 3 updated paper figures in", FIG_DIR)
+    make_kv_history_and_std40_figure()
+    make_robodojo_42_overview_figure()
+    print("Generated all updated paper & README figures!")
