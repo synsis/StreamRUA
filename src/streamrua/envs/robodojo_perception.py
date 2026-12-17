@@ -20,7 +20,9 @@ from typing import Any, Mapping, Optional, Sequence, Tuple
 import numpy as np
 from PIL import Image, ImageDraw
 
-from ..runtime.evidence import _is_rim_grasp_label
+from ..runtime.evidence import _is_rim_grasp_label, _label_tokens
+
+_FLOOR_BIN_TOKENS = frozenset({"dustbin", "trash", "bin", "bucket", "wastebasket", "garbage"})
 from .robodojo_kinematics import (
     ARM_BASE_ORIGIN,
     GRASP_OFFSET_M,
@@ -205,9 +207,77 @@ def _draw_pill(
 
 
 def annotate_head_frame(rgb: np.ndarray) -> np.ndarray:
-    pil = Image.fromarray(np.ascontiguousarray(rgb[:, :, :3], dtype=np.uint8))
+    """Annotate cam_head RGB with a calibrated 10cm world tabletop metric grid (z=TABLE_SURFACE_Z) and axis labels.
+
+    Only applied to the planner's rendered `agentview_png` (BEFORE SoM bounding boxes); raw `head_rgb`
+    used by SAM3, depth estimation, zoom crops, and contact sheets is never modified.
+    """
+    base = Image.fromarray(np.ascontiguousarray(rgb[:, :, :3], dtype=np.uint8)).convert("RGBA")
+    w, h = base.size
+    sx, sy = w / float(IMG_W), h / float(IMG_H)
+
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    odraw = ImageDraw.Draw(overlay)
+
+    def _proj(wx: float, wy: float) -> Optional[Tuple[int, int]]:
+        uv = world_to_pixel(HEAD_CAM, (wx, wy, TABLE_SURFACE_Z), check_bounds=False)
+        if uv is None:
+            return None
+        return int(round(uv[0] * sx)), int(round(uv[1] * sy))
+
+    xs_major = [round(-0.5 + 0.1 * i, 2) for i in range(11)]  # -0.50 .. +0.50
+    ys_major = [round(-0.3 + 0.1 * i, 2) for i in range(6)]   # -0.30 .. +0.20
+
+    # 1. Calibrated 10cm lines (dual-contrast shadow + cyan; warm yellow on X=0 / Y=0 centerlines)
+    for x in xs_major:
+        p0, p1 = _proj(x, ys_major[0]), _proj(x, ys_major[-1])
+        if p0 is not None and p1 is not None:
+            col = (255, 235, 70, 125) if abs(x) < 1e-6 else (0, 240, 255, 105)
+            odraw.line([(p0[0] + 1, p0[1]), (p1[0] + 1, p1[1])], fill=(0, 0, 0, 75), width=1)
+            odraw.line([p0, p1], fill=col, width=1)
+    for y in ys_major:
+        p0, p1 = _proj(xs_major[0], y), _proj(xs_major[-1], y)
+        if p0 is not None and p1 is not None:
+            col = (255, 235, 70, 125) if abs(y) < 1e-6 else (0, 240, 255, 105)
+            odraw.line([(p0[0], p0[1] + 1), (p1[0], p1[1] + 1)], fill=(0, 0, 0, 75), width=1)
+            odraw.line([p0, p1], fill=col, width=1)
+
+    # 2. Subtle 5cm '+' mid-ticks inside each 10cm cell for ~1-2cm visual interpolation
+    xs_mid = [round(-0.45 + 0.1 * i, 2) for i in range(10)]
+    ys_mid = [round(-0.25 + 0.1 * i, 2) for i in range(5)]
+    for xm in xs_mid:
+        for ym in ys_mid:
+            pm = _proj(xm, ym)
+            if pm is not None and 2 <= pm[0] < w - 2 and 2 <= pm[1] < h - 2:
+                odraw.line([(pm[0] - 2, pm[1]), (pm[0] + 2, pm[1])], fill=(0, 240, 255, 100), width=1)
+                odraw.line([(pm[0], pm[1] - 2), (pm[0], pm[1] + 2)], fill=(0, 240, 255, 100), width=1)
+
+    pil = Image.alpha_composite(base, overlay).convert("RGB")
     draw = ImageDraw.Draw(pil)
-    w, h = pil.size
+
+    # 3. Crisp perimeter meter ticks (kept strictly outside central tabletop workspace)
+    def _fmt_tick(v: float) -> str:
+        if abs(v) < 1e-6:
+            return "0"
+        return f"{v:+.1f}".replace("0.", ".")
+
+    tick_fg, tick_bg = (130, 250, 255), (15, 15, 15)
+    for x in xs_major:
+        pb = _proj(x, ys_major[0])
+        if pb is not None:
+            lbl = _fmt_tick(x)
+            fg_t = (255, 235, 70) if abs(x) < 1e-6 else tick_fg
+            _draw_pill(draw, pb[0] - 10, pb[1] + 3, lbl, fg=fg_t, bg=tick_bg, w=w, h=h)
+    for y in ys_major:
+        lbl = _fmt_tick(y)
+        fg_t = (255, 235, 70) if abs(y) < 1e-6 else tick_fg
+        pl = _proj(xs_major[0], y)
+        if pl is not None:
+            _draw_pill(draw, max(2, pl[0] - 26), pl[1] - 6, lbl, fg=fg_t, bg=tick_bg, w=w, h=h)
+        pr = _proj(xs_major[-1], y)
+        if pr is not None:
+            _draw_pill(draw, min(w - 28, pr[0] + 4), pr[1] - 6, lbl, fg=fg_t, bg=tick_bg, w=w, h=h)
+
     fg, bg = (255, 235, 70), (15, 15, 15)
     _draw_pill(draw, w // 2 - 22, 4, "+Y far", fg=fg, bg=bg, w=w, h=h)
     _draw_pill(draw, w // 2 - 24, h - 18, "-Y near", fg=fg, bg=bg, w=w, h=h)
@@ -331,6 +401,129 @@ def make_zoom_crop_png(
         _draw_pill(draw, 4, 4, f"ZOOM {label}", fg=(255, 240, 100), bg=(15, 15, 15), w=out_size, h=out_size)
     buf = io.BytesIO()
     up.save(buf, format="PNG", compress_level=1)
+    return buf.getvalue()
+
+
+def estimate_mask_color_rgb(rgb: np.ndarray, mask: np.ndarray) -> str:
+    """Pure-NumPy RGB->HSV dominant hue classifier for a segmented mask (zero cv2 dependency).
+
+    Returns a concise color token ('red', 'orange', 'yellow', 'green', 'blue', 'purple',
+    'white', 'black', 'gray', 'brown') or '' when pixels are too few or ambiguous.
+    """
+    if rgb is None or mask is None:
+        return ""
+    arr = np.asarray(rgb[:, :, :3], dtype=np.uint8)
+    m = np.asarray(mask, dtype=bool)
+    if m.shape != arr.shape[:2]:
+        return ""
+    px = arr[m]
+    if px.shape[0] < 16:
+        return ""
+    if px.shape[0] > 400:
+        px = px[:: max(1, px.shape[0] // 400)]
+    rf, gf, bf = px[:, 0] / 255.0, px[:, 1] / 255.0, px[:, 2] / 255.0
+    cmax = np.maximum(np.maximum(rf, gf), bf)
+    cmin = np.minimum(np.minimum(rf, gf), bf)
+    delta = cmax - cmin
+    sat = np.where(cmax > 1e-6, delta / np.maximum(cmax, 1e-6), 0.0)
+    val = cmax
+
+    is_black = val < 0.20
+    is_white = (sat < 0.16) & (val >= 0.72)
+    is_gray = (sat < 0.16) & (~is_black) & (~is_white)
+    is_color = (~is_black) & (~is_white) & (~is_gray)
+    n = float(px.shape[0])
+    if float(np.count_nonzero(is_black)) / n >= 0.60:
+        return "black"
+    if float(np.count_nonzero(is_white)) / n >= 0.65 and float(np.count_nonzero(is_color)) / n < 0.20:
+        return "white"
+    if float(np.count_nonzero(is_gray | is_black)) / n >= 0.70 and float(np.count_nonzero(is_color)) / n < 0.20:
+        return "gray"
+
+    n_col = int(np.count_nonzero(is_color))
+    if n_col < 8:
+        return ""
+    rc, gc, bc = rf[is_color], gf[is_color], bf[is_color]
+    cm, dc = cmax[is_color], np.maximum(delta[is_color], 1e-6)
+    vc = val[is_color]
+    hue = np.zeros_like(cm)
+    r_m = cm == rc
+    g_m = (~r_m) & (cm == gc)
+    b_m = (~r_m) & (~g_m)
+    hue[r_m] = (60.0 * ((gc[r_m] - bc[r_m]) / dc[r_m])) % 360.0
+    hue[g_m] = 60.0 * ((bc[g_m] - rc[g_m]) / dc[g_m]) + 120.0
+    hue[b_m] = 60.0 * ((rc[b_m] - gc[b_m]) / dc[b_m]) + 240.0
+
+    bins = {
+        "red": int(np.count_nonzero(((hue <= 16.0) | (hue >= 340.0)) & (vc >= 0.28))),
+        "orange": int(np.count_nonzero((hue > 16.0) & (hue <= 40.0) & (vc >= 0.38))),
+        "brown": int(np.count_nonzero((hue > 12.0) & (hue <= 45.0) & (vc < 0.38))),
+        "yellow": int(np.count_nonzero((hue > 40.0) & (hue <= 72.0) & (vc >= 0.38))),
+        "green": int(np.count_nonzero((hue > 72.0) & (hue <= 168.0))),
+        "blue": int(np.count_nonzero((hue > 168.0) & (hue <= 265.0))),
+        "purple": int(np.count_nonzero((hue > 265.0) & (hue < 340.0))),
+    }
+    dom_color, dom_cnt = max(bins.items(), key=lambda kv: kv[1])
+    if dom_cnt < max(4, int(0.30 * n_col)):
+        return ""
+    return dom_color
+
+
+def make_som_contact_sheet_png(
+    rgb: np.ndarray,
+    elements: Sequence[Any],
+    obj_colors: Optional[Mapping[Tuple[int, int], str]] = None,
+    *,
+    grid_size: int = 384,
+    max_tiles: int = 9,
+) -> Optional[bytes]:
+    """Render a compact pure-PIL zoomed contact sheet of visible SceneElements (for fine digit/color reading)."""
+    if rgb is None:
+        return None
+    vis = [
+        el for el in elements
+        if getattr(el, "visible", True) and not getattr(el, "attached", False) and getattr(el, "mask_bbox_px", None) is not None
+    ]
+    if len(vis) < 2:
+        return None
+    vis.sort(key=lambda el: int(el.obj_id))
+    chosen = vis[: max(2, int(max_tiles))]
+    n = len(chosen)
+    cols, rows = (2, 2) if n <= 4 else ((3, 2) if n <= 6 else (3, 3))
+    tile_w, tile_h = grid_size // cols, grid_size // rows
+    hdr_h = 16
+
+    arr = np.ascontiguousarray(rgb[:, :, :3], dtype=np.uint8)
+    img_h, img_w = arr.shape[:2]
+    sheet = Image.new("RGB", (grid_size, grid_size), (18, 22, 30))
+    draw = ImageDraw.Draw(sheet)
+
+    for idx, el in enumerate(chosen):
+        r, c = idx // cols, idx % cols
+        x0, y0 = c * tile_w, r * tile_h
+        bx1, by1, bx2, by2 = (int(v) for v in el.mask_bbox_px)
+        cx, cy = 0.5 * (bx1 + bx2), 0.5 * (by1 + by2)
+        side = max(44.0, min(float(min(img_w, img_h)), 1.45 * float(max(bx2 - bx1, by2 - by1, 16))))
+        cx1 = int(round(max(0.0, min(float(img_w) - side, cx - 0.5 * side))))
+        cy1 = int(round(max(0.0, min(float(img_h) - side, cy - 0.5 * side))))
+        cx2 = min(img_w, max(cx1 + 8, int(round(cx1 + side))))
+        cy2 = min(img_h, max(cy1 + 8, int(round(cy1 + side))))
+        crop = Image.fromarray(arr[cy1:cy2, cx1:cx2])
+        avail_w, avail_h = tile_w - 4, tile_h - hdr_h - 4
+        scale = min(avail_w / float(max(1, crop.width)), avail_h / float(max(1, crop.height)))
+        nw, nh = max(1, int(round(crop.width * scale))), max(1, int(round(crop.height * scale)))
+        resamp = Image.Resampling.BICUBIC if scale > 1.0 else Image.Resampling.BILINEAR
+        resized = crop.resize((nw, nh), resamp)
+        sheet.paste(resized, (x0 + (tile_w - nw) // 2, y0 + hdr_h + (avail_h - nh) // 2))
+
+        draw.rectangle([(x0, y0), (x0 + tile_w - 1, y0 + tile_h - 1)], outline=(55, 68, 88), width=1)
+        draw.rectangle([(x0 + 1, y0 + 1), (x0 + tile_w - 2, y0 + hdr_h)], fill=(24, 30, 42))
+        col_tag = (obj_colors or {}).get((int(el.obj_id), int(el.incarnation)), "")
+        tag = f"{el.ref} {col_tag}".strip() if col_tag else f"{el.ref} {el.label}"
+        draw.text((x0 + 4, y0 + 2), tag[:18], fill=(255, 225, 80))
+
+    buf = io.BytesIO()
+    sheet.save(buf, format="PNG", compress_level=1)
     return buf.getvalue()
 
 
@@ -503,6 +696,171 @@ def _compute_rim_xyz(
     return (round(rx, 4), round(ry, 4), round(rim_z, 4))
 
 
+_HEAD_TABLE_GRID: Optional[dict[str, np.ndarray]] = None
+
+
+def _get_head_table_grid() -> dict[str, np.ndarray]:
+    """Precompute analytical Camera-Z tabletop depth & ray direction grid for HEAD_CAM (640x480)."""
+    global _HEAD_TABLE_GRID
+    if _HEAD_TABLE_GRID is not None:
+        return _HEAD_TABLE_GRID
+    us, vs = np.meshgrid(np.arange(IMG_W, dtype=np.float64), np.arange(IMG_H, dtype=np.float64))
+    dx_c = (us - HEAD_CAM.cx) / HEAD_CAM.fx
+    dy_c = (vs - HEAD_CAM.cy) / HEAD_CAM.fy
+    R = HEAD_CAM.T_c2w[:3, :3]
+    o = HEAD_CAM.T_c2w[:3, 3]
+    dw_x = R[0, 0] * dx_c + R[0, 1] * dy_c + R[0, 2]
+    dw_y = R[1, 0] * dx_c + R[1, 1] * dy_c + R[1, 2]
+    dw_z = R[2, 0] * dx_c + R[2, 1] * dy_c + R[2, 2]
+    safe_dz = np.where(np.abs(dw_z) > 1e-8, dw_z, 1e-8)
+    s_z = (TABLE_SURFACE_Z - o[2]) / safe_dz
+    pw_x = o[0] + s_z * dw_x
+    pw_y = o[1] + s_z * dw_y
+    tbl_roi = (s_z > 0.20) & (np.abs(pw_x) <= 0.48) & (pw_y >= -0.24) & (pw_y <= 0.28)
+    _HEAD_TABLE_GRID = {
+        "dx_c": dx_c,
+        "dy_c": dy_c,
+        "dw_x": dw_x,
+        "dw_y": dw_y,
+        "dw_z": dw_z,
+        "s_z": s_z,
+        "pw_x": pw_x,
+        "pw_y": pw_y,
+        "tbl_roi": tbl_roi,
+        "o": o.copy(),
+    }
+    return _HEAD_TABLE_GRID
+
+
+def query_depth_http(
+    rgb: np.ndarray,
+    server_url: str,
+    *,
+    timeout_s: float = 6.0,
+) -> Optional[np.ndarray]:
+    """Query unified perception server POST /depth endpoint (Camera-Z float16 zlib payload).
+
+    Returns `(IMG_H, IMG_W)` float32 depth map, or None gracefully if server lacks `/depth`.
+    """
+    if rgb is None or not server_url:
+        return None
+    buf = io.BytesIO()
+    Image.fromarray(np.ascontiguousarray(rgb[:, :, :3], dtype=np.uint8)).save(buf, format="JPEG", quality=92)
+    payload = json.dumps({"image_b64": base64.b64encode(buf.getvalue()).decode("ascii")}).encode("utf-8")
+    req = urllib.request.Request(
+        f"{server_url.rstrip('/')}/depth",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(req, timeout=timeout_s) as resp:
+            if resp.status != 200:
+                return None
+            data = json.loads(resp.read().decode("utf-8"))
+        w, h = int(data["width"]), int(data["height"])
+        raw = zlib.decompress(base64.b64decode(data["depth_zlib_b64"]))
+        arr = np.frombuffer(raw, dtype=np.float16).reshape(h, w).astype(np.float32)
+        if (h, w) != (IMG_H, IMG_W):
+            arr = np.asarray(Image.fromarray(arr).resize((IMG_W, IMG_H), Image.BILINEAR), dtype=np.float32)
+        return arr if np.isfinite(arr).all() else None
+    except Exception:
+        return None
+
+
+def calibrate_head_depth_to_table(
+    depth_raw: Optional[np.ndarray],
+    *,
+    exclude_mask: Optional[np.ndarray] = None,
+    arm_pixels_uv: Optional[Sequence[Tuple[float, float]]] = None,
+    max_med_err_mm: float = 8.0,
+    min_inlier_ratio: float = 0.72,
+) -> Optional[Tuple[np.ndarray, float]]:
+    """Calibrate raw Camera-Z depth to metric camera-Z using unobstructed HEAD_CAM tabletop pixels.
+
+    Uses a robust IRLS Huber 2D quadratic FOV scale field on z = TABLE_SURFACE_Z, requiring
+    spatial coverage across >=3 of 4 tabletop quadrants so mats/conveyors cannot corrupt scale.
+    Returns `(Z_cal_m, med_abs_err_mm)` or None if calibration quality gates fail.
+    """
+    if depth_raw is None:
+        return None
+    d = np.asarray(depth_raw, dtype=np.float64)
+    if d.shape != (IMG_H, IMG_W) or not np.isfinite(d).all():
+        return None
+    grid = _get_head_table_grid()
+    clean = grid["tbl_roi"].copy() & (d > 1e-3)
+    if exclude_mask is not None and exclude_mask.shape == (IMG_H, IMG_W):
+        # Fast box-dilation of object mask by 12px without requiring scipy
+        ex = exclude_mask.astype(bool)
+        if np.any(ex):
+            pad = np.pad(ex, 12, mode="constant", constant_values=False)
+            dil = np.zeros_like(ex)
+            for dy in range(0, 25, 4):
+                for dx in range(0, 25, 4):
+                    dil |= pad[dy : dy + IMG_H, dx : dx + IMG_W]
+            clean &= ~dil
+    if arm_pixels_uv:
+        us_grid = np.arange(IMG_W, dtype=np.float64)[None, :]
+        vs_grid = np.arange(IMG_H, dtype=np.float64)[:, None]
+        for au, av in arm_pixels_uv:
+            if -30.0 <= au <= IMG_W + 30.0 and -30.0 <= av <= IMG_H + 30.0:
+                u0, u1 = max(0, int(au) - 28), min(IMG_W, int(au) + 29)
+                v0, v1 = max(0, int(av) - 28), min(IMG_H, int(av) + 29)
+                if u0 < u1 and v0 < v1:
+                    clean[v0:v1, u0:u1] &= ((us_grid[:, u0:u1] - au) ** 2 + (vs_grid[v0:v1, :] - av) ** 2) > (28.0 ** 2)
+
+    # Spatial quadrant coverage gate (>=3 of 4 tabletop quadrants must have >=200 clean pixels)
+    pw_x, pw_y = grid["pw_x"], grid["pw_y"]
+    quad_counts = [
+        int(np.count_nonzero(clean & (pw_x < 0.0) & (pw_y < 0.02))),
+        int(np.count_nonzero(clean & (pw_x >= 0.0) & (pw_y < 0.02))),
+        int(np.count_nonzero(clean & (pw_x < 0.0) & (pw_y >= 0.02))),
+        int(np.count_nonzero(clean & (pw_x >= 0.0) & (pw_y >= 0.02))),
+    ]
+    if sum(1 for q in quad_counts if q >= 200) < 3:
+        return None
+
+    # Subsample deterministically to <=6000 pixels for <3ms IRLS fit
+    ys_c, xs_c = np.nonzero(clean)
+    if xs_c.size < 800:
+        return None
+    stride = max(1, xs_c.size // 6000)
+    ys_s, xs_s = ys_c[::stride], xs_c[::stride]
+    dx_s = grid["dx_c"][ys_s, xs_s]
+    dy_s = grid["dy_c"][ys_s, xs_s]
+    ratio = grid["s_z"][ys_s, xs_s] / np.maximum(d[ys_s, xs_s], 1e-4)
+    X = np.column_stack([np.ones_like(ratio), dx_s, dy_s, dx_s * dx_s, dy_s * dy_s, dx_s * dy_s])
+    try:
+        coef, _, _, _ = np.linalg.lstsq(X, ratio, rcond=None)
+        for _ in range(5):
+            res = X @ coef - ratio
+            mad = max(1e-5, float(np.median(np.abs(res))))
+            w = 1.0 / np.maximum(1.0, np.abs(res) / (1.5 * mad))
+            coef, _, _, _ = np.linalg.lstsq(X * w[:, None], ratio * w, rcond=None)
+    except Exception:
+        return None
+    dx_all, dy_all = grid["dx_c"], grid["dy_c"]
+    scale_map = (
+        coef[0]
+        + coef[1] * dx_all
+        + coef[2] * dy_all
+        + coef[3] * dx_all * dx_all
+        + coef[4] * dy_all * dy_all
+        + coef[5] * dx_all * dy_all
+    )
+    med_scale = float(np.median(scale_map[ys_s, xs_s]))
+    if not (0.05 <= med_scale <= 5.0) or float(np.min(scale_map[ys_s, xs_s])) <= 0.02:
+        return None
+    z_cal = (d * scale_map).astype(np.float32)
+    err_mm = np.abs(z_cal[ys_s, xs_s] - grid["s_z"][ys_s, xs_s]) * 1000.0
+    med_err = float(np.median(err_mm))
+    inlier_ratio = float(np.mean(err_mm <= 15.0))
+    if med_err > max_med_err_mm or inlier_ratio < min_inlier_ratio:
+        return None
+    return z_cal, med_err
+
+
 def ground_head_mask_to_3d(
     mask: np.ndarray,
     label: str,
@@ -510,6 +868,9 @@ def ground_head_mask_to_3d(
     bbox_px: Tuple[int, int, int, int],
     *,
     mount_poses: Optional[Mapping[str, np.ndarray]] = None,
+    calibrated_depth_z: Optional[np.ndarray] = None,
+    arm_pixels_uv: Optional[Sequence[Tuple[float, float]]] = None,
+    parallax_consistent_gate: bool = False,
 ) -> Optional[dict[str, Any]]:
     """Estimate calibrated 3D SceneElement dict from a single cam_head RGB mask.
 
@@ -535,13 +896,18 @@ def ground_head_mask_to_3d(
     top_sel = ys <= (v_top + 1.5)
     u_top = float(np.median(xs[top_sel])) if np.any(top_sel) else u_c
 
-    # Check if top of mask extends off the lateral tabletop edge (|x| > 0.50m),
-    # indicating an off-table floor-standing object/receptacle (e.g., side dustbin).
+    # Compute bottom-edge tabletop projection FIRST so tall on-table side objects (e.g. drawers,
+    # bottles, figurines, mug racks) whose base rests ON the table (|x_bot| <= 0.50m) are NOT
+    # misclassified as off-table floor receptacles solely because oblique top pixels project past |x|>0.50.
+    xyz_bot = pixel_to_world_at_z(HEAD_CAM, u_bot, v_bot, TABLE_SURFACE_Z)
     xyz_top_tbl = pixel_to_world_at_z(HEAD_CAM, u_top, v_top, TABLE_SURFACE_Z)
+    is_floor_bin = bool(_label_tokens(label) & _FLOOR_BIN_TOKENS)
+    bot_off_table = (xyz_bot is None) or (abs(float(xyz_bot[0])) > 0.50)
     if (
         xyz_top_tbl is not None
         and 0.50 < abs(float(xyz_top_tbl[0])) <= 0.80
         and -0.40 <= float(xyz_top_tbl[1]) <= 0.40
+        and (is_floor_bin or bot_off_table)
     ):
         v_q25 = float(np.percentile(ys, 25))
         open_sel = ys <= max(v_q25, v_top + 4.0)
@@ -571,7 +937,6 @@ def ground_head_mask_to_3d(
                 "off_table": True,
             }
 
-    xyz_bot = pixel_to_world_at_z(HEAD_CAM, u_bot, v_bot, TABLE_SURFACE_Z)
     if xyz_bot is None:
         return None
     # Filter detections clearly outside tabletop bounds
@@ -605,6 +970,81 @@ def ground_head_mask_to_3d(
     half_x = max(0.015, 0.5 * x_span)
     half_y = max(0.015, min(0.12, 0.5 * min(width_m, length_m)))
     z_top = TABLE_SURFACE_Z + est_h
+    provenance = "monocular_prior"
+
+    # Optional pure-RGB table-calibrated dense depth refinement with strict object-level agreement gate:
+    # rejects foreground-arm depth bleeding and floating outliers automatically!
+    if calibrated_depth_z is not None and calibrated_depth_z.shape == (IMG_H, IMG_W):
+        near_arm = False
+        if arm_pixels_uv:
+            for au, av in arm_pixels_uv:
+                if math.hypot(u_c - au, v_c - av) < 24.0:
+                    near_arm = True
+                    break
+        if not near_arm:
+            grid = _get_head_table_grid()
+            # Map mask coordinates cleanly onto (IMG_H, IMG_W) and erode edge pixels via 2px interior box
+            if mask.shape[:2] == (IMG_H, IMG_W):
+                m_full = mask.astype(bool)
+            else:
+                m_full = np.asarray(
+                    Image.fromarray(mask.astype(np.uint8) * 255).resize((IMG_W, IMG_H), Image.NEAREST)
+                ) > 127
+            m_int = m_full.copy()
+            if m_int.shape == (IMG_H, IMG_W):
+                m_int[2:-2, 2:-2] = (
+                    m_full[2:-2, 2:-2]
+                    & m_full[:-4, 2:-2]
+                    & m_full[4:, 2:-2]
+                    & m_full[2:-2, :-4]
+                    & m_full[2:-2, 4:]
+                )
+            use_m = m_int if int(np.count_nonzero(m_int)) >= 12 else m_full
+            ys_d, xs_d = np.nonzero(use_m)
+            if xs_d.size >= 12:
+                zc = calibrated_depth_z[ys_d, xs_d].astype(np.float64)
+                o = grid["o"]
+                wx_d = o[0] + zc * grid["dw_x"][ys_d, xs_d]
+                wy_d = o[1] + zc * grid["dw_y"][ys_d, xs_d]
+                wz_d = o[2] + zc * grid["dw_z"][ys_d, xs_d]
+                cx_d = float(np.median(wx_d))
+                cy_d = float(np.median(wy_d))
+                z_p15 = float(np.percentile(wz_d, 15))
+                z_p90 = float(np.percentile(wz_d, 90))
+                h_d = z_p90 - TABLE_SURFACE_Z
+                if parallax_consistent_gate:
+                    # Opt-in parallax-consistent object-level agreement gate for tall containers.
+                    z_mid_d = TABLE_SURFACE_Z + 0.5 * h_d
+                    xyz_ray_d = pixel_to_world_at_z(HEAD_CAM, u_c, v_c, z_mid_d)
+                    ray_ok = (
+                        xyz_ray_d is not None
+                        and math.hypot(cx_d - float(xyz_ray_d[0]), cy_d - float(xyz_ray_d[1])) <= 0.032
+                    )
+                    footprint_tol = max(0.045, 0.5 * max(x_span, half_depth * 2.0) + 0.020)
+                    footprint_ok = math.hypot(cx_d - float(xy_est[0]), cy_d - float(xy_est[1])) <= footprint_tol
+                    if (
+                        ray_ok
+                        and footprint_ok
+                        and z_p15 <= TABLE_SURFACE_Z + 0.060
+                        and 0.012 <= h_d <= 0.24
+                    ):
+                        est_h = float(np.clip(h_d, 0.014, 0.24))
+                        z_top = TABLE_SURFACE_Z + est_h
+                        cz = 0.5 * (TABLE_SURFACE_Z + z_top)
+                        cx = 0.5 * (float(xyz_ray_d[0]) + cx_d)
+                        cy = 0.5 * (float(xyz_ray_d[1]) + cy_d)
+                        provenance = "rgb_depth_calibrated"
+                elif (
+                    math.hypot(cx_d - cx, cy_d - cy) <= 0.032
+                    and z_p15 <= TABLE_SURFACE_Z + 0.045
+                    and 0.012 <= h_d <= max(0.24, raw_est_h + 0.030)
+                ):
+                    est_h = float(np.clip(h_d, 0.014, 0.24))
+                    z_top = TABLE_SURFACE_Z + est_h
+                    cz = 0.5 * (TABLE_SURFACE_Z + z_top)
+                    cx = 0.5 * (cx + cx_d)
+                    cy = 0.5 * (cy + cy_d)
+                    provenance = "rgb_depth_calibrated"
 
     # Rim-graspable hollow containers (bowls, mugs, cups, plates, baskets — NOT floor bins)
     is_hollow = _is_rim_grasp_label(label)
@@ -628,7 +1068,7 @@ def ground_head_mask_to_3d(
         "raw_est_h_m": round(float(raw_est_h), 4),
         "width_m": round(float(width_m), 4),
         "length_m": round(float(length_m), 4),
-        "provenance": "monocular_prior",
+        "provenance": provenance,
         "off_table": False,
     }
 
@@ -657,8 +1097,8 @@ def stereo_refine_object(
     top-down PCA yaw & hollow rim geometry from the downward wrist mask.
     """
     T_fl = ee_pose_to_T_flange(wrist_ee_pose)
-    if float(T_fl[2, 0]) > -0.45:
-        return None  # wrist camera not looking sufficiently downward
+    if float(T_fl[2, 0]) >= -0.25:
+        return None  # wrist camera not looking sufficiently downward (allows pitch<=75 deg)
     wcam = ee_pose_to_wrist_cam(wrist_ee_pose, name="cam_wrist_active")
 
     try:
@@ -805,4 +1245,278 @@ def stereo_refine_object(
         "grip_yaw_deg": float(grip_yaw_deg),
         "stereo_skew_mm": round(float(tri["skew_mm"]), 2),
         "provenance": "stereo_verified",
+    }
+
+
+# ---------------------------------------------------------------------------
+# General-purpose wrist visual servoing & rim/side geometric pose helpers
+# ---------------------------------------------------------------------------
+
+
+def wrap180(deg: float) -> float:
+    """Wrap angle in degrees to ``[-180, 180)``."""
+    return ((float(deg) + 180.0) % 360.0) - 180.0
+
+
+def ee_pose_to_grasp_frame(ee_pose: Sequence[float] | np.ndarray) -> dict[str, np.ndarray]:
+    """Return grasp center, tool axis (+X flange), and jaw axis (+Y flange) in world frame."""
+    T_fl = ee_pose_to_T_flange(ee_pose)
+    tool_axis = T_fl[:3, 0].copy()
+    jaw_axis = T_fl[:3, 1].copy()
+    grasp_xyz = T_fl[:3, 3] + GRASP_OFFSET_M * tool_axis
+    return {
+        "flange_xyz": T_fl[:3, 3].copy(),
+        "grasp_xyz": grasp_xyz,
+        "tool_axis": tool_axis,
+        "jaw_axis": jaw_axis,
+    }
+
+
+def compute_rim_grasp_pose(
+    x: float,
+    y: float,
+    z_rim: float,
+    radius_m: float,
+    base_xy: Sequence[float],
+    approach_angle_deg: Optional[float] = None,
+    rim_inset_m: float = 0.006,
+    min_grasp_z: float = 0.7745,
+) -> dict[str, Any]:
+    """Compute top-down hollow-vessel rim grasp pose with radial jaw alignment.
+
+    At ``pitch=0, roll=0, yaw=theta``, ``jaw_axis = (-cos(theta), -sin(theta), 0)``,
+    strictly radial to ``(x + r*cos(theta), y + r*sin(theta))``, straddling the rim wall.
+    Returns both ``yaw`` and ``yaw + 180`` candidates for optimal IK selection.
+    """
+    bx, by = float(base_xy[0]), float(base_xy[1])
+    if approach_angle_deg is None:
+        theta = math.atan2(by - float(y), bx - float(x))
+    else:
+        theta = math.radians(float(approach_angle_deg))
+    r = max(0.0, float(radius_m))
+    gx = float(x) + r * math.cos(theta)
+    gy = float(y) + r * math.sin(theta)
+    gz = max(float(min_grasp_z), float(z_rim) - max(0.0, float(rim_inset_m)))
+    yaw0 = wrap180(math.degrees(theta))
+    yaw_candidates = [yaw0, wrap180(yaw0 + 180.0)]
+    return {
+        "x": gx,
+        "y": gy,
+        "z": gz,
+        "pitch_deg": 0.0,
+        "roll_deg": 0.0,
+        "yaw_candidates": yaw_candidates,
+        "theta_deg": wrap180(math.degrees(theta)),
+        "radial_unit": (math.cos(theta), math.sin(theta)),
+    }
+
+
+def compute_side_grasp_pose(
+    x: float,
+    y: float,
+    z: float,
+    base_xy: Sequence[float],
+    pitch_deg: float = 70.0,
+    approach_yaw_deg: Optional[float] = None,
+    backoff_m: float = 0.07,
+) -> dict[str, Any]:
+    """Compute lateral/tilted grasp and axial pre-grasp backoff pose.
+
+    For approach bearing ``beta`` (arm base -> target), setting ``roll_deg = 0``,
+    ``yaw_deg = wrap180(beta - 90)``, and ``pitch_deg = p`` yields:
+        - ``tool_axis = (sin(p)*cos(beta), sin(p)*sin(beta), -cos(p))``
+        - ``jaw_axis  = (-sin(beta), cos(beta), 0)`` (horizontal, perpendicular to approach).
+    Never wrap side-grasp ``yaw_deg`` modulo 180 deg.
+    """
+    bx, by = float(base_xy[0]), float(base_xy[1])
+    beta_deg = (
+        math.degrees(math.atan2(float(y) - by, float(x) - bx))
+        if approach_yaw_deg is None
+        else float(approach_yaw_deg)
+    )
+    p_deg = float(pitch_deg)
+    yaw_deg = wrap180(beta_deg - 90.0)
+    p_rad = math.radians(p_deg)
+    b_rad = math.radians(beta_deg)
+    tx = math.sin(p_rad) * math.cos(b_rad)
+    ty = math.sin(p_rad) * math.sin(b_rad)
+    tz = -math.cos(p_rad)
+    bo = max(0.0, float(backoff_m))
+    return {
+        "grasp": {
+            "x": float(x),
+            "y": float(y),
+            "z": float(z),
+            "pitch_deg": p_deg,
+            "roll_deg": 0.0,
+            "yaw_deg": yaw_deg,
+        },
+        "pre_grasp": {
+            "x": float(x) - bo * tx,
+            "y": float(y) - bo * ty,
+            "z": float(z) - bo * tz,
+            "pitch_deg": p_deg,
+            "roll_deg": 0.0,
+            "yaw_deg": yaw_deg,
+        },
+        "beta_deg": wrap180(beta_deg),
+        "tool_axis": (tx, ty, tz),
+        "jaw_axis": (-math.sin(b_rad), math.cos(b_rad), 0.0),
+    }
+
+
+def _mask_centroid(mask: np.ndarray, target_w: int = IMG_W, target_h: int = IMG_H) -> Tuple[float, float]:
+    ys, xs = np.nonzero(mask)
+    mh, mw = mask.shape[:2]
+    sx = float(target_w) / float(mw) if mw > 0 else 1.0
+    sy = float(target_h) / float(mh) if mh > 0 else 1.0
+    return (float(np.mean(xs)) * sx, float(np.mean(ys)) * sy)
+
+
+def ground_wrist_target(
+    arm: str,
+    query: str,
+    image: Optional[np.ndarray],
+    ee_pose: Sequence[float] | np.ndarray,
+    *,
+    z_hint: float = 0.785,
+    expected_xy: Optional[Sequence[float]] = None,
+    sam3_url: str = "",
+    score_thresh: float = 0.25,
+    timeout_s: float = 8.0,
+    max_step_m: float = 0.025,
+    gain: float = 0.8,
+    isotropic_ratio_min: float = 1.25,
+    min_downward_tool_z: float = -0.25,
+    max_anchor_dist_px: float = 180.0,
+    dets_override: Optional[list[dict[str, Any]]] = None,
+) -> dict[str, Any]:
+    """Independent wrist-camera SAM3 grounding & damped metric XY servo delta.
+
+    Operates independently of ``cam_head``, associates detections to projected
+    ``expected_xy`` (or jaw centerline at ``z_hint``), rejects multi-instance
+    ambiguity and excessive anchor drift, masks noisy yaw on circular isotropic
+    objects, and flags border clipping.
+    """
+    if image is None and dets_override is None:
+        return {"ok": False, "reason": "missing_wrist_image"}
+    gf = ee_pose_to_grasp_frame(ee_pose)
+    tool_z = float(gf["tool_axis"][2])
+    if tool_z >= float(min_downward_tool_z):
+        return {"ok": False, "reason": f"wrist_not_looking_down(tool_z={tool_z:.3f})"}
+    wcam = ee_pose_to_wrist_cam(ee_pose, name=f"cam_{arm}_wrist")
+
+    grasp_xyz = gf["grasp_xyz"]
+    tool_axis = gf["tool_axis"]
+    z_plane = float(z_hint)
+    if tool_z < -0.92:
+        ref_xyz = np.array([float(grasp_xyz[0]), float(grasp_xyz[1]), z_plane], dtype=np.float64)
+    else:
+        s_ref = (z_plane - float(grasp_xyz[2])) / tool_z
+        ref_xyz = grasp_xyz + s_ref * tool_axis
+
+    if dets_override is not None:
+        dets = list(dets_override)
+    else:
+        if not sam3_url:
+            return {"ok": False, "reason": "missing_sam3_url"}
+        try:
+            dets = query_sam3_http(
+                image,
+                str(query).strip(),
+                sam3_url=sam3_url,
+                timeout_s=timeout_s,
+                score_thresh=score_thresh,
+            )[:6]
+        except Exception as exc:
+            return {"ok": False, "reason": f"sam3_err:{type(exc).__name__}:{exc}"}
+
+    if not dets:
+        return {"ok": False, "reason": "no_wrist_detection"}
+
+    anchor_xyz = (
+        np.array([float(expected_xy[0]), float(expected_xy[1]), z_plane], dtype=np.float64)
+        if expected_xy is not None
+        else ref_xyz
+    )
+    anchor_uv = world_to_pixel(wcam, anchor_xyz, check_bounds=False)
+    scored: list[Tuple[float, dict[str, Any], float, float, np.ndarray]] = []
+    for det in dets:
+        mask = det["mask"]
+        if int(np.count_nonzero(mask)) < 12:
+            continue
+        uw, vw = _mask_centroid(mask, target_w=wcam.width, target_h=wcam.height)
+        tw = pixel_to_world_at_z(wcam, uw, vw, z_plane)
+        if tw is None:
+            continue
+        if anchor_uv is not None:
+            dist_px = math.hypot(uw - anchor_uv[0], vw - anchor_uv[1])
+        else:
+            dist_px = float(np.linalg.norm(tw[:2] - anchor_xyz[:2])) * 1000.0
+        scored.append((dist_px, det, uw, vw, tw))
+
+    if not scored:
+        return {"ok": False, "reason": "no_valid_plane_intersection"}
+    scored.sort(key=lambda item: item[0])
+
+    if len(scored) >= 2 and expected_xy is not None:
+        d0, d1 = scored[0][0], scored[1][0]
+        sep_m = float(np.linalg.norm(scored[0][4][:2] - scored[1][4][:2]))
+        if sep_m >= 0.025 and (d1 - d0) < 18.0 and d0 > 18.0:
+            return {
+                "ok": False,
+                "reason": f"ambiguous_wrist_instances(d0={d0:.1f}px,d1={d1:.1f}px,sep={sep_m*1000:.0f}mm)",
+            }
+
+    best_dist_px, best_det, uw, vw, target_xyz = scored[0]
+    if expected_xy is not None and best_dist_px > float(max_anchor_dist_px):
+        return {
+            "ok": False,
+            "reason": f"anchor_too_far(d0={best_dist_px:.1f}px>{max_anchor_dist_px:.0f}px)",
+        }
+
+    mask = best_det["mask"]
+    ys_raw, xs_raw = np.nonzero(mask)
+    mh, mw = mask.shape[:2]
+    border_clipped = bool(
+        ys_raw.size > 0
+        and (
+            int(ys_raw.min()) <= 2
+            or int(ys_raw.max()) >= mh - 3
+            or int(xs_raw.min()) <= 2
+            or int(xs_raw.max()) >= mw - 3
+        )
+    )
+    sx = float(wcam.width) / float(mw) if mw > 0 else 1.0
+    sy = float(wcam.height) / float(mh) if mh > 0 else 1.0
+    grip_yaw_deg, width_m, length_m = _mask_pca_world_plane(
+        wcam, xs_raw.astype(np.float64) * sx, ys_raw.astype(np.float64) * sy, z_plane
+    )
+    width_cm, length_cm = width_m * 100.0, length_m * 100.0
+    aspect = (length_m / max(width_m, 1e-4)) if width_m > 0 else 1.0
+    yaw_valid = bool(not border_clipped and aspect >= float(isotropic_ratio_min))
+
+    err_xy = target_xyz[:2] - ref_xyz[:2]
+    err_norm = float(np.linalg.norm(err_xy))
+    scale = float(gain) * min(1.0, float(max_step_m) / max(err_norm, 1e-9))
+    delta_xy = err_xy * scale
+
+    return {
+        "ok": True,
+        "arm": arm,
+        "query": query,
+        "score": round(float(best_det.get("score", 0.0)), 4),
+        "centroid_uv": [round(uw, 1), round(vw, 1)],
+        "anchor_dist_px": round(float(best_dist_px), 1),
+        "target_xyz": [round(float(c), 4) for c in target_xyz],
+        "ref_xyz": [round(float(c), 4) for c in ref_xyz],
+        "err_xy": [round(float(err_xy[0]), 4), round(float(err_xy[1]), 4)],
+        "err_mm": round(err_norm * 1000.0, 2),
+        "delta_xy": [round(float(delta_xy[0]), 4), round(float(delta_xy[1]), 4)],
+        "grip_yaw_deg": round(float(grip_yaw_deg), 1),
+        "yaw_valid": yaw_valid,
+        "width_cm": round(float(width_cm), 2),
+        "length_cm": round(float(length_cm), 2),
+        "border_clipped": border_clipped,
+        "n_candidates": len(scored),
     }

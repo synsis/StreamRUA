@@ -21,6 +21,7 @@ import argparse
 import asyncio
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -34,7 +35,66 @@ for _k in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "all_proxy"
 STREAMRUA_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STREAMRUA_ROOT / "src"))
 
-DEFAULT_TASKS = [
+# Canonical 42 base simulation tasks from official RoboDojo task_inventory.py (5 capability dimensions).
+DIMENSION_TASKS: dict[str, tuple[str, ...]] = {
+    "generalization": (
+        "stack_bowls",
+        "push_T",
+        "pack_objects_into_box",
+        "fold_clothes",
+        "hang_mugs",
+        "sweep_blocks",
+        "pour_liquid_into_cup",
+        "make_toast",
+        "arrange_largest_number",
+        "sort_nesting_dolls_by_size",
+        "store_laptop_and_headphones",
+        "stack_blocks",
+    ),
+    "memory": (
+        "cover_blocks",
+        "match_and_pick_from_conveyor",
+        "swap_blocks",
+        "swap_T",
+        "press_by_number",
+        "imitate_sorting_sequence",
+    ),
+    "precision": (
+        "fasten_screws",
+        "plug_in_charger",
+        "insert_tubes",
+        "pour_balls_into_vase",
+        "play_Xylophone",
+        "deposit_coin",
+        "insert_key",
+        "build_tower",
+    ),
+    "long-horizon": (
+        "fill_pen_holder",
+        "classify_objects",
+        "put_bottles_into_dustbin",
+        "play_tic_tac_toe",
+        "fill_egg_holder",
+        "organize_table",
+        "make_kong",
+        "play_stacking_toy",
+    ),
+    "open": (
+        "align_blocks",
+        "general_pickup",
+        "solve_equation",
+        "stack_blocks_by_language",
+        "classify_objects_by_language",
+        "pick_from_conveyor_by_image",
+        "store_tools_in_toolbox",
+        "pour_by_language",
+    ),
+}
+
+ALL_42_TASKS: list[str] = [t for tasks in DIMENSION_TASKS.values() for t in tasks]
+TASK_TO_DIMENSION: dict[str, str] = {t: dim for dim, tasks in DIMENSION_TASKS.items() for t in tasks}
+
+CORE6_TASKS = [
     "general_pickup",
     "stack_blocks",
     "stack_bowls",
@@ -43,12 +103,57 @@ DEFAULT_TASKS = [
     "stack_blocks_by_language",
 ]
 
+FIVE_DIM_10_TASKS = [
+    "general_pickup",
+    "stack_blocks",
+    "stack_blocks_by_language",
+    "put_bottles_into_dustbin",
+    "build_tower",
+    "stack_bowls",
+    "classify_objects",
+    "deposit_coin",
+    "swap_blocks",
+    "press_by_number",
+]
+
+DEFAULT_TASKS = list(ALL_42_TASKS)
+
+
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
+
 
 def _parse_tasks(task_arg: str, tasks_arg: str) -> list[str]:
     spec = task_arg.strip() if task_arg.strip() else tasks_arg.strip()
-    if not spec or spec.lower() == "all":
-        return list(DEFAULT_TASKS)
-    return list(dict.fromkeys(p.strip() for p in spec.split(",") if p.strip()))
+    low = spec.lower()
+    if not spec or low in ("all", "all42"):
+        return list(ALL_42_TASKS)
+    if low == "core6":
+        return list(CORE6_TASKS)
+    if low == "5dim10":
+        return list(FIVE_DIM_10_TASKS)
+    out: list[str] = []
+    for raw_part in spec.split(","):
+        part = raw_part.strip()
+        if not part:
+            continue
+        pl = part.lower()
+        if pl in DIMENSION_TASKS:
+            out.extend(DIMENSION_TASKS[pl])
+        elif pl in ("all", "all42"):
+            out.extend(ALL_42_TASKS)
+        elif pl == "core6":
+            out.extend(CORE6_TASKS)
+        elif pl == "5dim10":
+            out.extend(FIVE_DIM_10_TASKS)
+        elif part in TASK_TO_DIMENSION:
+            out.append(part)
+        else:
+            raise ValueError(f"Unknown RoboDojo task or dimension: {part!r}")
+    return list(dict.fromkeys(out))
 
 
 def _parse_seeds(seeds_arg: str) -> list[int]:
@@ -70,7 +175,7 @@ def _parse_seeds(seeds_arg: str) -> list[int]:
 def _build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Official RoboDojo (Isaac Sim 5.1) evaluation runner for StreamRUA")
     ap.add_argument("--task", default="", help="Single RoboDojo task name (e.g. general_pickup)")
-    ap.add_argument("--tasks", default="general_pickup", help="Comma list of RoboDojo tasks or 'all'")
+    ap.add_argument("--tasks", default="general_pickup", help="Task list, dimension, 'core6', '5dim10', or 'all' (42 tasks)")
     ap.add_argument("--seeds", default="0", help="Layout IDs (e.g. 0 or 0,1 or 0-1)")
     ap.add_argument("--eval-seed-set", type=int, default=0, help="RoboDojo Eval_Layout seed directory (0, 1, or 2)")
     ap.add_argument("--device-id", type=int, default=0)
@@ -83,9 +188,19 @@ def _build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--key-file", default=os.environ.get("OPENAI_API_KEY_FILE", ""))
     ap.add_argument("--sam3-url", default="http://127.0.0.1:8114")
     ap.add_argument("--dispatch-mode", choices=["complete", "stream_global", "stream_evidence"], default="stream_evidence")
-    ap.add_argument("--thinking-policy", choices=["off", "low", "high", "adaptive"], default="adaptive")
+    ap.add_argument(
+        "--thinking-policy",
+        choices=["off", "low", "medium", "high", "adaptive", "adaptive_mid", "adaptive_high", "adaptive_smart"],
+        default="adaptive",
+    )
+    ap.add_argument("--thinking-high-level", choices=["off", "low", "medium", "high"], default="low")
+    ap.add_argument("--thinking-base-level", choices=["off", "low", "medium", "high"], default="off")
+    ap.add_argument("--thinking-warmup-turns", type=int, default=1)
+    ap.add_argument("--thinking-budget-guard-s", type=float, default=0.0)
     ap.add_argument("--max-turns", type=int, default=20)
     ap.add_argument("--max-seconds", type=float, default=240.0)
+    ap.add_argument("--worker-timeout", type=float, default=0.0, help="Per-task worker timeout seconds (0 = auto)")
+    ap.add_argument("--resume", action="store_true", help="Skip episodes with matching completed summary.json")
     ap.add_argument("--incarnation-shift-m", type=float, default=0.06)
     ap.add_argument("--no-curobo", action="store_true")
     ap.add_argument("--no-stereo-rebind", action="store_true")
@@ -96,9 +211,26 @@ def _build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--no-release-prompt-hint", action="store_true")
     ap.add_argument("--enable-early-done", action="store_true")
     ap.add_argument("--enable-vlm-risk", action="store_true")
+    ap.add_argument("--enable-history", action="store_true", help="Keep full KV-cached multi-turn multimodal conversation history")
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--single-task-worker", action="store_true", help=argparse.SUPPRESS)
     return ap
+
+
+def _resolve_thinking_args(args: argparse.Namespace) -> tuple[str, str, str, int, float]:
+    """Map legacy RoboDojo preset names cleanly onto general BrainConfig thinking parameters."""
+    pol = str(args.thinking_policy).strip().lower()
+    hi = str(getattr(args, "thinking_high_level", "low")).strip().lower()
+    base = str(getattr(args, "thinking_base_level", "off")).strip().lower()
+    warmup = int(getattr(args, "thinking_warmup_turns", 1))
+    guard = float(getattr(args, "thinking_budget_guard_s", 0.0))
+    if pol == "adaptive_smart":
+        return "adaptive", "high", "low", max(warmup, 4), guard
+    if pol == "adaptive_mid":
+        return "adaptive", "high", "low", warmup, guard
+    if pol == "adaptive_high":
+        return "adaptive", "high", "off", warmup, guard
+    return pol, hi, base, warmup, guard
 
 
 def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: list[int], out_dir: Path) -> list[dict]:
@@ -130,15 +262,25 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
     from isaaclab.app import AppLauncher
     from env.camera_manager.capture.render_sync import add_zero_delay_kit_args
 
+    kit_threads = os.environ.get("ISAAC_KIT_THREADS", "").strip()
+    extra_kit = " --/renderer/multiGpu/enabled=False"
+    if kit_threads.isdigit() and int(kit_threads) > 0:
+        extra_kit += (
+            f" --/plugins/carb.tasking.plugin/threadCount={kit_threads}"
+            f" --/plugins/omni.tbb.globalcontrol/maxThreadCount={kit_threads}"
+        )
     kit_args = (
         f"--/log/file={cache_dir}/kit_{task_name}.log "
         f"--/app/tokens/logs={cache_dir}/logs "
         f"--/app/tokens/data={cache_dir}/data "
         f"--/app/tokens/cache={cache_dir}/cache"
+        f"{extra_kit}"
     )
     app_parser = argparse.ArgumentParser(add_help=False)
     AppLauncher.add_app_launcher_args(app_parser)
-    app_args = app_parser.parse_args(["--headless", "--enable_cameras", "--kit_args", kit_args])
+    app_args = app_parser.parse_args(
+        ["--headless", "--enable_cameras", "--device", f"cuda:{int(args.device_id)}", "--kit_args", kit_args]
+    )
     add_zero_delay_kit_args(app_args)
     app_launcher = AppLauncher(app_args)
     simulation_app = app_launcher.app
@@ -196,14 +338,18 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
                     model=args.model,
                     base_url=args.api_url,
                     key_file=args.key_file,
-                    thinking_mode="low" if args.thinking_policy in ("off", "adaptive") else args.thinking_policy,
+                    thinking_mode="low" if args.thinking_policy in ("off", "adaptive", "adaptive_mid", "adaptive_high", "adaptive_smart") else args.thinking_policy,
                 )
             else:
                 provider = InferHubStreamProvider(
                     model=args.model,
                     base_url=args.api_url,
                     key_file=args.key_file,
-                    thinking_mode="off" if args.thinking_policy == "adaptive" else args.thinking_policy,
+                    thinking_mode=(
+                        "low"
+                        if args.thinking_policy in ("adaptive_mid", "adaptive_smart")
+                        else ("off" if args.thinking_policy in ("adaptive", "adaptive_high") else args.thinking_policy)
+                    ),
                 )
 
             if args.vlm_decider_model:
@@ -236,13 +382,19 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
                 enable_vlm_risk=args.enable_vlm_risk,
             )
             admission = EvidenceAdmission(
+                max_evidence_age_s=3600.0,
                 global_invalidation_only=(args.dispatch_mode == "stream_global"),
             )
+            t_pol, t_hi, t_base, t_warm, t_guard = _resolve_thinking_args(args)
             cfg = BrainConfig(
                 max_turns=args.max_turns,
                 max_seconds=args.max_seconds,
                 dispatch_mode=args.dispatch_mode,
-                thinking_policy=args.thinking_policy,
+                thinking_policy=t_pol,
+                thinking_high_level=t_hi,
+                thinking_base_level=t_base,
+                thinking_warmup_turns=t_warm,
+                thinking_budget_guard_s=t_guard,
                 enable_replan_watch=not args.no_replan_watch,
                 enable_early_done=args.enable_early_done,
                 enable_skill_lane=False,
@@ -250,7 +402,11 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
                 has_sam3=not args.no_sam3,
                 release_prompt_hint=not args.no_release_prompt_hint,
                 verify_done=bool(args.vlm_decider_model),
+                embodiment_summary="a dual-arm parallel-jaw robot over continuous calibrated RGB + proprioception",
+                supports_composite_pick_place=True,
+                frame_convention_note="",
                 enable_no_gain_guard=True,
+                enable_history=bool(args.enable_history),
             )
 
             t_ep0 = time.monotonic()
@@ -289,7 +445,7 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
                         async def _drive() -> object:
                             nonlocal home_steps
                             r = await brain.run(executor.task_language)
-                            if not executor.is_success() and not executor.env.end_flag[0]:
+                            if not executor.is_success() and not executor.is_unstable() and not executor.env.end_flag[0]:
                                 if (
                                     executor.requires_home
                                     and r.status in ("done", "budget", "max_turns", "timeout", "stuck")
@@ -324,8 +480,11 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
                 telemetry.close()
 
             wall_s = round(time.monotonic() - t_ep0, 3)
-            res.success = official_ok
-            if official_ok:
+            unstable = executor.is_unstable()
+            res.success = official_ok and not unstable
+            if unstable:
+                res.status = "unstable"
+            elif official_ok:
                 res.status = "success"
             res.wall_s = wall_s
             res.sim_steps = executor._sim_step()
@@ -335,18 +494,24 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
 
             summary = {
                 "suite": "robodojo_arx_x5",
+                "dimension": TASK_TO_DIMENSION.get(task_name, "unknown"),
                 "task_name": task_name,
                 "task_language": executor.task_language,
                 "layout_id": layout_id,
                 "eval_seed_set": args.eval_seed_set,
+                "model": args.model,
                 "dispatch_mode": args.dispatch_mode,
                 "thinking_policy": args.thinking_policy,
+                "max_turns": args.max_turns,
+                "max_seconds": args.max_seconds,
                 "release_guard": not args.no_release_guard,
                 "status": res.status,
-                "success": official_ok,
-                "score": official_score,
+                "unstable": unstable,
+                "success": res.success,
+                "score": 0.0 if unstable else official_score,
                 "requires_home": executor.requires_home,
                 "home_steps": home_steps,
+                "observe_steps": getattr(executor, "_observe_steps", 0),
                 "stereo_refinements": executor._stereo_refinements,
                 "turns": res.turns,
                 "commands_parsed": res.commands_parsed,
@@ -363,11 +528,11 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
                 "step_lim": executor.step_lim,
                 "error": res.error,
             }
-            (ep_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-            tag = "WIN " if official_ok else "FAIL"
+            _atomic_write_json(ep_dir / "summary.json", summary)
+            tag = "UNST" if unstable else ("WIN " if res.success else "FAIL")
             print(
-                f"[RoboDojo|{args.dispatch_mode}/{args.thinking_policy}] {task_name}_s{layout_id} "
-                f"{tag} score={official_score:.1f} turns={res.turns} disp={res.commands_dispatched} "
+                f"[RoboDojo|{TASK_TO_DIMENSION.get(task_name, '?')}|{args.dispatch_mode}/{args.thinking_policy}] {task_name}_s{layout_id} "
+                f"{tag} score={summary['score']:.1f} turns={res.turns} disp={res.commands_dispatched} "
                 f"reb={res.commands_rebound} stereo={executor._stereo_refinements} inv={res.commands_invalidated} "
                 f"sdeny={res.safety_denials} ttfm={res.ttfm_ms}ms wall={res.wall_s:.1f}s steps={res.sim_steps}/{executor.step_lim}",
                 flush=True,
@@ -389,36 +554,112 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
     return results
 
 
-def _write_aggregate(out_dir: Path, args: argparse.Namespace, results: list[dict]) -> dict:
-    wins = sum(1 for r in results if r["success"])
-    scores = [float(r.get("score", 0.0)) for r in results]
-    ttfms = [r["ttfm_ms"] for r in results if r.get("ttfm_ms") is not None]
-    agg = {
-        "suite": "robodojo_arx_x5",
-        "n": len(results),
+def _load_matching_resume(sf: Path, args: argparse.Namespace, task_name: str, layout_id: int) -> dict | None:
+    if not sf.is_file():
+        return None
+    try:
+        d = json.loads(sf.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if d.get("error") is not None or d.get("status") in ("error", "worker_timeout"):
+        return None
+    if (
+        d.get("task_name") != task_name
+        or int(d.get("layout_id", -1)) != int(layout_id)
+        or int(d.get("eval_seed_set", -1)) != int(args.eval_seed_set)
+        or d.get("model") != args.model
+        or d.get("dispatch_mode") != args.dispatch_mode
+        or d.get("thinking_policy") != args.thinking_policy
+        or int(d.get("max_turns", -1)) != int(args.max_turns)
+        or abs(float(d.get("max_seconds", -1.0)) - float(args.max_seconds)) > 1e-3
+    ):
+        return None
+    return d
+
+
+def _summarize_subset(rows: list[dict]) -> dict:
+    valid = [r for r in rows if not r.get("unstable") and r.get("status") not in ("error", "worker_timeout")]
+    unstable = [r for r in rows if r.get("unstable")]
+    timeouts = [r for r in rows if r.get("status") == "worker_timeout"]
+    errors = [r for r in rows if r.get("status") == "error"]
+    # Official eval_env.py excludes unstable episodes from valid denominator; errors/timeouts count as valid=0 failures if counted,
+    # so we expose both valid (non-unstable, non-error) and official_eval_denom (non-unstable).
+    eval_rows = [r for r in rows if not r.get("unstable")]
+    wins = sum(1 for r in eval_rows if r.get("success"))
+    scores = [float(r.get("score", 0.0)) for r in eval_rows]
+    ttfms = [r["ttfm_ms"] for r in eval_rows if r.get("ttfm_ms") is not None]
+    return {
+        "n_total": len(rows),
+        "n_valid": len(eval_rows),
+        "n_clean": len(valid),
+        "n_unstable": len(unstable),
+        "n_timeout": len(timeouts),
+        "n_error": len(errors),
         "wins": wins,
-        "sr_pct": round(100.0 * wins / max(1, len(results)), 1),
+        "sr_pct": round(100.0 * wins / max(1, len(eval_rows)), 1),
         "mean_score": round(sum(scores) / max(1, len(scores)), 2),
         "mean_ttfm_ms": round(sum(ttfms) / len(ttfms), 1) if ttfms else None,
-        "mean_wall_s": round(sum(r["wall_s"] for r in results) / max(1, len(results)), 2),
-        "mean_turns": round(sum(r["turns"] for r in results) / max(1, len(results)), 2),
-        "total_rebound": sum(r["commands_rebound"] for r in results),
-        "total_stereo_refinements": sum(r.get("stereo_refinements", 0) for r in results),
-        "total_invalidated": sum(r["commands_invalidated"] for r in results),
-        "total_safety_denials": sum(r["safety_denials"] for r in results),
-        "total_preemptions": sum(r["midstream_preemptions"] for r in results),
+        "mean_wall_s": round(sum(float(r.get("wall_s", 0.0)) for r in eval_rows) / max(1, len(eval_rows)), 2),
+        "mean_turns": round(sum(float(r.get("turns", 0.0)) for r in eval_rows) / max(1, len(eval_rows)), 2),
+        "total_rebound": sum(int(r.get("commands_rebound", 0)) for r in eval_rows),
+        "total_stereo_refinements": sum(int(r.get("stereo_refinements", 0)) for r in eval_rows),
+        "total_invalidated": sum(int(r.get("commands_invalidated", 0)) for r in eval_rows),
+        "total_safety_denials": sum(int(r.get("safety_denials", 0)) for r in eval_rows),
+        "total_preemptions": sum(int(r.get("midstream_preemptions", 0)) for r in eval_rows),
+    }
+
+
+def _write_aggregate(out_dir: Path, args: argparse.Namespace, results: list[dict]) -> dict:
+    overall = _summarize_subset(results)
+    by_dim: dict[str, dict] = {}
+    for dim in DIMENSION_TASKS:
+        dim_rows = [r for r in results if (r.get("dimension") or TASK_TO_DIMENSION.get(r.get("task_name", ""))) == dim]
+        if dim_rows:
+            by_dim[dim] = _summarize_subset(dim_rows)
+    agg = {
+        "suite": "robodojo_arx_x5",
+        "model": args.model,
+        "dispatch_mode": args.dispatch_mode,
+        "thinking_policy": args.thinking_policy,
+        "eval_seed_set": args.eval_seed_set,
+        "max_turns": args.max_turns,
+        "max_seconds": args.max_seconds,
+        "n": overall["n_valid"],
+        **overall,
+        "by_dimension": by_dim,
         "episodes": results,
     }
-    (out_dir / "aggregate.json").write_text(json.dumps(agg, indent=2, ensure_ascii=False), encoding="utf-8")
+    _atomic_write_json(out_dir / "aggregate.json", agg)
     print(
         f"=== ROBODOJO AGGREGATE ({args.dispatch_mode}/{args.thinking_policy}) "
-        f"SR={agg['sr_pct']}% ({wins}/{len(results)}) mean_score={agg['mean_score']} "
-        f"mean_ttfm={agg['mean_ttfm_ms']}ms mean_wall={agg['mean_wall_s']}s "
+        f"SR={agg['sr_pct']}% ({agg['wins']}/{agg['n_valid']} valid; total={agg['n_total']} unst={agg['n_unstable']} to={agg['n_timeout']} err={agg['n_error']}) "
+        f"mean_score={agg['mean_score']} mean_ttfm={agg['mean_ttfm_ms']}ms mean_wall={agg['mean_wall_s']}s "
         f"rebound={agg['total_rebound']} stereo={agg['total_stereo_refinements']} "
         f"inv={agg['total_invalidated']} sdeny={agg['total_safety_denials']} ===",
         flush=True,
     )
     return agg
+
+
+def _run_worker_with_timeout(cmd: list[str], timeout_s: float) -> tuple[int, bool]:
+    proc = subprocess.Popen(cmd, env=os.environ.copy(), start_new_session=True)
+    try:
+        rc = proc.wait(timeout=timeout_s)
+        return rc, False
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            proc.wait(timeout=10.0)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+        return -9, True
 
 
 def main() -> None:
@@ -432,16 +673,47 @@ def main() -> None:
 
     # Single task or worker mode: run directly inside this Isaac Sim process
     if len(tasks) == 1 or args.single_task_worker:
-        results = _run_single_task_inproc(args, tasks[0], seeds, out_dir)
+        task_name = tasks[0]
+        cached: dict[int, dict] = {}
+        pending_seeds: list[int] = []
+        for sid in seeds:
+            sf = out_dir / f"robodojo_{task_name}_s{sid}" / "summary.json"
+            prev = _load_matching_resume(sf, args, task_name, sid) if args.resume else None
+            if prev is not None:
+                cached[sid] = prev
+            else:
+                pending_seeds.append(sid)
+        new_results = _run_single_task_inproc(args, task_name, pending_seeds, out_dir) if pending_seeds else []
+        by_sid = dict(cached)
+        for r in new_results:
+            by_sid[int(r["layout_id"])] = r
+        results = [by_sid[sid] for sid in seeds if sid in by_sid]
         if not args.single_task_worker:
             _write_aggregate(out_dir, args, results)
         return
 
     # Multi-task suite: run ONE isolated Isaac Sim process per task sequentially (<=1 GPU instance!)
     all_results: list[dict] = []
-    for task_name in tasks:
+    for idx, task_name in enumerate(tasks, 1):
+        pending_seeds: list[int] = []
+        cached_rows: dict[int, dict] = {}
+        for sid in seeds:
+            sf = out_dir / f"robodojo_{task_name}_s{sid}" / "summary.json"
+            prev = _load_matching_resume(sf, args, task_name, sid) if args.resume else None
+            if prev is not None:
+                cached_rows[sid] = prev
+            else:
+                pending_seeds.append(sid)
+
+        if not pending_seeds:
+            print(f"\n>>> [{idx}/{len(tasks)}] Resume SKIP (complete): task={task_name} seeds={seeds}", flush=True)
+            for sid in seeds:
+                all_results.append(cached_rows[sid])
+            _write_aggregate(out_dir, args, all_results)
+            continue
+
         cmd = [sys.executable, "-u", str(Path(__file__).resolve()), "--single-task-worker", "--task", task_name]
-        cmd.extend(["--seeds", ",".join(str(s) for s in seeds)])
+        cmd.extend(["--seeds", ",".join(str(s) for s in pending_seeds)])
         cmd.extend(["--eval-seed-set", str(args.eval_seed_set)])
         cmd.extend(["--device-id", str(args.device_id)])
         cmd.extend(["--robodojo-root", str(args.robodojo_root)])
@@ -456,6 +728,10 @@ def main() -> None:
         cmd.extend(["--sam3-url", str(args.sam3_url)])
         cmd.extend(["--dispatch-mode", str(args.dispatch_mode)])
         cmd.extend(["--thinking-policy", str(args.thinking_policy)])
+        cmd.extend(["--thinking-high-level", str(args.thinking_high_level)])
+        cmd.extend(["--thinking-base-level", str(args.thinking_base_level)])
+        cmd.extend(["--thinking-warmup-turns", str(args.thinking_warmup_turns)])
+        cmd.extend(["--thinking-budget-guard-s", str(args.thinking_budget_guard_s)])
         cmd.extend(["--max-turns", str(args.max_turns)])
         cmd.extend(["--max-seconds", str(args.max_seconds)])
         cmd.extend(["--incarnation-shift-m", str(args.incarnation_shift_m)])
@@ -470,13 +746,22 @@ def main() -> None:
             ("no_release_prompt_hint", "--no-release-prompt-hint"),
             ("enable_early_done", "--enable-early-done"),
             ("enable_vlm_risk", "--enable-vlm-risk"),
+            ("enable_history", "--enable-history"),
         ):
             if getattr(args, flag_attr):
                 cmd.append(flag_cli)
 
-        print(f"\n>>> Launching sequential RoboDojo worker: task={task_name} seeds={seeds}", flush=True)
-        proc = subprocess.run(cmd, env=os.environ.copy())
+        timeout_s = float(args.worker_timeout) if args.worker_timeout > 0 else float(args.max_seconds * len(pending_seeds) + 180.0)
+        print(
+            f"\n>>> [{idx}/{len(tasks)}] Launching sequential RoboDojo worker: "
+            f"task={task_name} ({TASK_TO_DIMENSION.get(task_name, '?')}) seeds={pending_seeds} timeout={timeout_s:.0f}s",
+            flush=True,
+        )
+        rc, timed_out = _run_worker_with_timeout(cmd, timeout_s=timeout_s)
         for sid in seeds:
+            if sid in cached_rows:
+                all_results.append(cached_rows[sid])
+                continue
             sf = out_dir / f"robodojo_{task_name}_s{sid}" / "summary.json"
             if sf.is_file():
                 all_results.append(json.loads(sf.read_text(encoding="utf-8")))
@@ -484,9 +769,17 @@ def main() -> None:
                 all_results.append(
                     {
                         "suite": "robodojo_arx_x5",
+                        "dimension": TASK_TO_DIMENSION.get(task_name, "unknown"),
                         "task_name": task_name,
                         "layout_id": sid,
-                        "status": "error",
+                        "eval_seed_set": args.eval_seed_set,
+                        "model": args.model,
+                        "dispatch_mode": args.dispatch_mode,
+                        "thinking_policy": args.thinking_policy,
+                        "max_turns": args.max_turns,
+                        "max_seconds": args.max_seconds,
+                        "status": "worker_timeout" if timed_out else "error",
+                        "unstable": False,
                         "success": False,
                         "score": 0.0,
                         "turns": 0,
@@ -497,11 +790,13 @@ def main() -> None:
                         "safety_denials": 0,
                         "midstream_preemptions": 0,
                         "ttfm_ms": None,
-                        "wall_s": 0.0,
+                        "wall_s": round(timeout_s, 1) if timed_out else 0.0,
                         "sim_steps": 0,
-                        "error": f"worker_exit_rc={proc.returncode}",
+                        "error": f"worker_timeout_{int(timeout_s)}s" if timed_out else f"worker_exit_rc={rc}",
                     }
                 )
+        # Checkpoint aggregate after every task so live progress is always persisted atomically
+        _write_aggregate(out_dir, args, all_results)
 
     _write_aggregate(out_dir, args, all_results)
 

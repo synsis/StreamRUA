@@ -16,9 +16,12 @@ Strictly non-privileged and 100% faithful to official RoboDojo:
 from __future__ import annotations
 
 import asyncio
+import base64
 import concurrent.futures
 import copy
 import importlib
+import io
+import json
 import math
 import os
 import queue
@@ -26,52 +29,96 @@ import re
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional, Tuple, TypeVar
 
 import numpy as np
+from PIL import Image
 
 from ..clock import SessionClock
 from ..perception.ring import ObservationRing
 from ..perception.scene_table import SceneTableManager, _backoff_phrases
-from ..runtime.evidence import AdmittedAction, _RECEPTACLE_TOKENS, _SINGULAR_KEEP, _is_rim_grasp_label, _label_tokens
+from ..runtime.evidence import (
+    AdmittedAction,
+    _RECEPTACLE_TOKENS,
+    _SINGULAR_KEEP,
+    _is_rim_grasp_label,
+    _label_tokens,
+    resolve_affordance_pose,
+)
 from ..types import ActionReceipt, ProprioState, SceneElement, SceneSnapshot
 from .robodojo_kinematics import (
     ARM_BASE_ORIGIN,
     TABLE_SURFACE_Z,
+    TIP_OFFSET_M,
+    X5A_JOINT_LIMITS,
     X5ArmKinematics,
     flange_pose_to_grasp_values,
     grasp_values_to_flange_pose,
+    j6_pour_spout_dir,
     matrix_to_quat_wxyz,
     orientation_error_deg,
     panda_radial_yaw_to_x5_yaw,
+    preflight_arm_chain,
+    preflight_arm_chain_cone,
     quat_wxyz_to_matrix,
     resample_joint_polyline,
     resample_path_fixed_steps,
+    resample_path_trapezoidal,
+    trapezoidal_step_count,
 )
 from .robodojo_perception import (
     HEAD_CAM,
     IMG_H,
     IMG_W,
     annotate_head_frame,
+    calibrate_head_depth_to_table,
     compose_dual_wrist_png,
+    compute_rim_grasp_pose,
+    compute_side_grasp_pose,
+    ee_pose_to_wrist_cam,
     encode_png,
+    estimate_mask_color_rgb,
     ground_head_mask_to_3d,
+    ground_wrist_target,
+    make_som_contact_sheet_png,
     make_zoom_crop_png,
+    query_depth_http,
     query_sam3_http,
     stereo_refine_object,
     world_to_pixel,
+    wrap180,
 )
 
 DEFAULT_ROBODOJO_ROOT = Path(os.environ.get("ROBODOJO_ROOT", "third_party/RoboDojo"))
 
-_TRACKED_ARM_STEP_RAD = 0.05
-_MAX_SEG_STEPS = 220
-_EMPTY_GRIP_NORM = 0.002
-_CLOSE_CMD_MAX = 0.05
-_FULL_JAW_WIDTH_M = 0.088
-_HOME_RESERVE_STEPS = 35
-
+from .robodojo_constants import (
+    _CLOSE_CMD_MAX,
+    _CONTACT_ARRIVAL_ANG_DEG,
+    _CONTACT_ARRIVAL_POS_MM,
+    _CUROBO_MAX_POS_MM,
+    _CUROBO_MAX_ROT_DEG,
+    _CUROBO_MAX_STEP_JUMP_RAD,
+    _EMPTY_GRIP_NORM,
+    _FREE_ARM_CRUISE_RAD,
+    _FREE_ARM_STEP_RAD,
+    _FREE_ARRIVAL_ANG_DEG,
+    _FREE_ARRIVAL_POS_MM,
+    _FULL_JAW_WIDTH_M,
+    _HOME_RESERVE_STEPS,
+    _LOADED_ARM_CRUISE_RAD,
+    _LOADED_ARM_STEP_RAD,
+    _MAX_SEG_STEPS,
+    _MIN_LOW_GRASP_Z,
+    _SLOW_ARM_CRUISE_RAD,
+    _SLOW_ARM_STEP_RAD,
+    _TRACKED_ARM_STEP_RAD,
+    _TRAP_RAMP_STEPS,
+)
+from .robodojo_primitives_grasp import RoboDojoGraspPrimitivesMixin
+from .robodojo_primitives_motion import RoboDojoMotionPrimitivesMixin
+from .robodojo_primitives_tools import RoboDojoToolPrimitivesMixin
 _STOP_PHRASES = frozenset(
     {
         "arm",
@@ -101,10 +148,30 @@ _STOP_PHRASES = frozenset(
         "right",
         "center",
         "middle",
+        "right hand",
+        "left hand",
+        "other hand",
+        "same color",
+        "same order",
+        "correct orientation",
+        "matching position",
+        "opponent",
+        "straight",
+        "row",
+        "move",
+        "equation",
+        "kong",
+        "largest possible number",
+        "object placement order",
+        "correct missing number",
+        "matching object",
+        "corresponding object",
+        "target object",
     }
 )
 
 _COUNT_PREFIX_RE = re.compile(r"^(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+", re.I)
+_LEADING_SPATIAL_RE = re.compile(r"^(?:leftmost|rightmost|nearest|farthest|middle|upper|lower|second|third)\s+", re.I)
 _UNIT_RE = re.compile(r"^\d+(?:\.\d+)?\s*(?:cm|mm|m|deg|degrees|times)$", re.I)
 _COLOR_WORDS = ("red", "blue", "green", "yellow", "orange", "cyan", "purple", "pink", "white", "black", "brown")
 
@@ -176,23 +243,33 @@ def _extract_robodojo_prompts(instruction: str) -> list[str]:
                 prompts.append(f"{c} block")
             prompts.append("block")
 
-    # Split on clause/preposition boundaries and pull noun phrases after determiners
-    parts = re.split(
-        r"\b(?:and|or|in|on|at|of|under|above|below|between|into|onto|from|to|with|by|as|after|before|then|using|when)\b|[.,;]",
-        low,
+    # Handle partitive phrases ("two slices of bread") before splitting on "of"
+    _partitive_stop = frozenset({"slice", "piece", "sheet", "strip"})
+    _partitive_re = re.compile(
+        r"\b(?:slices?|pieces?|sheets?|strips?)\s+of\s+"
+        r"([a-z][a-z0-9\s-]{0,32}?)(?=\s+\b(?:and|or|in|on|at|of|under|above|below|between|into|onto|from|to|with|by|as|after|before|then|using|when|that|which)\b|[.,;]|$)"
     )
-    for part in parts:
-        m = re.search(r"\b(?:a|an|the|each|its)\s+(.+)", part)
-        if not m:
-            continue
-        phrase = re.sub(r"\s+", " ", m.group(1)).strip()
+
+    def _clean_phrase(raw_p: str) -> str:
+        phrase = re.sub(r"\s+", " ", raw_p).strip()
+        phrase = re.sub(r"^(?:the|a|an|each|its)\s+", "", phrase).strip()
         phrase = _COUNT_PREFIX_RE.sub("", phrase).strip()
-        # Strip trailing verb clauses like "shows" or "together"
-        phrase = re.sub(r"\b(?:shows|together|first|needed|confirm)\b.*$", "", phrase).strip()
+        while True:
+            stripped = _LEADING_SPATIAL_RE.sub("", phrase).strip()
+            if stripped == phrase:
+                break
+            phrase = stripped
+        # Strip trailing verb/adverb clauses like "shows", "together", "neatly", "more than 8 cm", "... first"
+        phrase = re.sub(
+            r"(?:\s+first\b.*$|\b(?:shows|together|needed|confirm|neatly|precisely|according|more\s+than)\b.*$)",
+            "",
+            phrase,
+        ).strip()
+        phrase = re.sub(r"\s+(?:down|one)$", "", phrase).strip()
         if not phrase or phrase in _STOP_PHRASES or _UNIT_RE.match(phrase):
-            continue
+            return ""
         if any(phrase.endswith(" " + s) for s in ("arm", "arms", "gripper", "grippers", "positions", "poses")):
-            continue
+            return ""
         # Singularize common plural category nouns cleanly (emit singular only so plural labels
         # never outscore singulars or double SAM3 latency on reset)
         words = phrase.split()
@@ -204,14 +281,34 @@ def _extract_robodojo_prompts(instruction: str) -> list[str]:
                 elif last.endswith("s") and not last.endswith(("ss", "us", "is")):
                     words[-1] = last[:-1]
             phrase = " ".join(words)
-        prompts.append(phrase)
+        if phrase in _STOP_PHRASES or phrase in _partitive_stop:
+            return ""
+        return phrase
+
+    for pm in _partitive_re.finditer(low):
+        p_clean = _clean_phrase(pm.group(1))
+        if p_clean:
+            prompts.append(p_clean)
+
+    # Split on clause/preposition boundaries and pull noun phrases after determiners/quantifiers
+    parts = re.split(
+        r"\b(?:and|or|in|on|at|of|under|above|below|between|into|onto|from|to|with|by|as|after|before|then|using|when)\b|[.,;]",
+        low,
+    )
+    for part in parts:
+        m = re.search(r"\b(?:a|an|the|each|its|all|both|two|three|four|five|six)\s+(.+)", part)
+        if not m:
+            continue
+        p_clean = _clean_phrase(m.group(1))
+        if p_clean:
+            prompts.append(p_clean)
 
     # Secondary visual cues explicitly mentioned in instruction
     if "blue" in low and "button" in low and "blue button" not in prompts:
         prompts.append("blue button")
     if "red" in low and "button" in low and "red button" not in prompts:
         prompts.append("red button")
-    if "card" in low and "number card" not in prompts:
+    if re.search(r"\bcard\b", low) and "number card" not in prompts:
         prompts.append("card")
 
     dedup = list(dict.fromkeys(p for p in prompts if p and p not in _STOP_PHRASES))
@@ -239,6 +336,79 @@ def _decode_rgb(val: Any) -> Optional[np.ndarray]:
     if isinstance(val, np.ndarray) and val.ndim >= 3:
         return np.ascontiguousarray(val[:, :, :3], dtype=np.uint8)
     return None
+
+
+def _img_to_data_uri_resized(arr: np.ndarray, max_w: int = 384) -> str:
+    pil = Image.fromarray(np.ascontiguousarray(arr[:, :, :3], dtype=np.uint8))
+    if pil.width > max_w:
+        new_h = max(1, int(round(pil.height * (max_w / float(pil.width)))))
+        pil = pil.resize((max_w, new_h), Image.Resampling.BILINEAR)
+    buf = io.BytesIO()
+    pil.save(buf, format="PNG", compress_level=1)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _spotter_verify_lift_http(
+    api_url: str,
+    spotter_model: str,
+    api_key: str,
+    arm: str,
+    intent: str,
+    head_rgb: Optional[np.ndarray],
+    wrist_rgb: Optional[np.ndarray],
+    timeout_s: float = 25.0,
+    mode: str = "lift",
+) -> Tuple[str, str]:
+    """Lightweight visual verification for UNCERTAIN zero-echo thin/rim grasps (bypasses proxy)."""
+    if not spotter_model or not api_url:
+        return "SKIP", "disabled"
+    imgs = []
+    for arr in (head_rgb, wrist_rgb):
+        if arr is not None:
+            imgs.append({"type": "image_url", "image_url": {"url": _img_to_data_uri_resized(arr, max_w=384)}})
+    if not imgs:
+        return "SKIP", "no_images"
+    if mode == "in_transit":
+        prompt = (
+            f"Verify in-transit hold for the {arm} gripper while carrying an item. Target: {intent}.\n"
+            'Answer STRICT JSON ONLY: {"verdict": "PASS"|"FAIL", "evidence": "<10 words>"}. '
+            "PASS if the target thin/rim item is visibly held between the gripper fingers; FAIL if the gripper is empty or the item dropped."
+        )
+    else:
+        prompt = (
+            f"Verify post-grasp 35mm lift for the {arm} gripper. Target: {intent}.\n"
+            'Answer STRICT JSON ONLY: {"verdict": "PASS"|"FAIL", "evidence": "<10 words>"}. '
+            "PASS if an object/rim/thin item is visibly held and lifted by the gripper; FAIL if the gripper is empty."
+        )
+    url = api_url.rstrip("/")
+    if not url.endswith("/chat/completions"):
+        url = url + "/chat/completions"
+    payload: dict[str, Any] = {
+        "model": spotter_model,
+        "messages": [{"role": "user", "content": imgs + [{"type": "text", "text": prompt}]}],
+        "max_tokens": 128,
+        "temperature": 0.0,
+    }
+    if any(tok in spotter_model.lower() for tok in ("deepseek", "glm", "kimi")):
+        payload["chat_template_kwargs"] = {"thinking": False}
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    try:
+        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(req, timeout=max(5.0, float(timeout_s))) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        content = str(((body.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+        m = re.search(r"\{.*\}", content, re.S)
+        if m:
+            obj = json.loads(m.group(0))
+            verdict = str(obj.get("verdict", "")).upper().strip()
+            if verdict in ("PASS", "FAIL"):
+                return verdict, str(obj.get("evidence", ""))[:80]
+        return "SKIP", "parse_fail"
+    except Exception as exc:
+        return "SKIP", f"err:{type(exc).__name__}"
 
 
 _T = TypeVar("_T")
@@ -406,7 +576,11 @@ def build_official_eval_env(
     return env
 
 
-class RoboDojoRealtimeExecutor:
+class RoboDojoRealtimeExecutor(
+    RoboDojoMotionPrimitivesMixin,
+    RoboDojoToolPrimitivesMixin,
+    RoboDojoGraspPrimitivesMixin,
+):
     """StreamRUA RobotExecutor bridging StreamRUABrain <-> official RoboDojo EvalEnv."""
 
     def __init__(
@@ -423,6 +597,10 @@ class RoboDojoRealtimeExecutor:
         enable_stereo_rebind: bool = True,
         live_preempt: bool = True,
         sim_bridge: Optional[MainThreadSimBridge] = None,
+        spotter_api_url: str = "",
+        spotter_model: str = "",
+        spotter_key_file: str = "",
+        spotter_fn: Optional[Callable[[str, str, Optional[np.ndarray], Optional[np.ndarray]], Tuple[str, str]]] = None,
     ) -> None:
         self.env = env
         self.task_name = str(task_name)
@@ -435,6 +613,12 @@ class RoboDojoRealtimeExecutor:
         self.enable_stereo_rebind = bool(enable_stereo_rebind)
         self.live_preempt = bool(live_preempt)
         self._sim_bridge = sim_bridge
+        self._spotter_api_url = spotter_api_url.strip()
+        self._spotter_model = spotter_model.strip()
+        self._spotter_api_key = ""
+        if spotter_key_file and Path(spotter_key_file).exists():
+            self._spotter_api_key = Path(spotter_key_file).read_text(encoding="utf-8").strip()
+        self._spotter_fn = spotter_fn
 
         self.task_language: str = ""
         self.detailed_instruction: str = ""
@@ -450,15 +634,27 @@ class RoboDojoRealtimeExecutor:
 
         self._active_arm: str = "left"
         self._locked_arm: Optional[str] = None
+        self._explicit_arm: Optional[str] = None
         self._arm_held: dict[str, bool] = {"left": False, "right": False}
+        self._arm_zero_echo_hold: dict[str, bool] = {"left": False, "right": False}
+        self._arm_slip_verified: dict[str, bool] = {"left": False, "right": False}
+        self._arm_grasp_init_norm: dict[str, float] = {"left": 1.0, "right": 1.0}
+        self._last_path_z_resisted: dict[str, bool] = {"left": False, "right": False}
+        self._empty_grasp_z_stepdown: dict[int, float] = {}
+        self._arm_held_ref: dict[str, Optional[str]] = {"left": None, "right": None}
+        self._arm_held_obj_id: dict[str, Optional[int]] = {"left": None, "right": None}
+        self._arm_held_offset_xy: dict[str, Tuple[float, float]] = {"left": (0.0, 0.0), "right": (0.0, 0.0)}
+        self._arm_held_extent_z: dict[str, float] = {"left": 0.04, "right": 0.04}
+        self._arm_held_below_grasp_z: dict[str, Optional[float]] = {"left": None, "right": None}
         self._latched_grip: dict[str, float] = {"left": 1.0, "right": 1.0}
         self._arm_yaw_deg: dict[str, float] = {"left": 0.0, "right": 0.0}
-        self._held_ref: Optional[str] = None
-        self._held_obj_id: Optional[int] = None
-        self._held_grasp_offset_xy: Tuple[float, float] = (0.0, 0.0)
-        self._held_extent_z: float = 0.04
+        self._arm_yaw_explicit: dict[str, bool] = {"left": False, "right": False}
+        self._arm_pitch_deg: dict[str, float] = {"left": 0.0, "right": 0.0}
+        self._arm_roll_deg: dict[str, float] = {"left": 0.0, "right": 0.0}
         self._obj_yaw_deg: dict[int, float] = {}
+        self._obj_color: dict[tuple[int, int], str] = {}
         self._stereo_cache: dict[tuple[int, int], bool] = {}
+        self._active_look_counts: dict[tuple[int, int], int] = {}
         self._pending_extra_pngs: list[bytes] = []
         self._completed_ops: list[str] = []
 
@@ -470,6 +666,98 @@ class RoboDojoRealtimeExecutor:
         self._official_success: bool = False
         self._official_score: float = 0.0
         self._stereo_refinements: int = 0
+        self._observe_steps: int = 0
+        self._unstable: bool = False
+
+    # ------------------------------------------------- per-arm held state views
+    @property
+    def _held_ref(self) -> Optional[str]:
+        return self._arm_held_ref[self._active_arm]
+
+    @_held_ref.setter
+    def _held_ref(self, val: Optional[str]) -> None:
+        self._arm_held_ref[self._active_arm] = val
+
+    @property
+    def _held_obj_id(self) -> Optional[int]:
+        return self._arm_held_obj_id[self._active_arm]
+
+    @_held_obj_id.setter
+    def _held_obj_id(self, val: Optional[int]) -> None:
+        self._arm_held_obj_id[self._active_arm] = val
+
+    @property
+    def _held_grasp_offset_xy(self) -> Tuple[float, float]:
+        return self._arm_held_offset_xy[self._active_arm]
+
+    @_held_grasp_offset_xy.setter
+    def _held_grasp_offset_xy(self, val: Tuple[float, float]) -> None:
+        self._arm_held_offset_xy[self._active_arm] = val
+
+    @property
+    def _held_extent_z(self) -> float:
+        return self._arm_held_extent_z[self._active_arm]
+
+    @_held_extent_z.setter
+    def _held_extent_z(self, val: float) -> None:
+        self._arm_held_extent_z[self._active_arm] = val
+
+    def active_held_grasp_offset_xy(self) -> Tuple[float, float]:
+        return self._arm_held_offset_xy[self._active_arm] if self._arm_held[self._active_arm] else (0.0, 0.0)
+
+    def _clear_arm_held(self, arm: str) -> None:
+        self._arm_held[arm] = False
+        self._arm_zero_echo_hold[arm] = False
+        self._arm_slip_verified[arm] = False
+        self._arm_grasp_init_norm[arm] = 1.0
+        self._arm_held_ref[arm] = None
+        self._arm_held_obj_id[arm] = None
+        self._arm_held_offset_xy[arm] = (0.0, 0.0)
+        self._arm_held_extent_z[arm] = 0.04
+        self._arm_held_below_grasp_z[arm] = None
+        self._arm_yaw_explicit[arm] = False
+        if self._locked_arm == arm:
+            self._locked_arm = None
+
+    def _robodojo_top_grasp_z(self, el: SceneElement, gz_raw: float) -> float:
+        """Compute ARX-X5-specific top-grasp Z (tips are 7.47mm below grasp point, not Panda's 28mm).
+
+        Applies deeper tabletop grasp ONLY to tabletop non-vessel solids; preserves upper-body grasp
+        for tall vessels/bottles/cups and elevated objects. Incorporates bounded incremental stepdown
+        after prior empty_grasp misses on the same object.
+        """
+        toks = _label_tokens(el.label)
+        is_tall_vessel = bool(
+            toks & {"bottle", "flask", "vase", "pitcher", "thermos", "cup", "mug", "glass", "jar", "can", "tumbler"}
+        )
+        z_top = max(float(el.z_top), float(el.z_min))
+        z_min = min(float(el.z_top), float(el.z_min))
+        is_elevated = z_min > TABLE_SURFACE_Z + 0.020
+        stepdown = float(self._empty_grasp_z_stepdown.get(int(el.obj_id), 0.0))
+
+        if is_tall_vessel or is_elevated:
+            base_z = max(TABLE_SURFACE_Z + 0.012, float(gz_raw))
+            return max(_MIN_LOW_GRASP_Z, base_z - min(0.010, stepdown))
+
+        dz = max(0.014, z_top - TABLE_SURFACE_Z)
+        if el.provenance in ("stereo_verified", "rgb_depth_calibrated"):
+            if dz <= 0.032:
+                base_z = _MIN_LOW_GRASP_Z
+            elif dz <= 0.075:
+                base_z = max(_MIN_LOW_GRASP_Z, min(z_top - 0.022, TABLE_SURFACE_Z + 0.40 * dz))
+            else:
+                base_z = max(TABLE_SURFACE_Z + 0.020, z_top - 0.030)
+        else:
+            # Monocular est_h can overestimate flat/low objects; aim mid-lower body for solids <=6cm
+            if dz <= 0.060:
+                base_z = max(_MIN_LOW_GRASP_Z, min(float(gz_raw), TABLE_SURFACE_Z + 0.35 * dz))
+            else:
+                base_z = max(TABLE_SURFACE_Z + 0.016, float(gz_raw))
+        return max(_MIN_LOW_GRASP_Z, base_z - min(0.020, stepdown))
+
+    def _sync_attached_scene(self, frame_seq: int) -> None:
+        ids = {oid for a, oid in self._arm_held_obj_id.items() if self._arm_held[a] and oid is not None}
+        self.scene_mgr.set_attached_ids(ids, frame_seq=frame_seq, t=self.clock.now())
 
     # ------------------------------------------------------------- env helpers
     def _extract_mount_poses(self) -> dict[str, np.ndarray]:
@@ -565,13 +853,24 @@ class RoboDojoRealtimeExecutor:
         return p
 
     # ------------------------------------------------------------ reset / scan
-    def _scan_head_sam3(self, prompts: list[str], *, max_instances: int = 5) -> SceneSnapshot:
+    def _scan_head_sam3(
+        self,
+        prompts: list[str],
+        *,
+        max_instances: int = 5,
+        score_thresh: float = 0.25,
+        top_min: float = 0.28,
+        inst_min: float = 0.26,
+    ) -> Tuple[SceneSnapshot, int]:
         head_rgb = self._raw_cam_rgb("cam_head")
         if head_rgb is None or not self.sam3_url:
-            return self.scene_mgr.current()
+            return self.scene_mgr.current(), 0
         f = self.ring.newest()
         f_seq = f.seq if f else 1
         detections: list[dict[str, Any]] = []
+
+        raw_preds: list[Tuple[dict[str, Any], str]] = []
+        obj_union = np.zeros((IMG_H, IMG_W), dtype=bool)
 
         for prompt in prompts:
             cands = _backoff_phrases(prompt) + _visual_synonyms(prompt)
@@ -580,37 +879,77 @@ class RoboDojoRealtimeExecutor:
             chosen_label = prompt
             for cand in cands:
                 try:
-                    preds = query_sam3_http(head_rgb, cand, self.sam3_url, score_thresh=0.25, timeout_s=12.0)
+                    preds = query_sam3_http(head_rgb, cand, self.sam3_url, score_thresh=score_thresh, timeout_s=12.0)
                 except Exception:
                     continue
                 if not preds:
                     continue
                 top_s = float(preds[0]["score"])
-                if top_s < 0.28:
+                if top_s < top_min:
                     continue
-                rel_floor = max(0.30, 0.62 * top_s) if top_s >= 0.45 else 0.26
+                rel_floor = max(0.30, 0.62 * top_s) if top_s >= 0.45 else inst_min
                 vp = [p for p in preds if float(p["score"]) >= rel_floor][:max_instances]
                 if vp:
                     chosen_label = cand
                     valid_dets = vp
                     break
             for pred in valid_dets:
-                g = ground_head_mask_to_3d(
-                    pred["mask"], chosen_label, pred["score"], pred["bbox_px"], mount_poses=self._mount_poses
+                raw_preds.append((pred, chosen_label))
+                m = pred["mask"]
+                if m.shape[:2] == (IMG_H, IMG_W):
+                    obj_union |= m.astype(bool)
+
+        # Pure-RGB table-plane calibrated dense depth (once per scan, gracefully skipped if /depth unavailable)
+        arm_pixels_uv: list[Tuple[float, float]] = []
+        for arm_name in ("left", "right"):
+            kin_a = self._kin_map.get(arm_name)
+            if kin_a is not None:
+                try:
+                    pts_w = kin_a.centerline_points(self._arm_joints(arm_name), spacing=0.04)
+                    for pt in pts_w:
+                        uv = world_to_pixel(HEAD_CAM, pt, check_bounds=True)
+                        if uv is not None:
+                            arm_pixels_uv.append(uv)
+                except Exception:
+                    pass
+        cal_depth_z: Optional[np.ndarray] = None
+        if raw_preds:
+            depth_raw = query_depth_http(head_rgb, self.sam3_url, timeout_s=4.0)
+            if depth_raw is not None:
+                cal_res = calibrate_head_depth_to_table(
+                    depth_raw, exclude_mask=obj_union, arm_pixels_uv=arm_pixels_uv
                 )
-                if g is not None:
-                    detections.append(g)
+                if cal_res is not None:
+                    cal_depth_z = cal_res[0]
+
+        for pred, chosen_label in raw_preds:
+            g = ground_head_mask_to_3d(
+                pred["mask"],
+                chosen_label,
+                pred["score"],
+                pred["bbox_px"],
+                mount_poses=self._mount_poses,
+                calibrated_depth_z=cal_depth_z,
+                arm_pixels_uv=arm_pixels_uv,
+            )
+            if g is not None:
+                c_tag = estimate_mask_color_rgb(head_rgb, pred["mask"])
+                if c_tag:
+                    g["_rgb_color"] = c_tag
+                detections.append(g)
 
         detections.sort(key=lambda d: d["score"], reverse=True)
         snap, _ = self.scene_mgr.update_detections(detections, frame_seq=f_seq, t=self.clock.now())
-        # Cache world-plane PCA narrow-axis yaw per obj_id for solid grasps
+        # Cache world-plane PCA narrow-axis yaw & fresh pure-RGB color tag per (obj_id, incarnation)
         for det in detections:
             cx, cy, cz = det["center_xyz"]
             for el in snap.elements.values():
                 if math.hypot(el.center_xyz[0] - cx, el.center_xyz[1] - cy) < 0.03 and abs(el.center_xyz[2] - cz) < 0.04:
                     self._obj_yaw_deg[el.obj_id] = float(det.get("grip_yaw_deg", 0.0))
+                    if det.get("_rgb_color"):
+                        self._obj_color[(el.obj_id, el.incarnation)] = str(det["_rgb_color"])
                     break
-        return snap
+        return snap, len(detections)
 
     def reset(self) -> SceneSnapshot:
         """Reset official RoboDojo EvalEnv to layout_id, register official rewards/scores once, and scan RGB."""
@@ -619,6 +958,9 @@ class RoboDojoRealtimeExecutor:
         self.env.run_reward()
         if hasattr(self.env, "get_score"):
             self.env.get_score()
+        # Official interactive-task startup parity (mirrors eval_env.py L916-919 on main thread)
+        if getattr(self.env, "interact", False) and hasattr(self.env, "query_support_arm_traj"):
+            self.env.query_support_arm_traj(env_idx=0)
         self.step_lim = int(getattr(self.env, "step_lim", 400))
 
         self._obs = self.env.get_obs()
@@ -638,16 +980,25 @@ class RoboDojoRealtimeExecutor:
                 self._home_flange[arm] = fp
             self._latched_grip[arm] = self._measured_grip_norm(arm)
             self._arm_held[arm] = False
+            self._arm_zero_echo_hold[arm] = False
+            self._arm_slip_verified[arm] = False
+            self._arm_held_ref[arm] = None
+            self._arm_held_obj_id[arm] = None
+            self._arm_held_offset_xy[arm] = (0.0, 0.0)
+            self._arm_held_extent_z[arm] = 0.04
+            self._arm_held_below_grasp_z[arm] = None
             self._arm_yaw_deg[arm] = 0.0
+            self._arm_yaw_explicit[arm] = False
+            self._arm_pitch_deg[arm] = 0.0
+            self._arm_roll_deg[arm] = 0.0
 
         self._active_arm = "left"
         self._locked_arm = None
-        self._held_ref = None
-        self._held_obj_id = None
-        self._held_grasp_offset_xy = (0.0, 0.0)
-        self._held_extent_z = 0.04
+        self._explicit_arm = None
         self._obj_yaw_deg = {}
+        self._obj_color = {}
         self._stereo_cache = {}
+        self._active_look_counts = {}
         self._pending_extra_pngs = []
         self._completed_ops = []
         self._pending_fault = None
@@ -656,6 +1007,8 @@ class RoboDojoRealtimeExecutor:
         self._official_success = False
         self._official_score = 0.0
         self._stereo_refinements = 0
+        self._observe_steps = 0
+        self._unstable = self.is_unstable()
 
         raw_instr = str(self._obs.get("instruction") or "").strip()
         self.detailed_instruction = str((self._obs.get("extra_info") or {}).get("detailed_instruction") or "").strip()
@@ -665,20 +1018,32 @@ class RoboDojoRealtimeExecutor:
         self.allow_safe_home_on_empty_done = (not forbids_home) and (not lift_and_hold)
 
         if self.requires_home:
-            _cue_tail = "Emit `done` after completing all task requirements and opening grippers (arms return home automatically)."
+            goal_cue = "Emit `done` after completing all task requirements and opening grippers (arms return home automatically)."
         elif lift_and_hold:
-            _cue_tail = "Keep the target object lifted >=10cm and HELD in the gripper (do NOT open after lifting)."
+            goal_cue = "Keep the target object lifted >=10cm and HELD in the gripper (do NOT open after lifting)."
         elif self.allow_safe_home_on_empty_done:
-            _cue_tail = "Emit `done` after completing all task requirements (if both grippers are empty on `done`, both arms lift and return home automatically)."
+            goal_cue = "Emit `done` after completing all task requirements (if both grippers are empty on `done`, both arms lift and return home automatically)."
         else:
-            _cue_tail = "Emit `done` after completing all task requirements (returning arms home is not required)."
-        cue = "Dual-arm ARX-X5 (table z=0.765); nearest free arm is selected automatically by target X. " + _cue_tail
+            goal_cue = "Emit `done` after completing all task requirements (returning arms home is not required)."
+        cue = f"Dual-arm ARX-X5 (table z=0.765); nearest free arm is selected automatically by target X. {goal_cue}"
         self.task_language = f"{raw_instr} [{cue}]" if raw_instr else cue
 
         self._push_frame()
         self._tracked_prompts = _extract_robodojo_prompts(raw_instr or self.task_name)
         if self.sam3_url:
-            snap = self._scan_head_sam3(self._tracked_prompts)
+            snap, n_found = self._scan_head_sam3(self._tracked_prompts)
+            if n_found == 0 and len(snap.elements) == 0:
+                snap, _ = self._scan_head_sam3(
+                    ["object", "box", "block", "container", "tool"],
+                    score_thresh=0.18,
+                    top_min=0.18,
+                    inst_min=0.18,
+                )
+            head_rgb = self._raw_cam_rgb("cam_head")
+            if head_rgb is not None and len(snap.elements) >= 2:
+                sheet_png = make_som_contact_sheet_png(head_rgb, list(snap.elements.values()), self._obj_color)
+                if sheet_png is not None:
+                    self._pending_extra_pngs = [sheet_png]
             self._push_frame()
             return snap
         return self.scene_mgr.current()
@@ -687,15 +1052,32 @@ class RoboDojoRealtimeExecutor:
     def env_prompt_notes(self) -> str:
         """RoboDojo ARX-X5 dual-arm frame, contact, staging, and official task specification."""
         detail = self.detailed_instruction.strip()
-        if len(detail) > 950:
-            detail = detail[:950].rstrip() + "..."
+        if len(detail) > 2600:
+            detail = detail[:2600].rstrip() + "..."
         lines = [
             "RoboDojo Dual-Arm ARX-X5 Embodiment & Controls:",
             "- World frame (matches yellow labels on cam_head): -X is left, +X is right, +Y is far (away from robot), -Y is near (toward robot), table surface is z=0.765m.",
-            "- Dual-arm reach: left arm (base x=-0.30) reaches x in [-0.70, +0.10]; right arm (base x=+0.30) reaches x in [-0.10, +0.70]. Nearest free arm is chosen automatically on `pregrasp`, `press`, or free `move`.",
-            "- Cross-table staging (no handover verb): if the arm holding an object cannot reach a destination on the opposite side of the table, place the object gently near table center (`move 0.0 -0.12 0.88 normal`, `move 0.0 -0.12 0.80 slow`, `open`, `lift 0.10 normal`), then pick it up with the other arm.",
-            "- Pressing buttons/switches: use `press o<id>:<inc> [count]` (count 1..9, default 1) for closed-jaw vertical press + full release cycles. NEVER grasp/close/lift a fixed button! Bare `close` closes jaws without grasping.",
-            "- Inspection & fine reading: emit `inspect o<id>:<inc>` to attach a 2x zoomed crop of that object and refresh its 3D pose on the next turn (useful for reading small digits/cards or verifying stacked/off-table targets).",
+            "- Guarded high-level primitives (PREFERRED — full-chain IK preflight + strict Cartesian contact + arrival guards):",
+            "  * `pick o<id>:<inc> [servo]`: adaptive hover -> optional wrist SAM3 servo -> straight Cartesian descent (down to z=0.7745m for thin/flat objects; automatic radial rim grasp for hollow bowls/cups/mugs) -> close with 3-state verification -> lift.",
+            "  * `pick_rim o<id>:<inc> [radius_m]`: explicit radial hollow-vessel rim grasp (compares yaw & yaw+180 deg IK candidates, 6mm rim inset).",
+            "  * `pick_side o<id>:<inc> [pitch_deg]`: lateral/tilted side grasp for tall objects/bottles/buckets (axial backoff along -tool_axis; auto-searches pitch 70/80/60 deg if omitted; preserves tilted orientation for placement/pouring).",
+            "  * `place o<id>:<inc>` or `place <x> <y> <z>`: preserves held orientation, runs adaptive hover/retreat IK preflight, descends straight down, verifies live release height before opening, and retracts vertically.",
+            "  * `servo o<id>:<inc> [iters]` or `servo \"<query>\" [x y z]`: independent wrist-camera SAM3 closed-loop XY+yaw alignment (<5mm) before fine contact.",
+            "  * `press o<id>:<inc> [count]` (1..9): closed-jaw strict vertical press + dwell + full spring release.",
+            "  * `home [left|right|both]` and `park <left|right>`: serialized collision-checked homing/parking that NEVER implicitly opens held objects.",
+            "- Dual-arm switching, bimanual handover & specialized tools:",
+            "  * Left arm (base x=-0.30) reaches x in [-0.70, +0.10]; right arm (base x=+0.30) reaches x in [-0.10, +0.70]. Nearest free arm is chosen automatically; use `arm left` or `arm right` to switch active arm explicitly.",
+            "  * `handover`: transfers the currently held object to the opposite arm via a clear table-center spot.",
+            "  * `tilt <pitch_deg> <roll_deg> [slow|normal]`: sets persistent wrist tilt. `pour o<id>:<inc> [deg]` (default 135): moves over target rim, pours smoothly, drains, and restores upright.",
+            "  * `push <x1> <y1> <x2> <y2> [z]` (default z=0.790): planar table push/sweep without lifting.",
+            "  * `inspect o<id>:<inc>`: attaches a 2x zoomed head crop + refreshes 3D pose next turn (0 sim steps). `wait [steps]` (default 20, max 80): holds arms stationary while advancing sim time (`observe` is 0-step).",
+            "  * `look o<id>:<inc>`: actively moves a free wrist camera close above a small card/tile/label (~3x optical zoom + stereo refine) and attaches a high-res wrist close-up next turn (use when digits/icons are blurry; emit as final line of turn).",
+            "- General physical strategy priors:",
+            "  * Arm choice & orientation: prefer a free arm that can reach BOTH pick and place directly (direct `place` is much faster than `handover`). A held object rotates with the wrist in world yaw by `wrap180(release_yaw - grasp_yaw)`.",
+            "  * Narrow openings (slots/holes/holders): orient elongated objects end-first (`tilt`) and lower inside (stopping before bottom collision) before opening.",
+            "  * Pouring: side-grasp pouring containers with `pick_side` (NOT top-down `pick`), then `pour o<id>:<inc> 135`; after pouring, inspect the target and set the container back down upright on a free table spot before emitting `done`.",
+            "  * Turn-taking / demo opposing arm: ONLY when another arm explicitly demonstrates a sequence or takes turns with you, release any object, `home both`, and `wait 80` before acting.",
+            "- Multi-turn conversation memory: earlier turns (Turn 1 initial image/layout, demo/conveyor frames, wrist close-ups, robot states, your previous commands, and their outcomes) stay in history when enabled — use earlier turns directly to recall uncovered colors, demo order, read digits, and original positions, and always act using the latest Turn's Scene Table refs.",
         ]
         if detail:
             lines.append("Official Task Specification:\n" + detail)
@@ -705,13 +1087,33 @@ class RoboDojoRealtimeExecutor:
         parts = [f"Dual-arm status: active={self._active_arm}"]
         for arm in ("left", "right"):
             gv = self._grasp_values(arm)
+            h_str = self._arm_held_ref[arm] if self._arm_held[arm] else "free"
             if gv is not None:
                 parts.append(
-                    f"{arm}=({gv['x']:.3f},{gv['y']:.3f},{gv['z']:.3f},held={self._arm_held[arm]})"
+                    f"{arm}=({gv['x']:.3f},{gv['y']:.3f},{gv['z']:.3f},held={h_str},"
+                    f"tilt={self._arm_pitch_deg[arm]:.0f}/{self._arm_roll_deg[arm]:.0f},yaw={self._arm_yaw_deg[arm]:.0f})"
                 )
             else:
-                parts.append(f"{arm}=(N/A,held={self._arm_held[arm]})")
+                parts.append(f"{arm}=(N/A,held={h_str})")
         line = " | ".join(parts) + "."
+        snap_now = self.scene_mgr.current()
+        geom_tags = []
+        for el in sorted(snap_now.elements.values(), key=lambda e: e.obj_id):
+            if not el.visible or el.attached:
+                continue
+            dx_cm = max(1, int(round((float(el.bbox_max[0]) - float(el.bbox_min[0])) * 100.0)))
+            dy_cm = max(1, int(round((float(el.bbox_max[1]) - float(el.bbox_min[1])) * 100.0)))
+            dz_cm = max(1, int(round((float(el.bbox_max[2]) - float(el.bbox_min[2])) * 100.0)))
+            if el.obj_id in self._obj_yaw_deg:
+                y_part = f"yaw={int(round(wrap180(float(self._obj_yaw_deg[el.obj_id]))))}d"
+            else:
+                y_part = "yaw=unk"
+            prov_tag = "stereo" if el.provenance == "stereo_verified" else "1view"
+            col = self._obj_color.get((el.obj_id, el.incarnation), "")
+            c_part = f" {col}" if col else ""
+            geom_tags.append(f"{el.ref}={dx_cm}x{dy_cm}x{dz_cm}cm/{y_part}/{prov_tag}{c_part}")
+        if geom_tags:
+            line += "\nObserved object geometry & color (X×Y×Z cm, yaw deg): " + ", ".join(geom_tags[:12]) + "."
         if self._completed_ops:
             line += "\nCompleted physical ops (do NOT repeat completed presses/stacks): " + "; ".join(self._completed_ops[-10:]) + "."
         return line
@@ -727,33 +1129,59 @@ class RoboDojoRealtimeExecutor:
     def live_proprio(self) -> ProprioState | None:
         return self._last_proprio
 
-    def has_held_object(self) -> bool:
-        """True if either arm is holding an object (tracked or physically clamped)."""
-        if self._held_ref is not None or any(self._arm_held.values()):
-            return True
-        for arm in ("left", "right"):
-            if self._latched_grip.get(arm, 1.0) < 0.5:
-                try:
-                    if self._measured_grip_norm(arm) > _EMPTY_GRIP_NORM:
-                        return True
-                except Exception:
-                    pass
-        return False
-
     def remaining_steps(self) -> int:
         reserve = _HOME_RESERVE_STEPS if self.requires_home else 0
         return max(0, self.step_lim - reserve - self._sim_step())
 
+    def is_unstable(self) -> bool:
+        unstable_envs = getattr(self.env, "unstable_envs", None)
+        return bool(unstable_envs and 0 in unstable_envs)
+
     def is_success(self) -> bool:
+        if self.is_unstable():
+            return False
         if self._official_finalized:
             return self._official_success
         # CRITICAL: env.success[0] starts True; an episode is only won once end_flag[0] is also True!
         return bool(self.env.end_flag[0] and self.env.success[0])
 
     def is_done(self) -> bool:
-        if self._official_finalized or self.env.end_flag[0]:
+        if self._official_finalized or self.env.end_flag[0] or self.is_unstable():
             return True
         return self.remaining_steps() <= 0
+
+    async def observe_step(self, steps: int = 20) -> Tuple[int, str]:
+        """Hold both arms stationary for a bounded tick window and refresh RGB + Scene Table."""
+        budget = min(max(1, int(steps)), self.remaining_steps())
+        if budget <= 0 or self.env.end_flag[0] or self.is_unstable():
+            self._push_frame()
+            return 0, "no steps remaining"
+        q_l = self._arm_joints("left").astype(np.float32)
+        q_r = self._arm_joints("right").astype(np.float32)
+        g_l = np.asarray([float(self._latched_grip["left"])], dtype=np.float32)
+        g_r = np.asarray([float(self._latched_grip["right"])], dtype=np.float32)
+        ran = 0
+        for _ in range(budget):
+            if self.env.end_flag[0] or self.is_unstable():
+                break
+            await self._step_official_action_async(
+                {
+                    "left_arm_joint_state": q_l.copy(),
+                    "right_arm_joint_state": q_r.copy(),
+                    "left_ee_joint_state": g_l.copy(),
+                    "right_ee_joint_state": g_r.copy(),
+                }
+            )
+            ran += 1
+            await asyncio.sleep(0)
+        self._observe_steps += ran
+        if self.is_unstable():
+            self._unstable = True
+        self._push_frame()
+        if self.sam3_url and self._tracked_prompts:
+            self._scan_head_sam3(self._tracked_prompts[:4])
+            self._push_frame()
+        return ran, f"held stationary {ran} steps"
 
     def pop_disturbance_fault(self) -> str | None:
         f, self._pending_fault = self._pending_fault, None
@@ -773,18 +1201,38 @@ class RoboDojoRealtimeExecutor:
         if not self.sam3_url:
             return "no sam3_url configured"
         before_ids = set(el.obj_id for el in self.scene_mgr.current().elements.values())
-        snap = self._scan_head_sam3([p])
+        snap, n_found = self._scan_head_sam3([p])
+        if n_found == 0:
+            snap, n_found = self._scan_head_sam3([p], score_thresh=0.18, top_min=0.18, inst_min=0.18)
         self._push_frame()
         await asyncio.sleep(0)
+        if n_found == 0:
+            return f"no mask for {p!r} (even at relaxed threshold 0.18); try a simpler visual word or move directly by XYZ"
         matched = [el.ref for el in snap.elements.values() if el.label.lower() == p.lower()]
         if matched:
             return f"found {', '.join(matched)}"
         added = [el.ref for el in snap.elements.values() if el.obj_id not in before_ids]
         if added:
+            head_rgb = self._raw_cam_rgb("cam_head")
+            if head_rgb is not None and len(snap.elements) >= 2:
+                sheet_png = make_som_contact_sheet_png(head_rgb, list(snap.elements.values()), self._obj_color)
+                if sheet_png is not None:
+                    self._pending_extra_pngs = (self._pending_extra_pngs + [sheet_png])[-2:]
             return f"found visual match {', '.join(added)}"
-        if snap.elements:
-            return f"no mask for {p!r}; existing badges {', '.join(snap.elements.keys())} already cover candidates"
-        return f"no mask for {p!r}"
+        return f"updated existing badge(s) ({n_found} mask(s)) for {p!r}"
+
+    def has_held_object(self) -> bool:
+        """True if either arm is holding an object (tracked or physically clamped)."""
+        if self._held_ref is not None or any(self._arm_held.values()):
+            return True
+        for arm in ("left", "right"):
+            if self._latched_grip.get(arm, 1.0) < 0.5:
+                try:
+                    if self._measured_grip_norm(arm) > _EMPTY_GRIP_NORM:
+                        return True
+                except Exception:
+                    pass
+        return False
 
     async def refresh_scene_ref(self, ref: str) -> str:
         el = self.scene_mgr.current().get(ref)
@@ -814,9 +1262,6 @@ class RoboDojoRealtimeExecutor:
         cur = _fresh_match()
         if cur is not None:
             return f"zoomed {cur.ref} + {msg}"
-        # Bounded fallback: re-scan up to _MAX_REFRESH_FALLBACK_PROMPTS deduplicated tracked prompts
-        # (skipping el.label which was just queried); SceneTable spatial matching refreshes measured_t
-        # for the same obj_id even if incarnation advances.
         label_low = el.label.strip().lower()
         fallbacks = [
             p
@@ -844,12 +1289,19 @@ class RoboDojoRealtimeExecutor:
             return self._active_arm
         if self._locked_arm is not None:
             return self._locked_arm
+        if self._explicit_arm is not None:
+            pref = self._explicit_arm
+            self._explicit_arm = None
+            if not self._arm_held[pref]:
+                return pref
         tx, ty = float(target_xy[0]), float(target_xy[1])
         d_left = float(np.hypot(tx - self._arm_base_xy("left")[0], ty - self._arm_base_xy("left")[1]))
         d_right = float(np.hypot(tx - self._arm_base_xy("right")[0], ty - self._arm_base_xy("right")[1]))
         return "left" if d_left <= d_right else "right"
 
-    def _plan_arm_curobo(self, arm: str, target_flange_pose: np.ndarray) -> Tuple[Optional[np.ndarray], Optional[str]]:
+    def _plan_arm_curobo(
+        self, arm: str, target_flange_pose: np.ndarray, *, cur_q: Optional[np.ndarray] = None
+    ) -> Tuple[Optional[np.ndarray], Optional[str]]:
         if not self.use_curobo:
             return None, "curobo_disabled"
         manager = getattr(self.env, "robot_manager", None)
@@ -871,8 +1323,13 @@ class RoboDojoRealtimeExecutor:
             pos = np.asarray(res.get("position", []), dtype=np.float64)
             if pos.ndim != 2 or pos.shape[0] < 1 or pos.shape[1] != 6 or not np.isfinite(pos).all():
                 return None, "curobo_bad_shape"
-            if len(pos) >= 2 and float(np.max(np.sum(np.abs(np.diff(pos, axis=0)), axis=0))) > 3.5:
+            q0 = self._arm_joints(arm) if cur_q is None else np.asarray(cur_q, dtype=np.float64).reshape(6)
+            full_seq = np.vstack([q0[None, :], pos])
+            diffs = np.abs(np.diff(full_seq, axis=0))
+            if float(np.max(np.sum(diffs, axis=0))) > 3.5:
                 return None, "curobo_large_flip"
+            if float(np.max(diffs)) > _CUROBO_MAX_STEP_JUMP_RAD:
+                return None, "curobo_step_jump"
             return pos, None
         except Exception as exc:
             return None, f"curobo_exc:{type(exc).__name__}"
@@ -885,7 +1342,9 @@ class RoboDojoRealtimeExecutor:
         pitch_deg: float = 0.0,
         roll_deg: float = 0.0,
         yaw_deg: float = 0.0,
+        strict_contact: bool = False,
         allow_radial_tilt: bool = True,
+        table_z_override: Optional[float] = None,
     ) -> Tuple[Optional[np.ndarray], np.ndarray, str, Optional[str]]:
         tp = grasp_values_to_flange_pose(
             target_xyz[0], target_xyz[1], target_xyz[2], pitch_deg=pitch_deg, roll_deg=roll_deg, yaw_deg=yaw_deg
@@ -893,21 +1352,44 @@ class RoboDojoRealtimeExecutor:
         t_grasp = np.asarray(target_xyz, dtype=np.float64)
         t_R = quat_wxyz_to_matrix(tp[3:7])
         kin = self._kin_map[arm]
+        tz_clear = float(table_z_override) if table_z_override is not None else TABLE_SURFACE_Z
 
-        # 1. Pure-NumPy 9-seed analytical LM-IK + Cartesian/swing + radial-tilt FIRST (~3ms,
-        # checking full-path table clearance and inter-arm gap on every waypoint).
         cur_q = self._arm_joints(arm)
         other = "right" if arm == "left" else "left"
         other_pts = self._kin_map[other].centerline_points(self._arm_joints(other))
+
+        # Strict contact-motion mode: straight-line Cartesian LM-IK ONLY (zero swing, zero radial tilt, zero CuRobo)
+        if strict_contact:
+            plan_c = kin.plan_cartesian_or_swing(
+                start_q=cur_q,
+                target_grasp_pos=t_grasp,
+                target_R_flange=t_R,
+                table_z=tz_clear,
+                max_step_rad=_TRACKED_ARM_STEP_RAD,
+                allow_radial_tilt=False,
+                allow_swing=False,
+                other_arm_links=other_pts,
+                min_arm_gap_m=0.075,
+            )
+            if plan_c.ok and len(plan_c.trajectory) >= 1:
+                return plan_c.trajectory, tp, "lm_ik(strict_cartesian)", None
+            return None, tp, "strict_cartesian_fail", f"ik_plan_fail_{arm}({plan_c.reason})"
+
+        # 1. Pure-NumPy 9-seed analytical LM-IK + Cartesian/swing + radial-tilt FIRST (~3ms,
+        # checking full-path table clearance and inter-arm gap on every waypoint).
+        # Cap radial tilt strictly <=14 deg while carrying an object so liquids/containers stay upright.
+        tilt_bounds = (6.0, 12.0, 14.0) if self._arm_held[arm] else (12.0, 22.0, 32.0)
         plan = kin.plan_cartesian_or_swing(
             start_q=cur_q,
             target_grasp_pos=t_grasp,
             target_R_flange=t_R,
-            table_z=TABLE_SURFACE_Z,
+            table_z=tz_clear,
             max_step_rad=_TRACKED_ARM_STEP_RAD,
             allow_radial_tilt=allow_radial_tilt,
+            allow_swing=True,
             other_arm_links=other_pts,
             min_arm_gap_m=0.075,
+            tilt_angles_deg=tilt_bounds,
         )
         if plan.ok and len(plan.trajectory) >= 1:
             f_end, R_end, _, _, _ = kin.fk(plan.trajectory[-1])
@@ -918,12 +1400,22 @@ class RoboDojoRealtimeExecutor:
             note = f"lm_ik({plan.mode}" + (f",tilt={plan.auto_tilt_deg:.0f}deg)" if plan.auto_tilt_deg > 0 else ")")
             return plan.trajectory, tp_ach, note, None
 
-        # 2. Fallback to stock CuRobo when LM-IK fails
-        path_cr, err_cr = self._plan_arm_curobo(arm, tp)
+        # 2. Fallback to stock CuRobo for free-space moves with strict terminal pos (<=10mm),
+        # terminal rot (<=6deg), cur_q->wp0 jump (<=0.55rad), and resampled table + inter-arm clearance checks!
+        path_cr, err_cr = self._plan_arm_curobo(arm, tp, cur_q=cur_q)
         if err_cr is None and path_cr is not None:
-            _, _, g_end, _, _ = kin.fk(path_cr[-1])
-            if float(np.linalg.norm(g_end - t_grasp)) * 1000.0 <= 12.0:
-                return path_cr, tp, "curobo", None
+            _, R_end_cr, g_end_cr, _, _ = kin.fk(path_cr[-1])
+            pos_err_mm = float(np.linalg.norm(g_end_cr - t_grasp)) * 1000.0
+            rot_err_deg = orientation_error_deg(matrix_to_quat_wxyz(R_end_cr), tp[3:7])
+            if pos_err_mm <= _CUROBO_MAX_POS_MM and rot_err_deg <= _CUROBO_MAX_ROT_DEG:
+                resamp = resample_joint_polyline(np.vstack([cur_q[None, :], path_cr]), _TRACKED_ARM_STEP_RAD)
+                path_clear = all(
+                    kin.check_table_clearance(q_wp, table_z=tz_clear)
+                    and kin.arm_gap_to_points(q_wp, other_pts) >= 0.075
+                    for q_wp in resamp[1:]
+                )
+                if path_clear:
+                    return resamp, tp, "curobo", None
 
         return None, tp, "ik_fail", f"ik_plan_fail_{arm}({plan.reason or err_cr})"
 
@@ -947,7 +1439,9 @@ class RoboDojoRealtimeExecutor:
         pitch_deg: float = 0.0,
         roll_deg: float = 0.0,
         yaw_deg: float = 0.0,
+        strict_contact: bool = False,
         allow_radial_tilt: bool = True,
+        table_z_override: Optional[float] = None,
     ) -> Tuple[Optional[np.ndarray], np.ndarray, str, Optional[str]]:
         return await self._sim_call(
             lambda: self._plan_arm_hybrid(
@@ -956,7 +1450,9 @@ class RoboDojoRealtimeExecutor:
                 pitch_deg=pitch_deg,
                 roll_deg=roll_deg,
                 yaw_deg=yaw_deg,
+                strict_contact=strict_contact,
                 allow_radial_tilt=allow_radial_tilt,
+                table_z_override=table_z_override,
             )
         )
 
@@ -970,33 +1466,111 @@ class RoboDojoRealtimeExecutor:
         cancel_ev: asyncio.Event,
         allow_reserve: bool = False,
     ) -> Tuple[int, Optional[float], Optional[str]]:
-        """Execute a smooth 6-DoF joint path on `arm` while holding the inactive arm steady."""
-        step_rad = 0.045 if profile == "slow" else _TRACKED_ARM_STEP_RAD
-        if len(path) >= 2:
-            max_rad = float(np.max(np.sum(np.abs(np.diff(path, axis=0)), axis=0)))
-            n_steps = max(1, int(math.ceil(max_rad / step_rad)))
+        """Execute a smooth 6-DoF joint path on `arm` while holding the inactive arm steady.
+
+        Never compresses a trajectory into unsafe joint jumps under short budgets, and
+        always reports incomplete execution (`move_too_long`, `budget`, `preempted`, `episode_end`).
+        """
+        # Trapezoidal cruise profile (Fast-RUA v2 style, Codex-reviewed): gentle end ramps for landing
+        # accuracy + faster mid-trajectory cruise, with endpoint AND midpoint clearance verification!
+        if profile == "slow":
+            end_rad, cruise_rad = _SLOW_ARM_STEP_RAD, _SLOW_ARM_CRUISE_RAD
+        elif self._arm_held[arm]:
+            end_rad, cruise_rad = _LOADED_ARM_STEP_RAD, _LOADED_ARM_CRUISE_RAD
         else:
-            n_steps = 1
-        n_steps = min(n_steps, _MAX_SEG_STEPS)
+            end_rad, cruise_rad = _FREE_ARM_STEP_RAD, _FREE_ARM_CRUISE_RAD
+        step_rad = end_rad
+        cur_q = self._arm_joints(arm)
+        arr = np.asarray(path, dtype=np.float64)
+        if arr.ndim == 1:
+            arr = arr[None, :]
+        # Anchor start to live current joints so first transition step size is bounded
+        if len(arr) == 0:
+            return 0, None, None
+        anchored = np.vstack([cur_q[None, :], arr]) if float(np.max(np.abs(arr[0] - cur_q))) > 1e-4 else arr
+        synced = resample_path_trapezoidal(anchored, end_rad, cruise_rad, ramp=_TRAP_RAMP_STEPS)
+        n_steps_req = len(synced)
+        if n_steps_req > _MAX_SEG_STEPS:
+            return 0, None, "move_too_long"
         budget = (self.step_lim - self._sim_step()) if allow_reserve else self.remaining_steps()
         if budget <= 0:
             return 0, None, "budget"
-        n_steps = min(n_steps, budget)
 
-        synced = resample_path_fixed_steps(path, n_steps)
         other = "right" if arm == "left" else "left"
         other_q = self._arm_joints(other).astype(np.float32)
+        kin_arm = self._kin_map.get(arm)
+        # Executed-waypoint AND midpoint clearance guard whenever cruise exceeds planner's 0.05 rad increment
+        if cruise_rad > _TRACKED_ARM_STEP_RAD + 1e-6 and kin_arm is not None and len(synced) >= 2:
+            try:
+                kin_other = self._kin_map.get(other)
+                other_pts_chk = (
+                    kin_other.centerline_points(self._arm_joints(other)) if kin_other is not None else None
+                )
+                tz_chk = TABLE_SURFACE_Z + (
+                    min(0.06, 0.5 * self._arm_held_extent_z[arm]) if self._arm_held[arm] else 0.0
+                )
+                wp_ok = True
+                prev_q_chk = cur_q
+                for q_wp in synced:
+                    q_mid = 0.5 * (prev_q_chk + q_wp)
+                    for q_c in (q_mid, q_wp):
+                        if not (
+                            kin_arm.check_table_clearance(q_c, table_z=tz_chk)
+                            and (other_pts_chk is None or kin_arm.arm_gap_to_points(q_c, other_pts_chk) >= 0.070)
+                        ):
+                            wp_ok = False
+                            break
+                    if not wp_ok:
+                        break
+                    prev_q_chk = q_wp
+            except Exception:
+                wp_ok = False
+            if not wp_ok:
+                max_rad = float(np.max(np.sum(np.abs(np.diff(anchored, axis=0)), axis=0))) if len(anchored) >= 2 else 0.0
+                n_steps_req = max(1, int(math.ceil(max_rad / _TRACKED_ARM_STEP_RAD)))
+                if n_steps_req > _MAX_SEG_STEPS:
+                    return 0, None, "move_too_long"
+                synced = resample_path_fixed_steps(anchored, n_steps_req)
+        n_exec = min(n_steps_req, budget)
         g_cmd_arm = self._latched_grip[arm] if grip_target is None else float(grip_target)
 
         steps = 0
         t_onset: Optional[float] = None
         slip_streak = 0
+        prev_q_meas = cur_q.copy()
+        stall_streak = np.zeros(6, dtype=np.int32)
+        stall_anchor_q = cur_q.copy()
+        self._last_path_z_resisted[arm] = False
+        cmd_start_z: Optional[float] = None
+        cmd_goal_z: Optional[float] = None
+        if kin_arm is not None and len(synced) >= 2:
+            try:
+                _, _, gp0, _, _ = kin_arm.fk(synced[0])
+                _, _, gp1, _, _ = kin_arm.fk(synced[-1])
+                cmd_start_z = float(gp0[2])
+                cmd_goal_z = float(gp1[2])
+            except Exception:
+                cmd_start_z, cmd_goal_z = None, None
+        is_downward_path = (
+            cmd_start_z is not None and cmd_goal_z is not None and (cmd_goal_z <= cmd_start_z - 0.008)
+        )
+        prev_meas_z: Optional[float] = None
+        z_resist_streak = 0
 
-        for i in range(n_steps):
-            if cancel_ev.is_set() or self.env.end_flag[0]:
+        path_completed = True
+        for i in range(n_exec):
+            if steps >= budget:
+                path_completed = False
                 break
+            if cancel_ev.is_set():
+                self._push_frame()
+                return steps, t_onset, "preempted"
+            if self.env.end_flag[0]:
+                self._push_frame()
+                return steps, t_onset, "episode_end"
+            cmd_q = synced[i].astype(np.float32)
             act = {
-                f"{arm}_arm_joint_state": synced[i].astype(np.float32),
+                f"{arm}_arm_joint_state": cmd_q,
                 f"{other}_arm_joint_state": other_q.copy(),
                 f"{arm}_ee_joint_state": np.asarray([g_cmd_arm], dtype=np.float32),
                 f"{other}_ee_joint_state": np.asarray([self._latched_grip[other]], dtype=np.float32),
@@ -1005,35 +1579,715 @@ class RoboDojoRealtimeExecutor:
                 t_onset = self.clock.now()
             await self._step_official_action_async(act)
             steps += 1
-            # Keep proprio slip checks EVERY sim step; throttle expensive PNG encoding to every 12 steps + final
-            if i == n_steps - 1 or (i > 0 and i % 12 == 0):
+            if i == n_exec - 1 or (i > 0 and i % 12 == 0):
                 self._push_frame()
             await asyncio.sleep(0)
 
-            # Zero-ms proprioceptive slip guard while carrying
-            if self._arm_held[arm] and self._latched_grip[arm] <= _CLOSE_CMD_MAX and grip_target is None:
+            # Track genuine downward physical contact resistance plateau (commanded Z below measured Z while Z stalls)
+            if is_downward_path and kin_arm is not None:
+                gv_step = self._grasp_values(arm)
+                if gv_step is not None:
+                    z_now = float(gv_step["z"])
+                    try:
+                        _, _, gp_cmd, _, _ = kin_arm.fk(synced[i])
+                        z_cmd_i = float(gp_cmd[2])
+                    except Exception:
+                        z_cmd_i = cmd_goal_z if cmd_goal_z is not None else z_now
+                    if prev_meas_z is not None:
+                        dz_meas = abs(z_now - prev_meas_z)
+                        if (z_now - z_cmd_i) >= 0.008 and dz_meas < 0.0025:
+                            z_resist_streak += 1
+                            if z_resist_streak >= 2:
+                                self._last_path_z_resisted[arm] = True
+                        else:
+                            z_resist_streak = 0
+                    prev_meas_z = z_now
+
+            # Per-joint stalled-arm obstruction guard (physical ~0.60 rad blocked threshold scaled by step_rad)
+            stall_min_i = 2 if step_rad >= 0.09 else 4
+            stall_lim = max(6, int(round(12.0 * (_TRACKED_ARM_STEP_RAD / max(step_rad, 1e-3)))))
+            q_meas = self._arm_joints(arm)
+            if i >= stall_min_i and np.isfinite(q_meas).all() and np.isfinite(prev_q_meas).all():
+                stalled_j = -1
+                for j in range(6):
+                    err_j = abs(float(synced[i][j]) - float(q_meas[j]))
+                    dq_j = abs(float(q_meas[j]) - float(prev_q_meas[j]))
+                    if err_j > 0.15 and dq_j < 0.003:
+                        if stall_streak[j] == 0:
+                            stall_anchor_q[j] = float(q_meas[j])
+                        stall_streak[j] += 1
+                        if stall_streak[j] >= stall_lim and abs(float(q_meas[j]) - float(stall_anchor_q[j])) < 0.012:
+                            stalled_j = j
+                            break
+                    elif dq_j >= 0.004 or err_j <= 0.10:
+                        stall_streak[j] = 0
+                        stall_anchor_q[j] = float(q_meas[j])
+                if stalled_j >= 0:
+                    # Issue a measured-position hold so the blocked command does not remain active
+                    if not self.env.end_flag[0] and (budget - steps) > 0:
+                        await self._step_official_action_async(
+                            {
+                                f"{arm}_arm_joint_state": q_meas.astype(np.float32),
+                                f"{other}_arm_joint_state": other_q.copy(),
+                                f"{arm}_ee_joint_state": np.asarray([g_cmd_arm], dtype=np.float32),
+                                f"{other}_ee_joint_state": np.asarray([self._latched_grip[other]], dtype=np.float32),
+                            }
+                        )
+                        steps += 1
+                    self._push_frame()
+                    return steps, t_onset, "arm_stalled"
+            prev_q_meas = q_meas.copy()
+
+            # Zero-ms proprioceptive slip guard while carrying (respects visually verified zero-echo thin holds!)
+            if (
+                self._arm_held[arm]
+                and not self._arm_zero_echo_hold[arm]
+                and self._latched_grip[arm] <= _CLOSE_CMD_MAX
+                and grip_target is None
+            ):
                 gw = self._measured_grip_norm(arm)
                 if gw <= _EMPTY_GRIP_NORM:
                     slip_streak += 1
                     if slip_streak >= 3:
-                        self._arm_held[arm] = False
-                        self._held_ref = None
-                        self._held_obj_id = None
-                        self._locked_arm = None
+                        held_oid = self._arm_held_obj_id[arm]
+                        held_el_now = self.scene_mgr.current().by_obj_id(held_oid) if held_oid is not None else None
+                        held_lbl = (
+                            held_el_now.label
+                            if held_el_now is not None
+                            else (self._arm_held_ref[arm] or "held item")
+                        )
+                        is_thin_or_rim = (
+                            float(self._arm_held_extent_z[arm]) <= 0.025
+                            or float(self._arm_grasp_init_norm[arm]) <= 0.08
+                            or (held_el_now is not None and _is_rim_grasp_label(held_el_now.label))
+                        )
+                        if is_thin_or_rim and not self._arm_slip_verified[arm]:
+                            self._arm_slip_verified[arm] = True
+                            # Pause cleanly at measured joints & capture fresh frame before visual hold check
+                            if not self.env.end_flag[0] and (budget - steps) > 0:
+                                await self._step_official_action_async(
+                                    {
+                                        f"{arm}_arm_joint_state": q_meas.astype(np.float32),
+                                        f"{other}_arm_joint_state": other_q.copy(),
+                                        f"{arm}_ee_joint_state": np.asarray([g_cmd_arm], dtype=np.float32),
+                                        f"{other}_ee_joint_state": np.asarray([self._latched_grip[other]], dtype=np.float32),
+                                    }
+                                )
+                                steps += 1
+                            self._push_frame()
+                            if self._spotter_fn is not None:
+                                verdict, _ = await self._call_spotter_async(
+                                    arm, f"in-transit hold check for {held_lbl}", mode="in_transit"
+                                )
+                                verified_in_transit = verdict == "PASS"
+                            elif self.sam3_url:
+                                ok_w, _ = await asyncio.to_thread(self._verify_wrist_attachment, arm, held_lbl)
+                                verified_in_transit = ok_w
+                            else:
+                                verified_in_transit = False
+                            if cancel_ev.is_set():
+                                self._push_frame()
+                                return steps, t_onset, "preempted"
+                            if self.env.end_flag[0]:
+                                self._push_frame()
+                                return steps, t_onset, "episode_end"
+                            if verified_in_transit:
+                                self._arm_zero_echo_hold[arm] = True
+                                slip_streak = 0
+                                continue
+                        self._clear_arm_held(arm)
                         f_now = self.ring.newest()
-                        self.scene_mgr.set_attached(None, frame_seq=f_now.seq if f_now else 0, t=self.clock.now())
+                        self._sync_attached_scene(f_now.seq if f_now else 0)
                         self._push_frame()
                         return steps, t_onset, "proprio_slip"
                 else:
                     slip_streak = 0
 
             if self.env.end_flag[0]:
-                break
+                if grip_target is not None and steps > 0:
+                    self._latched_grip[arm] = float(grip_target)
+                self._push_frame()
+                return steps, t_onset, None if (i == n_steps_req - 1) else "episode_end"
 
         if grip_target is not None and steps > 0:
             self._latched_grip[arm] = float(grip_target)
         self._push_frame()
+        if (not path_completed) or n_exec < n_steps_req:
+            return steps, t_onset, "budget"
         return steps, t_onset, None
+
+    def _check_arrival(
+        self, arm: str, target_flange_pose: np.ndarray, *, strict: bool = False
+    ) -> Tuple[bool, float, float, str]:
+        """Measure terminal flange position & orientation error against phase-specific thresholds."""
+        flange = self._ee_pose(arm)
+        if flange is None:
+            return False, float("inf"), float("inf"), "missing_ee_pose"
+        pos_mm = float(np.linalg.norm(flange[:3] - target_flange_pose[:3])) * 1000.0
+        ang_deg = orientation_error_deg(flange[3:7], target_flange_pose[3:7])
+        pos_lim = _CONTACT_ARRIVAL_POS_MM if strict else _FREE_ARRIVAL_POS_MM
+        ang_lim = _CONTACT_ARRIVAL_ANG_DEG if strict else _FREE_ARRIVAL_ANG_DEG
+        ok = (pos_mm <= pos_lim) and (ang_deg <= ang_lim)
+        return ok, pos_mm, ang_deg, f"err={pos_mm:.0f}mm/{ang_deg:.0f}deg"
+
+    async def _dwell_gripper(
+        self,
+        arm: str,
+        grip_target: float,
+        n_hold: int,
+        cancel_ev: asyncio.Event,
+        *,
+        allow_reserve: bool = False,
+    ) -> Tuple[int, Optional[float], Optional[str]]:
+        """Hold current arm joints while commanding gripper to `grip_target` with measured early completion."""
+        budget = (self.step_lim - self._sim_step()) if allow_reserve else self.remaining_steps()
+        n_steps = min(max(1, int(n_hold)), budget)
+        if n_steps <= 0:
+            return 0, None, "budget"
+        other = "right" if arm == "left" else "left"
+        q_arm = self._arm_joints(arm).astype(np.float32)
+        q_other = self._arm_joints(other).astype(np.float32)
+        t_onset: Optional[float] = None
+        steps = 0
+        settled_early = False
+        prev_gw = self._measured_grip_norm(arm)
+        for _ in range(n_steps):
+            if cancel_ev.is_set():
+                if steps > 0:
+                    self._latched_grip[arm] = float(grip_target)
+                self._push_frame()
+                return steps, t_onset, "preempted"
+            if self.env.end_flag[0]:
+                if steps > 0:
+                    self._latched_grip[arm] = float(grip_target)
+                self._push_frame()
+                return steps, t_onset, "episode_end"
+            if t_onset is None:
+                t_onset = self.clock.now()
+            await self._step_official_action_async(
+                {
+                    f"{arm}_arm_joint_state": q_arm.copy(),
+                    f"{other}_arm_joint_state": q_other.copy(),
+                    f"{arm}_ee_joint_state": np.asarray([float(grip_target)], dtype=np.float32),
+                    f"{other}_ee_joint_state": np.asarray([self._latched_grip[other]], dtype=np.float32),
+                }
+            )
+            steps += 1
+            await asyncio.sleep(0)
+            if self.env.end_flag[0]:
+                break
+            gw_now = self._measured_grip_norm(arm)
+            if n_hold >= 4 and steps >= 2:
+                if float(grip_target) >= 0.90 and gw_now >= 0.90:
+                    settled_early = True
+                    break
+                if float(grip_target) <= 0.10 and abs(gw_now - prev_gw) <= 0.005:
+                    settled_early = True
+                    break
+            prev_gw = gw_now
+        if steps > 0:
+            self._latched_grip[arm] = float(grip_target)
+        self._push_frame()
+        if (not settled_early) and steps < n_hold and not self.env.end_flag[0]:
+            return steps, t_onset, "budget"
+        return steps, t_onset, None
+
+    def _has_spotter(self) -> bool:
+        # External HTTP Spotter VLM removed in v12 (single-brain StreamRUA); only explicit callable hook retained for tests.
+        return self._spotter_fn is not None
+
+    def _verify_wrist_attachment(self, arm: str, label: str) -> Tuple[bool, Optional[Tuple[float, float]]]:
+        """Pure-RGB positive attachment check on cam_{arm}_wrist: verifies object mask is centered between jaws."""
+        if not self.sam3_url or not label:
+            return False, None
+        w_img = self._raw_cam_rgb(f"cam_{arm}_wrist")
+        ee_now = self._ee_pose(arm)
+        gv_now = self._grasp_values(arm)
+        if w_img is None or ee_now is None or gv_now is None:
+            return False, None
+        try:
+            wcam = ee_pose_to_wrist_cam(ee_now, name=f"cam_{arm}_wrist")
+            jaw_uv = world_to_pixel(wcam, [gv_now["x"], gv_now["y"], gv_now["z"]], check_bounds=False)
+            if jaw_uv is None:
+                jaw_uv = (0.5 * IMG_W, 0.72 * IMG_H)
+            preds = query_sam3_http(w_img, label, self.sam3_url, score_thresh=0.20, timeout_s=6.0)
+        except Exception:
+            return False, None
+        best_dist = float("inf")
+        best_uv: Optional[Tuple[float, float]] = None
+        for pred in preds:
+            mask = pred["mask"]
+            ys, xs = np.nonzero(mask)
+            if xs.size < 25:
+                continue
+            mh, mw = mask.shape[:2]
+            u = float(np.mean(xs)) * (float(IMG_W) / float(mw))
+            v = float(np.mean(ys)) * (float(IMG_H) / float(mh))
+            d = math.hypot(u - jaw_uv[0], v - jaw_uv[1])
+            if d < best_dist:
+                best_dist = d
+                best_uv = (u, v)
+        if best_uv is not None and best_dist <= 135.0:
+            return True, best_uv
+        return False, best_uv
+
+    async def _call_spotter_async(self, arm: str, intent: str, *, mode: str = "lift") -> Tuple[str, str]:
+        head_rgb = self._raw_cam_rgb("cam_head")
+        wrist_rgb = self._raw_cam_rgb(f"cam_{arm}_wrist")
+        if self._spotter_fn is not None:
+            try:
+                return await asyncio.wait_for(
+                    asyncio.to_thread(self._spotter_fn, arm, intent, head_rgb, wrist_rgb),
+                    timeout=15.0,
+                )
+            except Exception as exc:
+                return "SKIP", f"err:{type(exc).__name__}"
+        if not self._spotter_model or not self._spotter_api_url:
+            return "SKIP", "disabled"
+        try:
+            return await asyncio.wait_for(
+                asyncio.to_thread(
+                    _spotter_verify_lift_http,
+                    self._spotter_api_url,
+                    self._spotter_model,
+                    self._spotter_api_key,
+                    arm,
+                    intent,
+                    head_rgb,
+                    wrist_rgb,
+                    25.0,
+                    mode,
+                ),
+                timeout=26.0,
+            )
+        except Exception as exc:
+            return "SKIP", f"err:{type(exc).__name__}"
+
+    async def _verify_grasp_three_state(
+        self,
+        arm: str,
+        *,
+        obj_id: Optional[int],
+        ref: Optional[str],
+        allow_uncertain_verify: bool,
+        intent_str: str,
+        cancel_ev: asyncio.Event,
+    ) -> Tuple[bool, int, str, Optional[str]]:
+        """3-state grasp verification: HELD / UNCERTAIN (+35mm lift + Spotter PASS) / EMPTY."""
+        f_now = self.ring.newest()
+        f_seq = f_now.seq if f_now else 0
+        gw = self._measured_grip_norm(arm)
+        held_el = self.scene_mgr.current().by_obj_id(int(obj_id)) if obj_id is not None else None
+        gv_close = self._grasp_values(arm)
+
+        def _commit_held(zero_echo: bool) -> None:
+            self._arm_held[arm] = True
+            self._arm_zero_echo_hold[arm] = bool(zero_echo)
+            self._arm_slip_verified[arm] = bool(zero_echo)
+            self._arm_grasp_init_norm[arm] = float(gw)
+            if obj_id is not None:
+                self._empty_grasp_z_stepdown.pop(int(obj_id), None)
+            self._arm_held_ref[arm] = ref or "held_obj"
+            self._arm_held_obj_id[arm] = int(obj_id) if obj_id is not None else None
+            if held_el is not None and gv_close is not None:
+                self._arm_held_offset_xy[arm] = (
+                    round(float(gv_close["x"]) - float(held_el.center_xyz[0]), 4),
+                    round(float(gv_close["y"]) - float(held_el.center_xyz[1]), 4),
+                )
+                self._arm_held_extent_z[arm] = max(0.015, float(held_el.z_top - held_el.z_min))
+                if (
+                    float(held_el.z_min) <= TABLE_SURFACE_Z + 0.020
+                    and abs(float(self._arm_pitch_deg[arm])) <= 20.0
+                    and abs(float(self._arm_roll_deg[arm])) <= 20.0
+                    and math.isfinite(float(gv_close["z"]))
+                ):
+                    self._arm_held_below_grasp_z[arm] = float(
+                        np.clip(float(gv_close["z"]) - TABLE_SURFACE_Z, 0.015, 0.145)
+                    )
+                else:
+                    self._arm_held_below_grasp_z[arm] = None
+                self._stereo_cache.pop((held_el.obj_id, held_el.incarnation), None)
+            else:
+                self._arm_held_offset_xy[arm] = (0.0, 0.0)
+                self._arm_held_extent_z[arm] = 0.04
+                self._arm_held_below_grasp_z[arm] = None
+            self._sync_attached_scene(f_seq)
+
+        # State 1: HELD (positive jaw echo above clamp floor)
+        if gw > _EMPTY_GRIP_NORM:
+            _commit_held(zero_echo=False)
+            return True, 0, f"{arm} grasped {self._arm_held_ref[arm]} (norm={gw:.3f})", None
+
+        # State 2: UNCERTAIN (zero-echo thin/rim grasp -> strict lift + positive visual attachment proof; ZERO Spotter VLM!)
+        v_steps = 0
+        uncertain_note = ""
+        explicit_uncertain = False
+        if allow_uncertain_verify and gv_close is not None and (self._spotter_fn is not None or self.sam3_url):
+            z_before = float(gv_close["z"])
+            if self._spotter_fn is not None:
+                v_tgt = (float(gv_close["x"]), float(gv_close["y"]), min(0.98, z_before + 0.035))
+                v_path, v_tp, _, v_err = await self._plan_arm_hybrid_async(
+                    arm, v_tgt,
+                    pitch_deg=float(self._arm_pitch_deg[arm]),
+                    roll_deg=float(self._arm_roll_deg[arm]),
+                    yaw_deg=float(self._arm_yaw_deg[arm]),
+                    strict_contact=True, allow_radial_tilt=False,
+                )
+                if v_err is None and v_path is not None:
+                    s_v, _, f_v = await self._play_joint_path(arm, v_path, grip_target=None, profile="slow", cancel_ev=cancel_ev)
+                    v_steps += s_v
+                    arr_ok, _, _, arr_s = self._check_arrival(arm, v_tp, strict=True)
+                    gv_after = self._grasp_values(arm)
+                    lifted_ok = (gv_after is not None) and ((float(gv_after["z"]) - z_before) >= 0.020)
+                    if f_v is None and not cancel_ev.is_set() and not self.env.end_flag[0] and arr_ok and lifted_ok:
+                        verdict, ev = await self._call_spotter_async(arm, intent_str)
+                        if not cancel_ev.is_set() and not self.env.end_flag[0] and verdict == "PASS":
+                            _commit_held(zero_echo=True)
+                            return True, v_steps, f"{arm} grasped {self._arm_held_ref[arm]} (zero_echo_verified_lift_35mm, spotter=PASS:{ev})", None
+                        uncertain_note = f",uncertain_spotter={verdict}:{ev}"
+                    else:
+                        uncertain_note = f",verify_lift_incomplete({f_v or arr_s})"
+                else:
+                    uncertain_note = f",verify_lift_ik_fail({v_err})"
+            else:
+                # Positive-evidence 2-frame pure-RGB wrist attachment check (+22mm mid-lift and +45mm top-of-lift)
+                lbl_check = held_el.label if held_el is not None else intent_str
+                uv_frames: list[Tuple[float, float]] = []
+                lift_ok_all = True
+                for dz_step in (0.022, 0.045):
+                    v_tgt = (float(gv_close["x"]), float(gv_close["y"]), min(0.98, z_before + dz_step))
+                    v_path, v_tp, _, v_err = await self._plan_arm_hybrid_async(
+                        arm, v_tgt,
+                        pitch_deg=float(self._arm_pitch_deg[arm]),
+                        roll_deg=float(self._arm_roll_deg[arm]),
+                        yaw_deg=float(self._arm_yaw_deg[arm]),
+                        strict_contact=True, allow_radial_tilt=False,
+                    )
+                    if v_err is not None or v_path is None:
+                        lift_ok_all = False
+                        uncertain_note = f",verify_lift_ik_fail({v_err})"
+                        break
+                    s_v, _, f_v = await self._play_joint_path(arm, v_path, grip_target=None, profile="slow", cancel_ev=cancel_ev)
+                    v_steps += s_v
+                    arr_ok, _, _, arr_s = self._check_arrival(arm, v_tp, strict=True)
+                    if f_v is not None or cancel_ev.is_set() or self.env.end_flag[0] or not arr_ok:
+                        lift_ok_all = False
+                        uncertain_note = f",verify_lift_incomplete({f_v or arr_s})"
+                        break
+                    ok_w, uv_w = await asyncio.to_thread(self._verify_wrist_attachment, arm, lbl_check)
+                    if ok_w and uv_w is not None:
+                        uv_frames.append(uv_w)
+                gv_after = self._grasp_values(arm)
+                lifted_ok = (gv_after is not None) and ((float(gv_after["z"]) - z_before) >= 0.025)
+                if lift_ok_all and lifted_ok and len(uv_frames) == 2:
+                    duv = math.hypot(uv_frames[1][0] - uv_frames[0][0], uv_frames[1][1] - uv_frames[0][1])
+                    if duv <= 70.0:
+                        _commit_held(zero_echo=True)
+                        return (
+                            True,
+                            v_steps,
+                            f"{arm} grasped {self._arm_held_ref[arm]} (zero_echo_wrist_verified_2frame, duv={duv:.1f}px)",
+                            None,
+                        )
+                    uncertain_note = f",wrist_drift={duv:.1f}px"
+                elif lift_ok_all and lifted_ok:
+                    # Neither 2-frame positive wrist attachment confirmed -> check if object visibly still on table
+                    uncertain_note = f",wrist_hits={len(uv_frames)}/2"
+                    explicit_uncertain = True
+
+        # State 3: EMPTY vs UNCERTAIN (never falsely claim HELD on missing visual evidence!)
+        self._clear_arm_held(arm)
+        self._sync_attached_scene(f_seq)
+        refresh_note = ""
+        still_on_table = False
+        if held_el is not None:
+            orig_xy = (float(held_el.center_xyz[0]), float(held_el.center_xyz[1]))
+            orig_z = float(held_el.z_top)
+            self._stereo_cache.pop((held_el.obj_id, held_el.incarnation), None)
+            if self.sam3_url:
+                snap_ref, n_ref = self._scan_head_sam3([held_el.label])
+                if n_ref == 0:
+                    snap_ref, n_ref = self._scan_head_sam3([held_el.label], score_thresh=0.18, top_min=0.18, inst_min=0.18)
+                self._push_frame()
+                for cand_el in snap_ref.elements.values():
+                    if math.hypot(float(cand_el.center_xyz[0]) - orig_xy[0], float(cand_el.center_xyz[1]) - orig_xy[1]) <= 0.035 and abs(float(cand_el.z_top) - orig_z) <= 0.020:
+                        still_on_table = True
+                        break
+                refresh_note = (
+                    f"; re-scanned {held_el.label!r} ({n_ref} fresh mask(s))"
+                    if n_ref > 0
+                    else f"; re-scan found 0 masks for {held_el.label!r} (still missing)"
+                )
+        if explicit_uncertain and not still_on_table:
+            return False, v_steps, f"{arm} grasp unverified after lift (norm={gw:.4f}{uncertain_note}){refresh_note}; inspect image before placing", "uncertain_grasp"
+        return False, v_steps, f"{arm} jaws closed empty (norm={gw:.4f}{uncertain_note}){refresh_note}", "empty_grasp"
+
+    def _apply_provisional_release(self, arm: str, sup_el: Optional[SceneElement], f_seq: int) -> None:
+        """Clear held state and write a grounded provisional settled pose in Scene Table immediately after release."""
+        released_oid = self._arm_held_obj_id[arm]
+        released_el = self.scene_mgr.current().by_obj_id(released_oid) if released_oid is not None else None
+        held_off_xy = self._arm_held_offset_xy[arm]
+        self._clear_arm_held(arm)
+        self._sync_attached_scene(f_seq)
+        if released_el is None or released_oid is None:
+            return
+        self._stereo_cache.pop((released_el.obj_id, released_el.incarnation), None)
+        gv = self._grasp_values(arm)
+        if gv is None:
+            return
+        rx = float(gv["x"]) - float(held_off_xy[0])
+        ry = float(gv["y"]) - float(held_off_xy[1])
+        half_x = max(0.015, 0.5 * (released_el.bbox_max[0] - released_el.bbox_min[0]))
+        half_y = max(0.015, 0.5 * (released_el.bbox_max[1] - released_el.bbox_min[1]))
+        half_z = max(0.010, 0.5 * (released_el.bbox_max[2] - released_el.bbox_min[2]))
+        if sup_el is not None and math.hypot(rx - sup_el.center_xyz[0], ry - sup_el.center_xyz[1]) <= 0.16:
+            sup_toks = _label_tokens(sup_el.label)
+            if bool(sup_toks & _RECEPTACLE_TOKENS) and not _is_rim_grasp_label(sup_el.label):
+                settled_bot = float(sup_el.z_min)
+            elif _is_rim_grasp_label(sup_el.label):
+                settled_bot = float(sup_el.z_min) + 0.020
+            else:
+                settled_bot = float(sup_el.z_top)
+        else:
+            settled_bot = TABLE_SURFACE_Z
+        rz = settled_bot + half_z
+        z_top_new = settled_bot + 2.0 * half_z
+        uv = world_to_pixel(HEAD_CAM, (rx, ry, rz), check_bounds=True)
+        new_bbox_px = (
+            (max(0, int(uv[0]) - 16), max(0, int(uv[1]) - 16), min(IMG_W - 1, int(uv[0]) + 16), min(IMG_H - 1, int(uv[1]) + 16))
+            if uv is not None
+            else released_el.mask_bbox_px
+        )
+        moved_d = math.sqrt(
+            (rx - released_el.center_xyz[0]) ** 2
+            + (ry - released_el.center_xyz[1]) ** 2
+            + (rz - released_el.center_xyz[2]) ** 2
+        )
+        new_inc = released_el.incarnation + (1 if moved_d > self.scene_mgr.incarnation_shift_m else 0)
+        new_el = SceneElement(
+            obj_id=released_el.obj_id,
+            incarnation=new_inc,
+            label=released_el.label,
+            center_xyz=(round(rx, 4), round(ry, 4), round(rz, 4)),
+            rim_xyz=(round(rx, 4), round(ry, 4), round(rz, 4)),
+            bbox_min=(round(rx - half_x, 4), round(ry - half_y, 4), round(settled_bot, 4)),
+            bbox_max=(round(rx + half_x, 4), round(ry + half_y, 4), round(z_top_new, 4)),
+            score=released_el.score,
+            measured_t=self.clock.now(),
+            snapshot_seq=f_seq,
+            affordances=released_el.affordances,
+            attached=False,
+            visible=True,
+            mask_bbox_px=new_bbox_px,
+            provenance="provisional_release",
+        )
+        self.scene_mgr.update_element_in_place(released_oid, new_el, frame_seq=f_seq, t=self.clock.now())
+        if sup_el is not None:
+            self._completed_ops.append(f"placed {released_el.ref}({released_el.label}) onto {sup_el.ref}({sup_el.label})")
+        else:
+            self._completed_ops.append(f"placed {released_el.ref}({released_el.label}) at ({rx:.2f},{ry:.2f})")
+
+    def _select_free_arm_for_pick(
+        self, target_xy: Tuple[float, float], *, consume_explicit: bool = True
+    ) -> Tuple[Optional[str], Optional[str]]:
+        """Choose preferred or nearest FREE arm for picking; never selects an arm currently holding an object."""
+        free_arms = [a for a in ("left", "right") if not self._arm_held[a]]
+        if not free_arms:
+            if consume_explicit:
+                self._explicit_arm = None
+            return None, f"both arms are holding ({self._arm_held_ref['left']}, {self._arm_held_ref['right']}); release one first"
+        if self._explicit_arm is not None:
+            pref = self._explicit_arm
+            if consume_explicit:
+                self._explicit_arm = None
+            if pref in free_arms:
+                return pref, None
+            # Requested arm is busy: clear stale preference and fall back to the only free arm
+            self._explicit_arm = None
+        if len(free_arms) == 1:
+            return free_arms[0], None
+        tx, ty = float(target_xy[0]), float(target_xy[1])
+        d_l = float(np.hypot(tx - self._arm_base_xy("left")[0], ty - self._arm_base_xy("left")[1]))
+        d_r = float(np.hypot(tx - self._arm_base_xy("right")[0], ty - self._arm_base_xy("right")[1]))
+        return ("left" if d_l <= d_r else "right"), None
+
+    async def _run_wrist_servo(
+        self,
+        arm: str,
+        query: str,
+        *,
+        hover_z: float,
+        pitch_deg: float,
+        roll_deg: float,
+        z_hint: float,
+        expected_xy: Optional[Tuple[float, float]],
+        max_iters: int,
+        cancel_ev: asyncio.Event,
+        obj_id: Optional[int] = None,
+    ) -> Tuple[Optional[str], int, Optional[dict[str, Any]]]:
+        """Independent wrist-camera SAM3 closed-loop XY+yaw alignment (<5mm target)."""
+        played = 0
+        meas = self._grasp_values(arm)
+        if meas is None:
+            return f"missing_{arm}_ee_pose", 0, None
+
+        need_hover = (abs(meas["pitch_deg"]) > 45.0) or (abs(meas["z"] - hover_z) > 0.06)
+        if expected_xy is not None:
+            if math.hypot(meas["x"] - float(expected_xy[0]), meas["y"] - float(expected_xy[1])) > 0.05:
+                need_hover = True
+        if need_hover:
+            hx = float(expected_xy[0]) if expected_xy is not None else float(meas["x"])
+            hy = float(expected_xy[1]) if expected_xy is not None else float(meas["y"])
+            p_h, tp_h, _, e_h = await self._plan_arm_hybrid_async(
+                arm, (hx, hy, hover_z), pitch_deg=pitch_deg, roll_deg=roll_deg, yaw_deg=self._arm_yaw_deg[arm], allow_radial_tilt=True
+            )
+            if e_h is not None or p_h is None:
+                return f"servo_hover_ik_fail({e_h})", 0, None
+            s_h, _, f_h = await self._play_joint_path(arm, p_h, grip_target=None, profile="normal", cancel_ev=cancel_ev)
+            played += s_h
+            if f_h is not None:
+                return f_h, played, None
+            arr_ok, _, _, arr_s = self._check_arrival(arm, tp_h, strict=False)
+            if not arr_ok:
+                return f"arrival_error({arr_s})", played, None
+
+        last_res: Optional[dict[str, Any]] = None
+        prev_err_mm: Optional[float] = None
+        total_corr_x, total_corr_y = 0.0, 0.0
+        n_iters = max(1, min(3, int(max_iters)))
+
+        for it in range(n_iters):
+            if cancel_ev.is_set() or self.env.end_flag[0]:
+                return ("preempted" if cancel_ev.is_set() else "episode_end"), played, last_res
+            w_img = self._raw_cam_rgb(f"cam_{arm}_wrist")
+            ee_now = self._ee_pose(arm)
+            if ee_now is None:
+                return f"missing_{arm}_ee_pose", played, last_res
+            g_res = ground_wrist_target(
+                arm=arm,
+                query=query,
+                image=w_img,
+                ee_pose=ee_now,
+                z_hint=z_hint,
+                expected_xy=expected_xy,
+                sam3_url=self.sam3_url,
+            )
+            last_res = g_res
+            if not g_res.get("ok"):
+                return f"servo_not_converged({g_res.get('reason')})", played, last_res
+            if g_res.get("border_clipped"):
+                return "servo_not_converged(border_clipped)", played, last_res
+            err_mm = float(g_res["err_mm"])
+            if prev_err_mm is not None and (err_mm - prev_err_mm) > 15.0:
+                return f"servo_not_converged(diverged:{prev_err_mm:.1f}->{err_mm:.1f}mm)", played, last_res
+            prev_err_mm = err_mm
+            if err_mm <= 5.0:
+                break
+
+            m_now = self._grasp_values(arm)
+            if m_now is None:
+                return f"missing_{arm}_ee_pose", played, last_res
+            dx, dy = float(g_res["delta_xy"][0]), float(g_res["delta_xy"][1])
+            if math.hypot(total_corr_x + dx, total_corr_y + dy) > 0.08:
+                return "servo_not_converged(total_correction_exceeded_80mm)", played, last_res
+            new_yaw = float(g_res["grip_yaw_deg"]) if g_res.get("yaw_valid") else float(self._arm_yaw_deg[arm])
+            p_cur = float(self._arm_pitch_deg[arm])
+            r_cur = float(self._arm_roll_deg[arm])
+            p_use, r_use, y_use = p_cur, r_cur, new_yaw
+            tgt_s = (float(m_now["x"]) + dx, float(m_now["y"]) + dy, float(m_now["z"]))
+            p_s, tp_s, _, e_s = await self._plan_arm_hybrid_async(
+                arm,
+                tgt_s,
+                pitch_deg=p_use,
+                roll_deg=r_use,
+                yaw_deg=y_use,
+                strict_contact=True,
+                allow_radial_tilt=False,
+            )
+            if (e_s is not None or p_s is None) and abs(p_cur) <= 22.0 and abs(r_cur) <= 22.0:
+                kin_s = self._kin_map.get(arm)
+                if kin_s is not None:
+                    fp_b = grasp_values_to_flange_pose(tgt_s[0], tgt_s[1], tgt_s[2], pitch_deg=0.0, roll_deg=0.0, yaw_deg=new_yaw)
+                    R_b = quat_wxyz_to_matrix(fp_b[3:7])
+                    ik_s = kin_s.solve_ik_with_radial_tilt(
+                        np.array(tgt_s, dtype=np.float64), R_b, self._arm_joints(arm),
+                        table_z=TABLE_SURFACE_Z, tilt_angles_deg=(6.0, 12.0, 18.0),
+                    )
+                    if ik_s.ok:
+                        f_s, R_s, _, _, _ = kin_s.fk(ik_s.q)
+                        gv_s = flange_pose_to_grasp_values(np.concatenate([f_s, matrix_to_quat_wxyz(R_s)]))
+                        p_cand, r_cand, y_cand = float(gv_s["pitch_deg"]), float(gv_s["roll_deg"]), float(gv_s["yaw_deg"])
+                        p_s2, tp_s2, _, e_s2 = await self._plan_arm_hybrid_async(
+                            arm, tgt_s, pitch_deg=p_cand, roll_deg=r_cand, yaw_deg=y_cand,
+                            strict_contact=True, allow_radial_tilt=False,
+                        )
+                        if e_s2 is None and p_s2 is not None:
+                            p_s, tp_s, e_s = p_s2, tp_s2, None
+                            p_use, r_use, y_use = p_cand, r_cand, y_cand
+            if e_s is not None or p_s is None:
+                return f"servo_step_ik_fail({e_s})", played, last_res
+            s_m, _, f_m = await self._play_joint_path(arm, p_s, grip_target=None, profile="slow", cancel_ev=cancel_ev)
+            played += s_m
+            if f_m is not None:
+                return f_m, played, last_res
+            arr_ok, _, _, arr_s = self._check_arrival(arm, tp_s, strict=True)
+            if not arr_ok:
+                return f"arrival_error({arr_s})", played, last_res
+            self._arm_pitch_deg[arm] = p_use
+            self._arm_roll_deg[arm] = r_use
+            self._arm_yaw_deg[arm] = y_use
+            total_corr_x += dx
+            total_corr_y += dy
+
+            # Re-image after last motion step to verify convergence
+            if it == n_iters - 1:
+                w_img_post = self._raw_cam_rgb(f"cam_{arm}_wrist")
+                ee_post = self._ee_pose(arm)
+                if ee_post is not None:
+                    post_res = ground_wrist_target(
+                        arm=arm,
+                        query=query,
+                        image=w_img_post,
+                        ee_pose=ee_post,
+                        z_hint=z_hint,
+                        expected_xy=expected_xy,
+                        sam3_url=self.sam3_url,
+                    )
+                    if post_res.get("ok") and not post_res.get("border_clipped"):
+                        last_res = post_res
+                        if float(post_res["err_mm"]) > 12.0:
+                            return f"servo_not_converged(post_err={post_res['err_mm']:.1f}mm)", played, last_res
+
+        # Preserve identity, z_min/z_top, incarnation, and provenance while updating live XY in-place
+        if obj_id is not None and last_res is not None and last_res.get("ok"):
+            el = self.scene_mgr.current().by_obj_id(int(obj_id))
+            if el is not None:
+                tx, ty = float(last_res["target_xyz"][0]), float(last_res["target_xyz"][1])
+                sh_x, sh_y = tx - float(el.center_xyz[0]), ty - float(el.center_xyz[1])
+                f_cur = self.ring.newest()
+                upd_el = SceneElement(
+                    obj_id=el.obj_id,
+                    incarnation=el.incarnation,
+                    label=el.label,
+                    center_xyz=(round(tx, 4), round(ty, 4), el.center_xyz[2]),
+                    rim_xyz=(round(el.rim_xyz[0] + sh_x, 4), round(el.rim_xyz[1] + sh_y, 4), el.rim_xyz[2]),
+                    bbox_min=(round(el.bbox_min[0] + sh_x, 4), round(el.bbox_min[1] + sh_y, 4), el.bbox_min[2]),
+                    bbox_max=(round(el.bbox_max[0] + sh_x, 4), round(el.bbox_max[1] + sh_y, 4), el.bbox_max[2]),
+                    score=el.score,
+                    measured_t=self.clock.now(),
+                    snapshot_seq=f_cur.seq if f_cur else el.snapshot_seq,
+                    affordances=el.affordances,
+                    attached=el.attached,
+                    visible=el.visible,
+                    mask_bbox_px=el.mask_bbox_px,
+                    provenance=el.provenance,
+                )
+                self.scene_mgr.update_element_in_place(
+                    el.obj_id, upd_el, frame_seq=f_cur.seq if f_cur else 1, t=self.clock.now()
+                )
+                if last_res.get("yaw_valid"):
+                    self._obj_yaw_deg[el.obj_id] = float(last_res["grip_yaw_deg"])
+        return None, played, last_res
 
     def _try_stereo_refine(self, obj_id: int, *, force: bool = False) -> bool:
         """Refine one SceneElement with head + active-wrist two-view stereo triangulation.
@@ -1121,648 +2375,44 @@ class RoboDojoRealtimeExecutor:
             )
 
         if v in ("reach", "move", "delta", "lift", "yaw"):
-            affordance = a.get("affordance")
-            profile = str(a.get("profile", "normal"))
-
-            # Determine active arm with strict pregrasp->grasp->close->transport locking
-            allow_switch = (v == "reach" and affordance == "pregrasp") or (v == "move" and not self._arm_held[self._active_arm])
-            if v == "reach" and affordance == "pregrasp" and not self._arm_held[self._active_arm]:
-                self._locked_arm = None  # starting a fresh grasp sequence
-
-            if v == "yaw":
-                arm = self._active_arm
-                gv = self._grasp_values(arm)
-                if gv is None:
-                    return ActionReceipt(ok=False, status="fault", fault_code="no_proprio", detail="missing ee_pose")
-                target_xyz = (gv["x"], gv["y"], max(TABLE_SURFACE_Z + 0.014, gv["z"]))
-                yaw_deg = float(a["deg"])
-                self._arm_yaw_deg[arm] = yaw_deg
-            else:
-                assert admitted.target_xyz is not None
-                tx, ty, tz = admitted.target_xyz
-                # Adaptive gentle support release height using held object extent & support type
-                if v == "reach" and affordance == "support" and self._arm_held[self._active_arm]:
-                    sup_el = self.scene_mgr.current().by_obj_id(a["obj_id"]) if a.get("obj_id") is not None else None
-                    if sup_el is not None:
-                        toks = _label_tokens(sup_el.label)
-                        is_rec = bool(toks & _RECEPTACLE_TOKENS)
-                        is_hol = _is_rim_grasp_label(sup_el.label)
-                        if is_rec and not is_hol:
-                            tz = float(sup_el.z_top) + 0.040
-                        elif is_hol:
-                            tz = float(sup_el.z_top) + 0.032
-                        else:
-                            held_hz = 0.5 * max(0.015, float(self._held_extent_z))
-                            tz = float(sup_el.z_top) + max(0.016, min(0.036, held_hz + 0.008))
-                # Safe fingertip table-floor clamp (grasp center >= 0.779m for table=0.765m)
-                min_z = TABLE_SURFACE_Z + (0.005 if v in ("delta", "move") else 0.014)
-                target_xyz = (float(tx), float(ty), max(min_z, float(tz)))
-                arm = self._select_arm_for_target((target_xyz[0], target_xyz[1]), allow_switch=allow_switch)
-                # Always retract the OTHER free arm if it is parked near our destination (prevents bimanual collisions
-                # on shared stacking targets even when arm == self._active_arm!).
-                await self._retract_other_arm_if_blocking(arm, (target_xyz[0], target_xyz[1]), cancel_ev)
-                if cancel_ev.is_set() or self.env.end_flag[0]:
-                    return ActionReceipt(
-                        ok=self.is_success(),
-                        status="task_done" if self.is_success() else "preempted",
-                        steps_executed=0,
-                        finished_t=self.clock.now(),
-                        held_ref=self._held_ref,
-                        end_proprio=self._last_proprio,
-                        task_success=self.is_success(),
-                    )
-                if arm != self._active_arm:
-                    self._active_arm = arm
-                    self._push_frame()
-
-                # Orientation policy (preserving orientation during transport/placement per Codex audit!)
-                if v == "reach" and affordance in ("pregrasp", "grasp"):
-                    if admitted.target_yaw_deg is not None:
-                        yaw_deg = panda_radial_yaw_to_x5_yaw(admitted.target_yaw_deg)
-                    else:
-                        oid = a.get("obj_id")
-                        yaw_deg = float(self._obj_yaw_deg.get(oid, 0.0)) if oid is not None else self._arm_yaw_deg[arm]
-                    self._arm_yaw_deg[arm] = yaw_deg
-                else:
-                    # Keep active arm's current yaw during lift, delta, move, preplace, support
-                    yaw_deg = self._arm_yaw_deg[arm]
-
-            # Lock arm upon starting pregrasp so stereo rebind can never flip arms before grasp/close
-            if v == "reach" and affordance == "pregrasp":
-                self._locked_arm = arm
-
-            # Ensure gripper is open during pregrasp/grasp when free
-            grip_during_move: Optional[float] = None
-            if v == "reach" and affordance in ("pregrasp", "grasp") and not self._arm_held[arm]:
-                if self._latched_grip[arm] < 0.9:
-                    grip_during_move = 1.0
-
-            # Hybrid IK planning (LM-IK first, CuRobo fallback, Z-backoff on high transit, alt-arm fallback when free)
-            path, tp_ach, pnote, err = await self._plan_arm_hybrid_async(
-                arm, target_xyz, pitch_deg=0.0, roll_deg=0.0, yaw_deg=yaw_deg
-            )
-            if (err is not None or path is None) and (
-                (v == "reach" and affordance in ("pregrasp", "preplace")) or v == "lift"
-            ) and target_xyz[2] > 0.94:
-                min_safe_z = 0.88
-                if v == "reach" and a.get("obj_id") is not None:
-                    ref_el = self.scene_mgr.current().by_obj_id(int(a["obj_id"]))
-                    if ref_el is not None:
-                        min_safe_z = max(min_safe_z, float(ref_el.z_top) + 0.06)
-                elif v == "lift":
-                    gv_now = self._grasp_values(arm)
-                    if gv_now is not None:
-                        min_safe_z = max(0.84, float(gv_now["z"]) + 0.04)
-                for dz_back in (0.02, 0.04, 0.06):
-                    z_try = target_xyz[2] - dz_back
-                    if z_try < min_safe_z:
-                        break
-                    cand_xyz = (target_xyz[0], target_xyz[1], z_try)
-                    p_try, tp_try, note_try, err_try = await self._plan_arm_hybrid_async(
-                        arm, cand_xyz, pitch_deg=0.0, roll_deg=0.0, yaw_deg=yaw_deg
-                    )
-                    if err_try is None and p_try is not None:
-                        target_xyz = cand_xyz
-                        path, tp_ach, pnote, err = p_try, tp_try, f"{note_try},z_back=-{int(dz_back*100)}cm", None
-                        break
-
-            if (err is not None or path is None) and allow_switch and not self._arm_held[arm]:
-                alt = "right" if arm == "left" else "left"
-                if not self._arm_held[alt]:
-                    await self._retract_other_arm_if_blocking(alt, (target_xyz[0], target_xyz[1]), cancel_ev)
-                    path_alt, tp_alt, note_alt, err_alt = await self._plan_arm_hybrid_async(
-                        alt, target_xyz, pitch_deg=0.0, roll_deg=0.0, yaw_deg=yaw_deg
-                    )
-                    if err_alt is None and path_alt is not None:
-                        arm = alt
-                        self._active_arm = arm
-                        if v == "reach" and affordance == "pregrasp":
-                            self._locked_arm = arm
-                        path, tp_ach, pnote, err = path_alt, tp_alt, note_alt, None
-
-            if err is not None or path is None:
-                extra_hint = ""
-                if self._arm_held[arm]:
-                    other = "right" if arm == "left" else "left"
-                    if (arm == "right" and target_xyz[0] < -0.10) or (arm == "left" and target_xyz[0] > 0.10):
-                        extra_hint = (
-                            f"; target x={target_xyz[0]:.2f} is outside {arm} arm reach — place object at center "
-                            f"staging (move 0.0 -0.12 0.88 normal -> move 0.0 -0.12 0.80 slow -> open -> lift 0.10) "
-                            f"and pick with {other} arm"
-                        )
-                return ActionReceipt(
-                    ok=False,
-                    status="fault",
-                    steps_executed=0,
-                    finished_t=self.clock.now(),
-                    fault_code="ik_plan_fail",
-                    detail=f"{err} target=({target_xyz[0]:.3f},{target_xyz[1]:.3f},{target_xyz[2]:.3f}){extra_hint}",
-                    held_ref=self._held_ref,
-                    end_proprio=self._last_proprio,
-                    task_success=self.is_success(),
-                )
-
-            steps, t_onset, fault = await self._play_joint_path(
-                arm, path, grip_target=grip_during_move, profile=profile, cancel_ev=cancel_ev
-            )
-            if self.is_success():
-                return ActionReceipt(
-                    ok=True,
-                    status="task_done",
-                    steps_executed=steps,
-                    phys_onset_t=t_onset,
-                    finished_t=self.clock.now(),
-                    detail=f"arm={arm} {pnote}",
-                    rebound_drift_m=admitted.rebound_drift_m,
-                    held_ref=self._held_ref,
-                    end_proprio=self._last_proprio,
-                    task_success=True,
-                )
-            if fault is not None:
-                return ActionReceipt(
-                    ok=False,
-                    status="fault" if fault != "budget" else "budget",
-                    steps_executed=steps,
-                    phys_onset_t=t_onset,
-                    finished_t=self.clock.now(),
-                    fault_code=fault,
-                    detail=f"{fault} on {arm} arm",
-                    held_ref=self._held_ref,
-                    end_proprio=self._last_proprio,
-                    task_success=self.is_success(),
-                )
-            if cancel_ev.is_set():
-                return ActionReceipt(
-                    ok=False,
-                    status="preempted",
-                    steps_executed=steps,
-                    phys_onset_t=t_onset,
-                    finished_t=self.clock.now(),
-                    fault_code="epoch_preempted",
-                    detail="preempted mid-trajectory",
-                    held_ref=self._held_ref,
-                    end_proprio=self._last_proprio,
-                    task_success=self.is_success(),
-                )
-
-            # Arrival check
-            flange = self._ee_pose(arm)
-            arr_detail = f"arm={arm} {pnote}"
-            if flange is not None:
-                pos_mm = float(np.linalg.norm(flange[:3] - tp_ach[:3])) * 1000.0
-                ang_deg = orientation_error_deg(flange[3:7], tp_ach[3:7])
-                arr_detail += f" err={pos_mm:.0f}mm/{ang_deg:.0f}deg"
-                if pos_mm > 38.0 or ang_deg > 22.0:
-                    return ActionReceipt(
-                        ok=False,
-                        status="fault",
-                        steps_executed=steps,
-                        phys_onset_t=t_onset,
-                        finished_t=self.clock.now(),
-                        fault_code="arrival_error",
-                        detail=f"arrival mismatch ({arr_detail})",
-                        held_ref=self._held_ref,
-                        end_proprio=self._last_proprio,
-                        task_success=self.is_success(),
-                    )
-
-            # Post-pregrasp 0-step two-view stereo refinement -> feeds StreamRUA JIT 3D re-binding!
-            if (
-                self.enable_stereo_rebind
-                and self.sam3_url
-                and v == "reach"
-                and affordance == "pregrasp"
-                and a.get("obj_id") is not None
-            ):
-                oid = int(a["obj_id"])
-                if self._try_stereo_refine(oid):
-                    self._push_frame()
-                    arr_detail += " stereo_refined"
-                    # Verify refined target remains within active arm's reach; if it crossed over, unlock & replan
-                    updated_el = self.scene_mgr.current().by_obj_id(oid)
-                    if updated_el is not None:
-                        r_cal = float(
-                            np.hypot(
-                                updated_el.center_xyz[0] - self._arm_base_xy(arm)[0],
-                                updated_el.center_xyz[1] - self._arm_base_xy(arm)[1],
-                            )
-                        )
-                        if r_cal > 0.54:
-                            self._locked_arm = None
-                            return ActionReceipt(
-                                ok=False,
-                                status="fault",
-                                steps_executed=steps,
-                                phys_onset_t=t_onset or self.clock.now(),
-                                finished_t=self.clock.now(),
-                                fault_code="stale_target",
-                                detail=f"{arr_detail}; calibrated target r={r_cal:.2f}m exceeds {arm} arm reach",
-                                rebound_drift_m=admitted.rebound_drift_m,
-                                held_ref=self._held_ref,
-                                end_proprio=self._last_proprio,
-                                task_success=self.is_success(),
-                            )
-
-            return ActionReceipt(
-                ok=True,
-                status="completed",
-                steps_executed=steps,
-                phys_onset_t=t_onset or self.clock.now(),
-                finished_t=self.clock.now(),
-                detail=arr_detail,
-                rebound_drift_m=admitted.rebound_drift_m,
-                held_ref=self._held_ref,
-                end_proprio=self._last_proprio,
-                task_success=self.is_success(),
-            )
-
+            return await self._exec_motion(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
         if v == "press":
-            assert admitted.target_xyz is not None
-            tx, ty, z_top = admitted.target_xyz
-            count = max(1, min(9, int(a.get("count", 1))))
-            arm = self._select_arm_for_target((tx, ty), allow_switch=not self._arm_held[self._active_arm])
-            if self._arm_held[arm]:
-                return ActionReceipt(
-                    ok=False,
-                    status="fault",
-                    steps_executed=0,
-                    finished_t=self.clock.now(),
-                    fault_code="arm_busy",
-                    detail=f"{arm} arm is holding {self._held_ref}; release before pressing",
-                    held_ref=self._held_ref,
-                    end_proprio=self._last_proprio,
-                    task_success=self.is_success(),
-                )
-            await self._retract_other_arm_if_blocking(arm, (tx, ty), cancel_ev)
-            if cancel_ev.is_set() or self.env.end_flag[0]:
-                return ActionReceipt(
-                    ok=self.is_success(),
-                    status="task_done" if self.is_success() else "preempted",
-                    steps_executed=0,
-                    finished_t=self.clock.now(),
-                    end_proprio=self._last_proprio,
-                    task_success=self.is_success(),
-                )
-            if arm != self._active_arm:
-                self._active_arm = arm
-                self._push_frame()
-
-            other = "right" if arm == "left" else "left"
-            steps_total = 0
-            t_onset: Optional[float] = None
-            yaw_deg = 0.0
-            self._arm_yaw_deg[arm] = yaw_deg
-
-            # 1. Close jaws cleanly into a compact poker (NEVER claiming _arm_held or empty_grasp)
-            if self._latched_grip[arm] > _CLOSE_CMD_MAX:
-                q_arm = self._arm_joints(arm).astype(np.float32)
-                q_other = self._arm_joints(other).astype(np.float32)
-                n_close = min(6, self.remaining_steps())
-                for _ in range(n_close):
-                    if cancel_ev.is_set() or self.env.end_flag[0]:
-                        break
-                    if t_onset is None:
-                        t_onset = self.clock.now()
-                    await self._step_official_action_async(
-                        {
-                            f"{arm}_arm_joint_state": q_arm.copy(),
-                            f"{other}_arm_joint_state": q_other.copy(),
-                            f"{arm}_ee_joint_state": np.asarray([0.0], dtype=np.float32),
-                            f"{other}_ee_joint_state": np.asarray([self._latched_grip[other]], dtype=np.float32),
-                        }
-                    )
-                    steps_total += 1
-                    await asyncio.sleep(0)
-                self._latched_grip[arm] = 0.0
-                self._arm_held[arm] = False
-
-            hover_z = float(min(0.95, max(z_top + 0.048, TABLE_SURFACE_Z + 0.085)))
-            contact_z = float(max(TABLE_SURFACE_Z + 0.018, z_top - 0.008))
-            depress_z = float(max(TABLE_SURFACE_Z + 0.012, z_top - 0.032))
-            completed_presses = 0
-            press_oid = int(a["obj_id"]) if a.get("obj_id") is not None else None
-
-            for k in range(count):
-                if cancel_ev.is_set() or self.env.end_flag[0] or self.is_success() or self.remaining_steps() <= 0:
-                    break
-                # Hover above button (skip if already aligned above it from previous press)
-                gv_now = self._grasp_values(arm)
-                need_hover = (
-                    gv_now is None
-                    or math.hypot(gv_now["x"] - tx, gv_now["y"] - ty) > 0.015
-                    or abs(gv_now["z"] - hover_z) > 0.020
-                )
-                if need_hover:
-                    path_h, _, _, err_h = await self._plan_arm_hybrid_async(
-                        arm, (tx, ty, hover_z), pitch_deg=0.0, roll_deg=0.0, yaw_deg=yaw_deg
-                    )
-                    if err_h is not None or path_h is None:
-                        if completed_presses > 0:
-                            self._completed_ops.append(f"pressed {a.get('ref')} {completed_presses}x")
-                        return ActionReceipt(
-                            ok=False,
-                            status="fault",
-                            steps_executed=steps_total,
-                            phys_onset_t=t_onset,
-                            finished_t=self.clock.now(),
-                            fault_code="ik_plan_fail",
-                            detail=f"press hover failed ({err_h}) after {completed_presses}/{count}",
-                            end_proprio=self._last_proprio,
-                            task_success=self.is_success(),
-                        )
-                    s_h, t_h, f_h = await self._play_joint_path(
-                        arm, path_h, grip_target=0.0, profile="normal", cancel_ev=cancel_ev
-                    )
-                    steps_total += s_h
-                    t_onset = t_onset or t_h
-                    if f_h is not None or self.env.end_flag[0] or cancel_ev.is_set():
-                        break
-                    # First hover over a monocular-prior button: stereo-refine button top once before descending
-                    if k == 0 and self.enable_stereo_rebind and self.sam3_url and press_oid is not None:
-                        if self._try_stereo_refine(press_oid):
-                            ref_el = self.scene_mgr.current().by_obj_id(press_oid)
-                            if ref_el is not None:
-                                tx, ty, _ = ref_el.center_xyz
-                                z_top = float(ref_el.z_top)
-                                hover_z = float(min(0.95, max(z_top + 0.048, TABLE_SURFACE_Z + 0.085)))
-                                contact_z = float(max(TABLE_SURFACE_Z + 0.018, z_top - 0.008))
-                                depress_z = float(max(TABLE_SURFACE_Z + 0.012, z_top - 0.032))
-
-                # Stage 1: descend to button contact top, then Stage 2: bounded depression
-                for stage_z, prof in ((contact_z, "normal"), (depress_z, "slow")):
-                    if cancel_ev.is_set() or self.env.end_flag[0] or self.remaining_steps() <= 0:
-                        break
-                    path_d, _, _, err_d = await self._plan_arm_hybrid_async(
-                        arm, (tx, ty, stage_z), pitch_deg=0.0, roll_deg=0.0, yaw_deg=yaw_deg, allow_radial_tilt=False
-                    )
-                    if err_d is not None or path_d is None:
-                        path_d, _, _, err_d = await self._plan_arm_hybrid_async(
-                            arm, (tx, ty, stage_z), pitch_deg=0.0, roll_deg=0.0, yaw_deg=yaw_deg, allow_radial_tilt=True
-                        )
-                    if err_d is not None or path_d is None:
-                        break
-                    s_d, t_d, _ = await self._play_joint_path(
-                        arm, path_d, grip_target=0.0, profile=prof, cancel_ev=cancel_ev
-                    )
-                    steps_total += s_d
-                    t_onset = t_onset or t_d
-                    # Brief 2-step hold at bottom of depression so spring crosses <50% cleanly
-                    if stage_z == depress_z and not self.env.end_flag[0] and not cancel_ev.is_set():
-                        q_a = self._arm_joints(arm).astype(np.float32)
-                        q_o = self._arm_joints(other).astype(np.float32)
-                        for _ in range(min(2, self.remaining_steps())):
-                            if self.env.end_flag[0] or cancel_ev.is_set():
-                                break
-                            await self._step_official_action_async(
-                                {
-                                    f"{arm}_arm_joint_state": q_a.copy(),
-                                    f"{other}_arm_joint_state": q_o.copy(),
-                                    f"{arm}_ee_joint_state": np.asarray([0.0], dtype=np.float32),
-                                    f"{other}_ee_joint_state": np.asarray([self._latched_grip[other]], dtype=np.float32),
-                                }
-                            )
-                            steps_total += 1
-                            await asyncio.sleep(0)
-
-                # Stage 3: full retraction so spring button releases above 95%
-                if not self.env.end_flag[0] and not cancel_ev.is_set() and self.remaining_steps() > 0:
-                    path_u, _, _, err_u = await self._plan_arm_hybrid_async(
-                        arm, (tx, ty, hover_z), pitch_deg=0.0, roll_deg=0.0, yaw_deg=yaw_deg
-                    )
-                    if err_u is None and path_u is not None:
-                        s_u, t_u, _ = await self._play_joint_path(
-                            arm, path_u, grip_target=0.0, profile="normal", cancel_ev=cancel_ev
-                        )
-                        steps_total += s_u
-                        t_onset = t_onset or t_u
-                completed_presses += 1
-
-            self._push_frame()
-            if completed_presses > 0:
-                self._completed_ops.append(f"pressed {a.get('ref')} {completed_presses}x")
-            return ActionReceipt(
-                ok=True,
-                status="task_done" if self.is_success() else "completed",
-                steps_executed=steps_total,
-                phys_onset_t=t_onset or self.clock.now(),
-                finished_t=self.clock.now(),
-                detail=f"{arm} pressed {a.get('ref')} {completed_presses}/{count}x",
-                rebound_drift_m=admitted.rebound_drift_m,
-                held_ref=self._held_ref,
-                end_proprio=self._last_proprio,
-                task_success=self.is_success(),
-            )
-
+            return await self._exec_press(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
         if v in ("close", "open"):
-            arm = self._active_arm
-            other = "right" if arm == "left" else "left"
-            g_tgt = 0.0 if v == "close" else 1.0
-            n_hold = 8 if v == "close" else 6
-            n_hold = min(n_hold, self.remaining_steps())
-            if n_hold <= 0:
-                return ActionReceipt(ok=False, status="budget", steps_executed=0, finished_t=self.clock.now())
-
-            # Guard against trying to grasp a fixed button with `close oX:I`
-            if v == "close" and a.get("ref") is not None:
-                tgt_el = self.scene_mgr.current().by_obj_id(int(a["obj_id"])) if a.get("obj_id") is not None else None
-                if tgt_el is not None and any(tok in _label_tokens(tgt_el.label) for tok in ("button", "switch")):
-                    return ActionReceipt(
-                        ok=False,
-                        status="fault",
-                        steps_executed=0,
-                        finished_t=self.clock.now(),
-                        fault_code="fixed_button",
-                        detail=f"cannot grasp fixed {tgt_el.label} ({tgt_el.ref}); use `press {tgt_el.ref} [count]` instead",
-                        end_proprio=self._last_proprio,
-                        task_success=self.is_success(),
-                    )
-
-            q_arm = self._arm_joints(arm).astype(np.float32)
-            q_other = self._arm_joints(other).astype(np.float32)
-            t_onset = None
-            steps = 0
-            for _ in range(n_hold):
-                if cancel_ev.is_set() or self.env.end_flag[0]:
-                    break
-                act = {
-                    f"{arm}_arm_joint_state": q_arm.copy(),
-                    f"{other}_arm_joint_state": q_other.copy(),
-                    f"{arm}_ee_joint_state": np.asarray([g_tgt], dtype=np.float32),
-                    f"{other}_ee_joint_state": np.asarray([self._latched_grip[other]], dtype=np.float32),
-                }
-                if t_onset is None:
-                    t_onset = self.clock.now()
-                await self._step_official_action_async(act)
-                steps += 1
-                await asyncio.sleep(0)
-                if self.env.end_flag[0]:
-                    break
-
-            self._latched_grip[arm] = g_tgt
-            self._push_frame()
-            f_now = self.ring.newest()
-            f_seq = f_now.seq if f_now else 0
-            gw = self._measured_grip_norm(arm)
-
-            if v == "close":
-                # Bare `close` (no target ref): close jaws cleanly (e.g., to push/press) without claiming a grasp
-                if a.get("ref") is None:
-                    self._arm_held[arm] = False
-                    self._held_ref = None
-                    self._held_obj_id = None
-                    self._locked_arm = None
-                    return ActionReceipt(
-                        ok=True,
-                        status="task_done" if self.is_success() else "completed",
-                        steps_executed=steps,
-                        phys_onset_t=t_onset,
-                        finished_t=self.clock.now(),
-                        detail=f"{arm} jaws closed (non-grasp, norm={gw:.3f})",
-                        held_ref=None,
-                        end_proprio=self._last_proprio,
-                        task_success=self.is_success(),
-                    )
-                # Explicit `close oX:I`: verify grasp via measured jaw width
-                if gw <= _EMPTY_GRIP_NORM:
-                    self._arm_held[arm] = False
-                    self._held_ref = None
-                    self._held_obj_id = None
-                    self._locked_arm = None
-                    return ActionReceipt(
-                        ok=False,
-                        status="fault",
-                        steps_executed=steps,
-                        phys_onset_t=t_onset,
-                        finished_t=self.clock.now(),
-                        fault_code="empty_grasp",
-                        detail=f"{arm} jaws closed empty (norm={gw:.4f})",
-                        end_proprio=self._last_proprio,
-                        task_success=self.is_success(),
-                    )
-                self._arm_held[arm] = True
-                self._held_ref = a.get("ref") or "held_obj"
-                self._held_obj_id = a.get("obj_id")
-                held_el = self.scene_mgr.current().by_obj_id(self._held_obj_id) if self._held_obj_id is not None else None
-                gv_close = self._grasp_values(arm)
-                if held_el is not None and gv_close is not None:
-                    self._held_grasp_offset_xy = (
-                        round(float(gv_close["x"]) - float(held_el.center_xyz[0]), 4),
-                        round(float(gv_close["y"]) - float(held_el.center_xyz[1]), 4),
-                    )
-                    self._held_extent_z = max(0.015, float(held_el.z_top - held_el.z_min))
-                    self._stereo_cache.pop((held_el.obj_id, held_el.incarnation), None)
-                else:
-                    self._held_grasp_offset_xy = (0.0, 0.0)
-                    self._held_extent_z = 0.04
-                self.scene_mgr.set_attached(self._held_obj_id, frame_seq=f_seq, t=self.clock.now())
-                return ActionReceipt(
-                    ok=True,
-                    status="task_done" if self.is_success() else "completed",
-                    steps_executed=steps,
-                    phys_onset_t=t_onset,
-                    finished_t=self.clock.now(),
-                    detail=f"{arm} grasped (norm={gw:.3f})",
-                    held_ref=self._held_ref,
-                    end_proprio=self._last_proprio,
-                    task_success=self.is_success(),
-                )
-            else:
-                released_oid = self._held_obj_id
-                released_el = self.scene_mgr.current().by_obj_id(released_oid) if released_oid is not None else None
-                held_off_xy = self._held_grasp_offset_xy
-                sup_ref_oid = a.get("obj_id")
-                sup_el = (
-                    self.scene_mgr.current().by_obj_id(int(sup_ref_oid))
-                    if (sup_ref_oid is not None and int(sup_ref_oid) != released_oid)
-                    else None
-                )
-                self._arm_held[arm] = False
-                self._held_ref = None
-                self._held_obj_id = None
-                self._held_grasp_offset_xy = (0.0, 0.0)
-                self._held_extent_z = 0.04
-                self._locked_arm = None
-                self.scene_mgr.set_attached(None, frame_seq=f_seq, t=self.clock.now())
-                # Provisional settled pose estimate anchored to actual support surface (never mid-air release Z!)
-                if released_el is not None and released_oid is not None:
-                    self._stereo_cache.pop((released_el.obj_id, released_el.incarnation), None)
-                    gv = self._grasp_values(arm)
-                    if gv is not None:
-                        rx = float(gv["x"]) - float(held_off_xy[0])
-                        ry = float(gv["y"]) - float(held_off_xy[1])
-                        half_x = max(0.015, 0.5 * (released_el.bbox_max[0] - released_el.bbox_min[0]))
-                        half_y = max(0.015, 0.5 * (released_el.bbox_max[1] - released_el.bbox_min[1]))
-                        half_z = max(0.010, 0.5 * (released_el.bbox_max[2] - released_el.bbox_min[2]))
-                        if sup_el is not None and math.hypot(rx - sup_el.center_xyz[0], ry - sup_el.center_xyz[1]) <= 0.14:
-                            sup_toks = _label_tokens(sup_el.label)
-                            if bool(sup_toks & _RECEPTACLE_TOKENS) and not _is_rim_grasp_label(sup_el.label):
-                                settled_bot = float(sup_el.z_min)
-                            elif _is_rim_grasp_label(sup_el.label):
-                                # Nesting inside hollow bowl/cup: bottom settles ~2cm above lower bowl bottom
-                                settled_bot = float(sup_el.z_min) + 0.020
-                            else:
-                                settled_bot = float(sup_el.z_top)
-                        else:
-                            settled_bot = TABLE_SURFACE_Z
-                        rz = settled_bot + half_z
-                        z_top_new = settled_bot + 2.0 * half_z
-                        uv = world_to_pixel(HEAD_CAM, (rx, ry, rz), check_bounds=True)
-                        new_bbox_px = (
-                            (max(0, int(uv[0]) - 16), max(0, int(uv[1]) - 16), min(IMG_W - 1, int(uv[0]) + 16), min(IMG_H - 1, int(uv[1]) + 16))
-                            if uv is not None
-                            else released_el.mask_bbox_px
-                        )
-                        moved_d = math.sqrt(
-                            (rx - released_el.center_xyz[0]) ** 2
-                            + (ry - released_el.center_xyz[1]) ** 2
-                            + (rz - released_el.center_xyz[2]) ** 2
-                        )
-                        new_inc = released_el.incarnation + (1 if moved_d > self.scene_mgr.incarnation_shift_m else 0)
-                        new_el = SceneElement(
-                            obj_id=released_el.obj_id,
-                            incarnation=new_inc,
-                            label=released_el.label,
-                            center_xyz=(round(rx, 4), round(ry, 4), round(rz, 4)),
-                            rim_xyz=(round(rx, 4), round(ry, 4), round(rz, 4)),
-                            bbox_min=(round(rx - half_x, 4), round(ry - half_y, 4), round(settled_bot, 4)),
-                            bbox_max=(round(rx + half_x, 4), round(ry + half_y, 4), round(z_top_new, 4)),
-                            score=released_el.score,
-                            measured_t=self.clock.now(),
-                            snapshot_seq=f_seq,
-                            affordances=released_el.affordances,
-                            attached=False,
-                            visible=True,
-                            mask_bbox_px=new_bbox_px,
-                            provenance="provisional_release",
-                        )
-                        self.scene_mgr.update_element_in_place(
-                            released_oid, new_el, frame_seq=f_seq, t=self.clock.now()
-                        )
-                        if sup_el is not None:
-                            self._completed_ops.append(f"placed {released_el.ref}({released_el.label}) onto {sup_el.ref}({sup_el.label})")
-                        else:
-                            self._completed_ops.append(f"placed {released_el.ref}({released_el.label}) at ({rx:.2f},{ry:.2f})")
-                return ActionReceipt(
-                    ok=True,
-                    status="task_done" if self.is_success() else "completed",
-                    steps_executed=steps,
-                    phys_onset_t=t_onset,
-                    finished_t=self.clock.now(),
-                    detail=f"{arm} opened (norm={gw:.3f})",
-                    held_ref=None,
-                    end_proprio=self._last_proprio,
-                    task_success=self.is_success(),
-                )
-
+            return await self._exec_gripper(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "arm":
+            return await self._exec_arm_switch(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "tilt":
+            return await self._exec_tilt(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "pour":
+            return await self._exec_pour(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "push":
+            return await self._exec_push(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "handover":
+            return await self._exec_handover(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "servo" and a.get("mode") == "look":
+            return await self._exec_look(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "servo":
+            return await self._exec_servo(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v in ("pick", "pick_rim"):
+            return await self._exec_pick(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "pick_side":
+            return await self._exec_pick_side(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "place":
+            return await self._exec_place(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v in ("home", "park"):
+            return await self._exec_home_park(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
+        if v == "wait":
+            return await self._exec_wait(admitted, v, a, epoch=epoch, cancel_ev=cancel_ev)
         return ActionReceipt(ok=False, status="error", detail=f"unsupported verb {v!r}")
 
     # ---------------------------------------------- homing & official finalize
     async def return_arms_home(self, *, safe_empty_only: bool = False) -> int:
-        """Smoothly return both arms to recorded t=0 home joints.
+        """Serially return both arms to recorded t=0 home poses (collision-checked).
 
-        When ``safe_empty_only=True``, homing is strictly permitted only when public
-        instructions allow it AND both grippers are currently empty: low arms are lifted
-        vertically *first* before any homing motion, and held objects are never released.
+        When ``safe_empty_only=True``, homing is permitted only when public instructions allow
+        it AND both grippers are currently empty: low arms lift vertically *first* before any
+        homing motion, and held objects are never released.
         """
         if self.is_success() or self.env.end_flag[0]:
             return 0
@@ -1794,50 +2444,59 @@ class RoboDojoRealtimeExecutor:
                 await asyncio.sleep(0)
             self._latched_grip["left"] = 1.0
             self._latched_grip["right"] = 1.0
+            self._clear_arm_held("left")
+            self._clear_arm_held("right")
 
-        # 2. Lift any low arm vertically to avoid clipping stacked towers/bowls
+        # 2. Serially lift & return arm 1 then arm 2 so each arm plans against the refreshed other arm!
         for arm in ("left", "right"):
-            if self.env.end_flag[0]:
+            if self.env.end_flag[0] or (self.step_lim - self._sim_step()) <= 0:
                 break
             gv = self._grasp_values(arm)
-            if gv is not None and gv["z"] < 0.90:
-                path, _, _, err = await self._plan_arm_hybrid_async(
+            if gv is not None and gv["z"] < 0.88:
+                path_up, _, _, err_up = await self._plan_arm_hybrid_async(
                     arm, (gv["x"], gv["y"], min(0.95, gv["z"] + 0.08)), pitch_deg=0.0, roll_deg=0.0, yaw_deg=self._arm_yaw_deg[arm]
                 )
-                if err is None and path is not None:
+                if err_up is None and path_up is not None:
                     grip_lift = float(self._latched_grip.get(arm, 1.0)) if safe_empty_only else 1.0
-                    s, _, _ = await self._play_joint_path(
-                        arm, path, grip_target=grip_lift, profile="normal", cancel_ev=dummy_cancel, allow_reserve=True
+                    s_u, _, _ = await self._play_joint_path(
+                        arm, path_up, grip_target=grip_lift, profile="normal", cancel_ev=dummy_cancel, allow_reserve=True
                     )
-                    steps_total += s
-
-        if safe_empty_only:
-            self._latched_grip["left"] = 1.0
-            self._latched_grip["right"] = 1.0
-
-        # 3. Synchronously interpolate both arms back to recorded t=0 home joints
-        if not self.env.end_flag[0]:
-            cur_l, cur_r = self._arm_joints("left"), self._arm_joints("right")
-            home_l = self._home_joints.get("left", cur_l)
-            home_r = self._home_joints.get("right", cur_r)
-            max_rad = max(float(np.max(np.abs(home_l - cur_l))), float(np.max(np.abs(home_r - cur_r))))
-            n_home = min(max(1, int(math.ceil(max_rad / _TRACKED_ARM_STEP_RAD))), max(0, self.step_lim - self._sim_step()))
-            if n_home > 0:
-                path_l = resample_path_fixed_steps(np.vstack([cur_l, home_l]), n_home)
-                path_r = resample_path_fixed_steps(np.vstack([cur_r, home_r]), n_home)
-                for i in range(n_home):
-                    if self.env.end_flag[0]:
-                        break
-                    await self._step_official_action_async(
-                        {
-                            "left_arm_joint_state": path_l[i].astype(np.float32),
-                            "right_arm_joint_state": path_r[i].astype(np.float32),
-                            "left_ee_joint_state": np.asarray([1.0], dtype=np.float32),
-                            "right_ee_joint_state": np.asarray([1.0], dtype=np.float32),
-                        }
-                    )
-                    steps_total += 1
-                    await asyncio.sleep(0)
+                    steps_total += s_u
+            if safe_empty_only:
+                self._latched_grip[arm] = 1.0
+            if self.env.end_flag[0] or (self.step_lim - self._sim_step()) <= 0:
+                break
+            home_fl = self._home_flange.get(arm)
+            hv = flange_pose_to_grasp_values(home_fl) if home_fl is not None else None
+            path_hm = None
+            if hv is not None:
+                p_try, _, _, e_try = await self._plan_arm_hybrid_async(
+                    arm,
+                    (hv["x"], hv["y"], hv["z"]),
+                    pitch_deg=hv["pitch_deg"],
+                    roll_deg=hv["roll_deg"],
+                    yaw_deg=hv["yaw_deg"],
+                    strict_contact=False,
+                    allow_radial_tilt=False,
+                )
+                if e_try is None and p_try is not None:
+                    path_hm = p_try
+            if path_hm is None and arm in self._home_joints:
+                kin_a = self._kin_map[arm]
+                other_a = "right" if arm == "left" else "left"
+                other_pts_a = self._kin_map[other_a].centerline_points(self._arm_joints(other_a))
+                cand = resample_joint_polyline([self._arm_joints(arm), self._home_joints[arm]], _TRACKED_ARM_STEP_RAD)
+                if all(
+                    kin_a.check_table_clearance(q_wp, table_z=TABLE_SURFACE_Z)
+                    and kin_a.arm_gap_to_points(q_wp, other_pts_a) >= 0.075
+                    for q_wp in cand[1:]
+                ):
+                    path_hm = cand
+            if path_hm is not None:
+                s_h, _, _ = await self._play_joint_path(
+                    arm, path_hm, grip_target=1.0, profile="normal", cancel_ev=dummy_cancel, allow_reserve=True
+                )
+                steps_total += s_h
         self._push_frame()
         return steps_total
 
@@ -1845,10 +2504,22 @@ class RoboDojoRealtimeExecutor:
         """Run official RoboDojo terminal reward & process-score evaluation (mirrors eval_env.run_eval)."""
         if self._official_finalized:
             return self._official_success, self._official_score
+        if self.is_unstable():
+            self._unstable = True
+            self._official_success = False
+            self._official_score = 0.0
+            self._official_finalized = True
+            return False, 0.0
         if not self.env.end_flag[0]:
             final_rewards = self.env.reward_manager.get_reward(final_check=True, env_idx_list=[0])
             self.env.end_flag[0] = True
             self.env.success[0] = bool(final_rewards[0] > 1.0 - 1e-3)
+        if self.is_unstable():
+            self._unstable = True
+            self._official_success = False
+            self._official_score = 0.0
+            self._official_finalized = True
+            return False, 0.0
         success = bool(self.env.success[0])
         score = 100.0 if success else 0.0
         if not success and hasattr(self.env.reward_manager, "get_score"):

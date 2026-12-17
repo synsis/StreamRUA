@@ -369,13 +369,18 @@ def _sample_polyline_points(points: np.ndarray, spacing: float = 0.02) -> np.nda
 
 
 def resample_joint_polyline(waypoints: Sequence[np.ndarray], max_step_rad: float) -> np.ndarray:
-    if not waypoints:
+    if len(waypoints) == 0:
         return np.zeros((0, 6), dtype=np.float64)
     step_lim = max(1e-6, float(max_step_rad))
-    out = [np.asarray(waypoints[0], dtype=np.float64).copy()]
+    first = np.asarray(waypoints[0], dtype=np.float64).reshape(-1)
+    if first.size != 6 or not np.isfinite(first).all():
+        raise ValueError(f"Expected 6 finite joints in waypoint 0, got shape {first.shape}")
+    out = [first.copy()]
     for nxt in waypoints[1:]:
         a = out[-1]
-        b = np.asarray(nxt, dtype=np.float64)
+        b = np.asarray(nxt, dtype=np.float64).reshape(-1)
+        if b.size != 6 or not np.isfinite(b).all():
+            raise ValueError(f"Expected 6 finite joints in waypoint, got shape {b.shape}")
         diff = b - a
         max_dq = float(np.max(np.abs(diff)))
         if max_dq <= 1e-12:
@@ -398,6 +403,65 @@ def resample_path_fixed_steps(path: np.ndarray, n_steps: int) -> np.ndarray:
         hi = min(lo + 1, len(path) - 1)
         w = ii - lo
         out[k] = (1.0 - w) * path[lo] + w * path[hi]
+    return out
+
+
+def trapezoidal_step_count(max_rad: float, end_rad: float, cruise_rad: float, *, ramp: int = 2) -> int:
+    """Compute step count for a trapezoidal joint-space speed profile (gentle ends, faster middle)."""
+    L = max(0.0, float(max_rad))
+    e = max(1e-4, float(end_rad))
+    c = max(e, float(cruise_rad))
+    r = max(0, int(ramp))
+    plain = max(1, int(math.ceil(L / e - 1e-9)))
+    if r == 0 or c <= e + 1e-9 or L <= 2.0 * r * e + 1e-9:
+        return plain
+    n_mid = max(1, int(math.ceil((L - 2.0 * r * e) / c - 1e-9)))
+    return min(plain, 2 * r + n_mid)
+
+
+def resample_path_trapezoidal(
+    path: np.ndarray,
+    end_rad: float,
+    cruise_rad: float,
+    *,
+    ramp: int = 2,
+) -> np.ndarray:
+    """Resample joint path over (0, 1] using gentle `end_rad` ramps at both ends and `cruise_rad` mid-path.
+
+    Falls back to clean uniform `end_rad` spacing whenever the path is too short for two full ramps.
+    """
+    arr = np.asarray(path, dtype=np.float64)
+    if arr.ndim == 1:
+        return arr[None, :].copy()
+    if len(arr) <= 1:
+        return arr[-1:].copy()
+    seg_linf = np.max(np.abs(np.diff(arr, axis=0)), axis=1)
+    cum = np.concatenate(([0.0], np.cumsum(seg_linf)))
+    total = float(cum[-1])
+    e = max(1e-4, float(end_rad))
+    c = max(e, float(cruise_rad))
+    r = max(0, int(ramp))
+    if total <= 1e-9:
+        return arr[-1:].copy()
+    plain = max(1, int(math.ceil(total / e - 1e-9)))
+    if r == 0 or c <= e + 1e-9 or total <= 2.0 * r * e + 1e-9:
+        targets = np.linspace(0.0, total, plain + 1)[1:]
+    else:
+        n_mid = max(1, int(math.ceil((total - 2.0 * r * e) / c - 1e-9)))
+        if 2 * r + n_mid >= plain:
+            targets = np.linspace(0.0, total, plain + 1)[1:]
+        else:
+            s_a = r * e
+            s_b = total - r * e
+            t_start = np.linspace(0.0, s_a, r + 1)[1:]
+            t_mid = np.linspace(s_a, s_b, n_mid + 1)[1:]
+            t_end = np.linspace(s_b, total, r + 1)[1:]
+            targets = np.concatenate([t_start, t_mid, t_end])
+            targets[-1] = total
+    out = np.empty((len(targets), arr.shape[1]), dtype=np.float64)
+    for j in range(arr.shape[1]):
+        out[:, j] = np.interp(targets, cum, arr[:, j])
+    out[-1] = arr[-1]
     return out
 
 
@@ -813,6 +877,9 @@ class X5ArmKinematics:
         max_step_rad: float,
         other_pts: Optional[np.ndarray],
         min_arm_gap_m: float,
+        *,
+        end_pos_tol: float = 0.0025,
+        end_rot_tol_rad: float = 0.044,
     ) -> Tuple[Optional[np.ndarray], float, float, str]:
         _, start_R, start_grasp, _, _ = self.fk(start_q)
         dist = float(np.linalg.norm(target_grasp_pos - start_grasp))
@@ -829,6 +896,8 @@ class X5ArmKinematics:
         n_wp = max(1, int(math.ceil(dist / CARTESIAN_STEP_M)), int(math.ceil(turn / CARTESIAN_STEP_RAD)))
         waypoints = [start_q.copy()]
         q_prev = start_q.copy()
+        wp_pos_tol = max(CARTESIAN_POS_TOL_M, float(end_pos_tol))
+        wp_rot_tol = max(CARTESIAN_ROT_TOL_RAD, float(end_rot_tol_rad))
         for i in range(1, n_wp + 1):
             t = i / n_wp
             p_t = (1.0 - t) * start_grasp + t * target_grasp_pos
@@ -839,7 +908,7 @@ class X5ArmKinematics:
                 _, f_R, f_g, _, _ = self.fk(q_sol)
                 pos_err = float(np.linalg.norm(target_grasp_pos - f_g))
                 rot_err = angle_between_rotations(f_R, goal_R)
-            if pos_err > CARTESIAN_POS_TOL_M or rot_err > CARTESIAN_ROT_TOL_RAD:
+            if pos_err > wp_pos_tol or rot_err > wp_rot_tol:
                 return None, pos_err * 1000.0, math.degrees(rot_err), f"cartesian_ik_miss@{100*t:.0f}%"
             if float(np.max(np.abs(q_sol - q_prev))) > CARTESIAN_MAX_JUMP_RAD:
                 return None, pos_err * 1000.0, math.degrees(rot_err), f"cartesian_singularity_jump@{100*t:.0f}%"
@@ -852,10 +921,10 @@ class X5ArmKinematics:
         _, end_R, end_g, _, _ = self.fk(waypoints[-1])
         end_pos_err = float(np.linalg.norm(target_grasp_pos - end_g))
         end_rot_err = angle_between_rotations(end_R, goal_R)
-        if end_pos_err > 0.002 or end_rot_err > 0.03:
+        if end_pos_err > end_pos_tol or end_rot_err > end_rot_tol_rad:
             q_end, end_pos_err, end_rot_err = self._lm_refine(target_grasp_pos, goal_R, waypoints[-1], max_iters=60)
             ok_c, why_c = self._is_config_clear(q_end, table_z, other_pts, min_arm_gap_m)
-            if end_pos_err <= 0.002 and end_rot_err <= 0.03 and ok_c and float(np.max(np.abs(q_end - waypoints[-1]))) <= CARTESIAN_MAX_JUMP_RAD:
+            if end_pos_err <= end_pos_tol and end_rot_err <= end_rot_tol_rad and ok_c and float(np.max(np.abs(q_end - waypoints[-1]))) <= CARTESIAN_MAX_JUMP_RAD:
                 waypoints[-1] = q_end
             else:
                 return None, end_pos_err * 1000.0, math.degrees(end_rot_err), "cartesian_terminal_drift"
@@ -914,17 +983,30 @@ class X5ArmKinematics:
         table_z: float = TABLE_SURFACE_Z,
         max_step_rad: float = 0.05,
         allow_radial_tilt: bool = True,
+        allow_swing: bool = True,
         other_arm_links: Optional[np.ndarray] = None,
         min_arm_gap_m: float = 0.075,
+        tilt_angles_deg: Sequence[float] = (12.0, 22.0, 32.0),
+        pos_tol: Optional[float] = None,
+        rot_tol_rad: Optional[float] = None,
     ) -> PlanResult:
         q_start = self.clip_q(start_q)
         t_pos = np.asarray(target_grasp_pos, dtype=np.float64).reshape(3)
         t_R = np.asarray(target_R_flange, dtype=np.float64).reshape(3, 3)
+        # Consistent endpoint & Cartesian tolerances: strict contact stays tight (2.5mm / 2.5deg),
+        # while free-space hover/swing allows 4.0mm / 4.0deg so clear=True 1.95mm/1.91deg poses never fail.
+        eff_pos_tol = float(pos_tol) if pos_tol is not None else (0.004 if allow_swing else 0.0025)
+        eff_rot_tol = float(rot_tol_rad) if rot_tol_rad is not None else (0.070 if allow_swing else 0.044)
 
         ik_res = (
-            self.solve_ik_with_radial_tilt(t_pos, t_R, q_start, table_z=table_z)
+            self.solve_ik_with_radial_tilt(
+                t_pos, t_R, q_start, table_z=table_z, tilt_angles_deg=tilt_angles_deg,
+                pos_tol=eff_pos_tol, rot_tol_rad=eff_rot_tol,
+            )
             if allow_radial_tilt
-            else self.solve_ik(t_pos, t_R, q_start, table_z=table_z)
+            else self.solve_ik(
+                t_pos, t_R, q_start, table_z=table_z, pos_tol=eff_pos_tol, rot_tol_rad=eff_rot_tol,
+            )
         )
         if not ik_res.ok:
             return PlanResult(
@@ -946,12 +1028,20 @@ class X5ArmKinematics:
 
         goal_R = self._radial_tilted_rotation(t_pos, t_R, ik_res.auto_tilt_deg) if ik_res.auto_tilt_deg > 0.0 else t_R
         cart_traj, cart_pos_mm, cart_rot_deg, cart_reason = self._plan_cartesian(
-            q_start, ik_res.q, t_pos, goal_R, table_z, max_step_rad, other_pts, min_arm_gap_m
+            q_start, ik_res.q, t_pos, goal_R, table_z, max_step_rad, other_pts, min_arm_gap_m,
+            end_pos_tol=eff_pos_tol, end_rot_tol_rad=eff_rot_tol,
         )
         if cart_traj is not None:
             return PlanResult(
                 ok=True, trajectory=cart_traj, mode="cartesian",
                 pos_err_mm=cart_pos_mm, rot_err_deg=cart_rot_deg, auto_tilt_deg=ik_res.auto_tilt_deg, reason="ok",
+            )
+
+        if not allow_swing:
+            return PlanResult(
+                ok=False, trajectory=np.zeros((0, 6), dtype=np.float64), mode="",
+                pos_err_mm=cart_pos_mm, rot_err_deg=cart_rot_deg, auto_tilt_deg=ik_res.auto_tilt_deg,
+                reason=f"strict_cartesian_failed({cart_reason})",
             )
 
         swing_traj, swing_note = self._plan_swing(q_start, ik_res.q, table_z, max_step_rad, other_pts, min_arm_gap_m)
@@ -966,3 +1056,130 @@ class X5ArmKinematics:
             pos_err_mm=ik_res.pos_err_mm, rot_err_deg=ik_res.rot_err_deg, auto_tilt_deg=ik_res.auto_tilt_deg,
             reason=f"plan_failed(cartesian:{cart_reason};swing:{swing_note})",
         )
+
+
+def preflight_arm_chain(
+    arm_kin: Optional[X5ArmKinematics],
+    start_q: Sequence[float] | np.ndarray,
+    waypoints: Sequence[Tuple[dict[str, float], bool]],
+    other_pts: Optional[np.ndarray],
+    *,
+    table_z: float = TABLE_SURFACE_Z,
+    max_step_rad: float = 0.05,
+    min_arm_gap_m: float = 0.075,
+) -> Tuple[bool, float, str]:
+    """Verify full-chain LM-IK reachability & travel cost across ``[(pose_vals, strict_contact), ...]``."""
+    arr_q = np.asarray(start_q, dtype=np.float64).reshape(-1)
+    if arm_kin is None or arr_q.size < 6:
+        return False, float("inf"), "no_kin"
+    q_cur = arr_q[:6].copy()
+    total_cost = 0.0
+    for idx, (vals, is_strict) in enumerate(waypoints):
+        tp = grasp_values_to_flange_pose(
+            float(vals["x"]),
+            float(vals["y"]),
+            float(vals["z"]),
+            pitch_deg=float(vals.get("pitch_deg", 0.0)),
+            roll_deg=float(vals.get("roll_deg", 0.0)),
+            yaw_deg=float(vals.get("yaw_deg", 0.0)),
+        )
+        t_pos = np.array([float(vals["x"]), float(vals["y"]), float(vals["z"])], dtype=np.float64)
+        t_R = quat_wxyz_to_matrix(tp[3:7])
+        plan = arm_kin.plan_cartesian_or_swing(
+            start_q=q_cur,
+            target_grasp_pos=t_pos,
+            target_R_flange=t_R,
+            table_z=table_z,
+            max_step_rad=max_step_rad,
+            allow_radial_tilt=False,
+            allow_swing=not bool(is_strict),
+            other_arm_links=other_pts,
+            min_arm_gap_m=min_arm_gap_m,
+        )
+        if not plan.ok or plan.trajectory is None or len(plan.trajectory) < 1:
+            return False, float("inf"), f"wp{idx}:{plan.reason}"
+        if len(plan.trajectory) >= 2:
+            total_cost += float(np.sum(np.abs(np.diff(plan.trajectory, axis=0))))
+        q_cur = np.asarray(plan.trajectory[-1], dtype=np.float64)
+    return True, total_cost, "ok"
+
+
+def preflight_arm_chain_cone(
+    arm_kin: Optional[X5ArmKinematics],
+    start_q: Sequence[float] | np.ndarray,
+    waypoints: Sequence[Tuple[dict[str, float], bool]],
+    other_pts: Optional[np.ndarray],
+    *,
+    contact_idx: int = 1,
+    tilt_angles_deg: Sequence[float] = (0.0, 6.0, 10.0, 14.0, 18.0),
+    table_z: float = TABLE_SURFACE_Z,
+    max_step_rad: float = 0.05,
+    min_arm_gap_m: float = 0.075,
+) -> Tuple[bool, float, list[dict[str, float]], float, str]:
+    """Unified bounded-cone full-chain preflight around a single world-frame rotation derived at contact.
+
+    Computes ``R_theta = exp(theta * [k_hat]_x) @ R_0`` ONCE at ``waypoints[contact_idx]`` so the
+    radial tilt axis never drifts between hover, contact, and retreat. Validates the ENTIRE chain
+    (IK + strict Cartesian contact + table/tip clearance + inter-arm gap) at that single achieved
+    orientation, returning the smallest feasible tilt angle (tie-broken by joint travel cost).
+    """
+    arr_q = np.asarray(start_q, dtype=np.float64).reshape(-1)
+    if arm_kin is None or arr_q.size < 6 or not waypoints:
+        return False, float("inf"), [], 0.0, "no_kin"
+    c_idx = max(0, min(len(waypoints) - 1, int(contact_idx)))
+    base_c = waypoints[c_idx][0]
+    t_contact = np.array([float(base_c["x"]), float(base_c["y"]), float(base_c["z"])], dtype=np.float64)
+    fp0 = grasp_values_to_flange_pose(
+        float(base_c["x"]),
+        float(base_c["y"]),
+        float(base_c["z"]),
+        pitch_deg=float(base_c.get("pitch_deg", 0.0)),
+        roll_deg=float(base_c.get("roll_deg", 0.0)),
+        yaw_deg=float(base_c.get("yaw_deg", 0.0)),
+    )
+    R0 = quat_wxyz_to_matrix(fp0[3:7])
+    last_reason = "no_tilt_candidate"
+    for theta in tilt_angles_deg:
+        th = float(theta)
+        if th <= 1e-6:
+            cand_wps = [(dict(w), s) for w, s in waypoints]
+        else:
+            R_th = arm_kin._radial_tilted_rotation(t_contact, R0, th)
+            # Extract exact (pitch, roll, yaw) representation of R_th once and apply to ALL waypoints
+            gv_th = flange_pose_to_grasp_values(np.concatenate([t_contact, matrix_to_quat_wxyz(R_th)]))
+            pt, rt, yt = float(gv_th["pitch_deg"]), float(gv_th["roll_deg"]), float(gv_th["yaw_deg"])
+            cand_wps = [
+                ({**w, "pitch_deg": pt, "roll_deg": rt, "yaw_deg": yt}, s)
+                for w, s in waypoints
+            ]
+        ok_c, cost_c, why_c = preflight_arm_chain(
+            arm_kin,
+            arr_q,
+            cand_wps,
+            other_pts,
+            table_z=table_z,
+            max_step_rad=max_step_rad,
+            min_arm_gap_m=min_arm_gap_m,
+        )
+        if ok_c:
+            return True, cost_c, [w for w, _ in cand_wps], th, "ok"
+        last_reason = why_c
+    return False, float("inf"), [], 0.0, last_reason
+
+
+def j6_pour_spout_dir(pitch_deg: float, j6_delta_rad: float) -> np.ndarray:
+    """Exact world-frame container mouth unit vector after rotating J6 by ``j6_delta_rad``.
+
+    When a container is side-grasped upright at ``(pitch_deg, roll=0, yaw=0)``, its mouth
+    starts along world ``+Z``. Rolling joint 6 rotates rigidly about the flange ``+X`` axis
+    ``tool_ax = R(pitch_deg, 0, 0)[:, 0]`` with zero grasp-center translation.
+    """
+    tool_ax = quat_wxyz_to_matrix(angles_to_quat_wxyz(float(pitch_deg), 0.0, 0.0))[:, 0]
+    nrm = float(np.linalg.norm(tool_ax))
+    if nrm <= 1e-9:
+        return np.array([0.0, 0.0, 1.0], dtype=np.float64)
+    k = tool_ax / nrm
+    v = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+    c = math.cos(float(j6_delta_rad))
+    s = math.sin(float(j6_delta_rad))
+    return v * c + np.cross(k, v) * s + k * float(np.dot(k, v)) * (1.0 - c)

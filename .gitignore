@@ -10,6 +10,8 @@ build/
 dist/
 .venv/
 .venv*/
+.uv_py310/
+.models/
 venv/
 
 # Secrets & local environment overrides
@@ -38,29 +40,9 @@ third_party/
 *.mp4
 *.avi
 
-# Exploratory / superseded scratch runs (keep curated paper outputs)
-outputs/smoke_*
-outputs/check_*
-outputs/exp1_*
-outputs/exp2_*
-outputs/exp4a_smallshift_*
-outputs/exp4a_v2_*
-outputs/exp4b_largeshift_*
-outputs/exp4b_v2_*
-outputs/pro80_adaptive/libero_object_swap/
-outputs/pro80_off/
-outputs/v2_smoke*/
-outputs/pi05_anchor_check/
-outputs/v2_dynamic_main/shift_blocking/
-outputs/v2_dynamic_main/drift_streamrua/
-outputs/v2_dynamic_main/drift_streamrua_v4/
-outputs/v2_robosuite25/cube_restack/
-outputs/v2_robosuite25/cube_regression_check/
-outputs/v3_robodojo_smoke*/
-outputs/v3_verify_flips/
-outputs/demo_videos/
-outputs/v3_robosuite25/cube_restack/
-outputs/v3_robosuite25/cube_restack_v3/
+# Local evaluation logs & run artifacts (tracked curated files can still be force-added with `git add -f` if needed)
+outputs/
+*.tmp.*
 .cache/
 results/
 
