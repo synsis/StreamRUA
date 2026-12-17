@@ -127,13 +127,21 @@ def ensure_robodojo_sys_path(robodojo_root: Path | str = DEFAULT_ROBODOJO_ROOT) 
     return rd_root
 
 
+def _parse_forbids_home(instruction: str, detailed_instruction: str) -> bool:
+    """True when public task instructions explicitly state homing is not required or forbidden."""
+    text = f"{instruction}\n{detailed_instruction}".lower()
+    if re.search(r"return(?:ing)?\s+(?:both\s+)?arms[^\n.]*(?:not\s+required|not\s+necessary)", text):
+        return True
+    if re.search(r"(?:do\s+not|don't|without|no\s+need\s+to)\s+return(?:ing)?\s+(?:both\s+)?arms", text):
+        return True
+    return False
+
+
 def _parse_requires_home(instruction: str, detailed_instruction: str) -> bool:
     """Parse affirmative return-to-origin requirement strictly from public task instructions."""
+    if _parse_forbids_home(instruction, detailed_instruction):
+        return False
     text = f"{instruction}\n{detailed_instruction}".lower()
-    if re.search(r"return(?:ing)?\s+both\s+arms[^\n.]*(?:not\s+required|not\s+necessary)", text):
-        return False
-    if re.search(r"(?:do\s+not|don't|without)\s+return(?:ing)?\s+(?:both\s+)?arms", text):
-        return False
     affirmative_patterns = (
         r"return(?:s)?\s+both\s+arms\s+to\s+their\s+(?:initial|starting)\s+(?:poses|positions)",
         r"reset\s+the\s+robot\s+arm",
@@ -142,26 +150,17 @@ def _parse_requires_home(instruction: str, detailed_instruction: str) -> bool:
     return any(re.search(pat, text) for pat in affirmative_patterns)
 
 
-def _task_requires_home(task_name: str) -> bool:
-    """Detect official RoboDojo home-return success condition from the task source.
-
-    RoboDojo task files call ``reward_manager.all_robot_back_to_origin()`` when success
-    requires returning both arms to their initial pose. The public instruction text does
-    not spell this out, so parse the official task file (read-only) instead.
-    """
-    try:
-        import os
-        from pathlib import Path
-        root = os.environ.get("ROBODOJO_ROOT", "")
-        if not root:
-            return False
-        p = Path(root) / "task" / "RoboDojo" / "tasks" / f"{task_name}.py"
-        if not p.is_file():
-            return False
-        txt = p.read_text(encoding="utf-8", errors="ignore")
-        return ("all_robot_back_to_origin" in txt) or ("is_robot_not_back_to_origin" in txt)
-    except Exception:
+def _is_lift_and_hold_instruction(instruction: str, detailed_instruction: str) -> bool:
+    """True only for pure lift-and-hold pickup instructions (strictly from public text)."""
+    low = instruction.lower()
+    if not re.search(r"\bpick\s+up\b.*\bby\s+\d+(?:\.\d+)?\s*cm\b", low):
         return False
+    if re.search(r"\b(?:place|put|pour|insert|strike|basket|conveyor|box|dustbin|pad)\b", low):
+        return False
+    return True
+
+
+_MAX_REFRESH_FALLBACK_PROMPTS = 3
 
 
 def _extract_robodojo_prompts(instruction: str) -> list[str]:
@@ -440,6 +439,7 @@ class RoboDojoRealtimeExecutor:
         self.task_language: str = ""
         self.detailed_instruction: str = ""
         self.requires_home: bool = False
+        self.allow_safe_home_on_empty_done: bool = False
         self.step_lim: int = int(getattr(env, "step_lim", 400))
 
         self._obs: dict[str, Any] = {}
@@ -659,14 +659,19 @@ class RoboDojoRealtimeExecutor:
 
         raw_instr = str(self._obs.get("instruction") or "").strip()
         self.detailed_instruction = str((self._obs.get("extra_info") or {}).get("detailed_instruction") or "").strip()
-        self.requires_home = _parse_requires_home(raw_instr, self.detailed_instruction) or _task_requires_home(self.task_name)
+        forbids_home = _parse_forbids_home(raw_instr, self.detailed_instruction)
+        lift_and_hold = _is_lift_and_hold_instruction(raw_instr, self.detailed_instruction)
+        self.requires_home = _parse_requires_home(raw_instr, self.detailed_instruction)
+        self.allow_safe_home_on_empty_done = (not forbids_home) and (not lift_and_hold)
 
         if self.requires_home:
             _cue_tail = "Emit `done` after completing all task requirements and opening grippers (arms return home automatically)."
-        elif self.task_name == "general_pickup":
+        elif lift_and_hold:
             _cue_tail = "Keep the target object lifted >=10cm and HELD in the gripper (do NOT open after lifting)."
+        elif self.allow_safe_home_on_empty_done:
+            _cue_tail = "Emit `done` after completing all task requirements (if both grippers are empty on `done`, both arms lift and return home automatically)."
         else:
-            _cue_tail = "Emit `done` after completing all task requirements and opening grippers."
+            _cue_tail = "Emit `done` after completing all task requirements (returning arms home is not required)."
         cue = "Dual-arm ARX-X5 (table z=0.765); nearest free arm is selected automatically by target X. " + _cue_tail
         self.task_language = f"{raw_instr} [{cue}]" if raw_instr else cue
 
@@ -721,6 +726,19 @@ class RoboDojoRealtimeExecutor:
 
     def live_proprio(self) -> ProprioState | None:
         return self._last_proprio
+
+    def has_held_object(self) -> bool:
+        """True if either arm is holding an object (tracked or physically clamped)."""
+        if self._held_ref is not None or any(self._arm_held.values()):
+            return True
+        for arm in ("left", "right"):
+            if self._latched_grip.get(arm, 1.0) < 0.5:
+                try:
+                    if self._measured_grip_norm(arm) > _EMPTY_GRIP_NORM:
+                        return True
+                except Exception:
+                    pass
+        return False
 
     def remaining_steps(self) -> int:
         reserve = _HOME_RESERVE_STEPS if self.requires_home else 0
@@ -786,23 +804,34 @@ class RoboDojoRealtimeExecutor:
             if updated is not None:
                 return f"stereo refined + zoomed {updated.ref} @{updated.center_xyz} z_top={updated.z_top:.3f}"
         msg = await self.refresh_scene_query(el.label)
-        cur = self.scene_mgr.current().get(ref)
-        if cur is not None and cur.measured_t > el.measured_t:
-            return f"zoomed {ref} + {msg}"
-        # Fallback: re-scan using the task-tracked prompts; SceneTable spatial matching
-        # refreshes measured_t for the same obj_id when the detection lands near it.
-        for p in list(dict.fromkeys(self._tracked_prompts)):
+
+        def _fresh_match() -> SceneElement | None:
+            cur_el = self.scene_mgr.current().by_obj_id(el.obj_id)
+            if cur_el is not None and cur_el.visible and cur_el.measured_t > el.measured_t:
+                return cur_el
+            return None
+
+        cur = _fresh_match()
+        if cur is not None:
+            return f"zoomed {cur.ref} + {msg}"
+        # Bounded fallback: re-scan up to _MAX_REFRESH_FALLBACK_PROMPTS deduplicated tracked prompts
+        # (skipping el.label which was just queried); SceneTable spatial matching refreshes measured_t
+        # for the same obj_id even if incarnation advances.
+        label_low = el.label.strip().lower()
+        fallbacks = [
+            p
+            for p in dict.fromkeys(self._tracked_prompts)
+            if p.strip() and p.strip().lower() != label_low
+        ][:_MAX_REFRESH_FALLBACK_PROMPTS]
+        for p in fallbacks:
             try:
                 await self.refresh_scene_query(p)
             except Exception:
                 continue
-            cur = self.scene_mgr.current().get(ref)
-            if cur is not None and cur.measured_t > el.measured_t:
-                return f"zoomed {ref} + refreshed via {p!r}"
-        cur = self.scene_mgr.current().get(ref)
-        if cur is not None:
-            return f"zoomed {ref} + refresh_failed (measured_t unchanged; {msg})"
-        return f"zoomed {ref} + {msg}"
+            cur = _fresh_match()
+            if cur is not None:
+                return f"zoomed {cur.ref} + refreshed via {p!r}"
+        return f"zoomed {ref} + refresh_failed (measured_t unchanged; {msg})"
 
     # ---------------------------------------------------- dual-arm IK & motion
     def _arm_base_xy(self, arm: str) -> np.ndarray:
@@ -1728,33 +1757,45 @@ class RoboDojoRealtimeExecutor:
         return ActionReceipt(ok=False, status="error", detail=f"unsupported verb {v!r}")
 
     # ---------------------------------------------- homing & official finalize
-    async def return_arms_home(self) -> int:
-        """Open both grippers and smoothly return both arms to recorded t=0 home joints."""
-        if not self.requires_home or self.is_success() or self.env.end_flag[0]:
+    async def return_arms_home(self, *, safe_empty_only: bool = False) -> int:
+        """Smoothly return both arms to recorded t=0 home joints.
+
+        When ``safe_empty_only=True``, homing is strictly permitted only when public
+        instructions allow it AND both grippers are currently empty: low arms are lifted
+        vertically *first* before any homing motion, and held objects are never released.
+        """
+        if self.is_success() or self.env.end_flag[0]:
+            return 0
+        if safe_empty_only:
+            if not self.allow_safe_home_on_empty_done or self.has_held_object():
+                return 0
+        elif not self.requires_home:
             return 0
         steps_total = 0
         dummy_cancel = asyncio.Event()
 
-        # 1. Open both grippers first so nothing is dragged
-        q_l = self._arm_joints("left").astype(np.float32)
-        q_r = self._arm_joints("right").astype(np.float32)
-        for _ in range(min(6, max(0, self.step_lim - self._sim_step()))):
-            if self.env.end_flag[0]:
-                break
-            await self._step_official_action_async(
-                {
-                    "left_arm_joint_state": q_l.copy(),
-                    "right_arm_joint_state": q_r.copy(),
-                    "left_ee_joint_state": np.asarray([1.0], dtype=np.float32),
-                    "right_ee_joint_state": np.asarray([1.0], dtype=np.float32),
-                }
-            )
-            steps_total += 1
-            await asyncio.sleep(0)
-        self._latched_grip["left"] = 1.0
-        self._latched_grip["right"] = 1.0
+        # 1. Explicit requires_home: open both grippers first so nothing is dragged.
+        #    For safe_empty_only, both arms are already confirmed empty; lift FIRST before homing.
+        if not safe_empty_only:
+            q_l = self._arm_joints("left").astype(np.float32)
+            q_r = self._arm_joints("right").astype(np.float32)
+            for _ in range(min(6, max(0, self.step_lim - self._sim_step()))):
+                if self.env.end_flag[0]:
+                    break
+                await self._step_official_action_async(
+                    {
+                        "left_arm_joint_state": q_l.copy(),
+                        "right_arm_joint_state": q_r.copy(),
+                        "left_ee_joint_state": np.asarray([1.0], dtype=np.float32),
+                        "right_ee_joint_state": np.asarray([1.0], dtype=np.float32),
+                    }
+                )
+                steps_total += 1
+                await asyncio.sleep(0)
+            self._latched_grip["left"] = 1.0
+            self._latched_grip["right"] = 1.0
 
-        # 2. Lift any low arm slightly upward to avoid clipping stacked towers/bowls
+        # 2. Lift any low arm vertically to avoid clipping stacked towers/bowls
         for arm in ("left", "right"):
             if self.env.end_flag[0]:
                 break
@@ -1764,10 +1805,15 @@ class RoboDojoRealtimeExecutor:
                     arm, (gv["x"], gv["y"], min(0.95, gv["z"] + 0.08)), pitch_deg=0.0, roll_deg=0.0, yaw_deg=self._arm_yaw_deg[arm]
                 )
                 if err is None and path is not None:
+                    grip_lift = float(self._latched_grip.get(arm, 1.0)) if safe_empty_only else 1.0
                     s, _, _ = await self._play_joint_path(
-                        arm, path, grip_target=1.0, profile="normal", cancel_ev=dummy_cancel, allow_reserve=True
+                        arm, path, grip_target=grip_lift, profile="normal", cancel_ev=dummy_cancel, allow_reserve=True
                     )
                     steps_total += s
+
+        if safe_empty_only:
+            self._latched_grip["left"] = 1.0
+            self._latched_grip["right"] = 1.0
 
         # 3. Synchronously interpolate both arms back to recorded t=0 home joints
         if not self.env.end_flag[0]:

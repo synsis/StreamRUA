@@ -250,6 +250,7 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
                 has_sam3=not args.no_sam3,
                 release_prompt_hint=not args.no_release_prompt_hint,
                 verify_done=bool(args.vlm_decider_model),
+                enable_no_gain_guard=True,
             )
 
             t_ep0 = time.monotonic()
@@ -288,13 +289,18 @@ def _run_single_task_inproc(args: argparse.Namespace, task_name: str, seeds: lis
                         async def _drive() -> object:
                             nonlocal home_steps
                             r = await brain.run(executor.task_language)
-                            if (
-                                executor.requires_home
-                                and not executor.is_success()
-                                and not executor.env.end_flag[0]
-                                and r.status in ("done", "budget", "max_turns", "timeout", "stuck")
-                            ):
-                                home_steps = await executor.return_arms_home()
+                            if not executor.is_success() and not executor.env.end_flag[0]:
+                                if (
+                                    executor.requires_home
+                                    and r.status in ("done", "budget", "max_turns", "timeout", "stuck")
+                                ):
+                                    home_steps = await executor.return_arms_home(safe_empty_only=False)
+                                elif (
+                                    executor.allow_safe_home_on_empty_done
+                                    and r.status == "done"
+                                    and not executor.has_held_object()
+                                ):
+                                    home_steps = await executor.return_arms_home(safe_empty_only=True)
                             return r
 
                         brain_holder["res"] = asyncio.run(_drive())

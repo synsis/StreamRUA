@@ -67,6 +67,7 @@ class BrainConfig:
     has_sam3: bool = True
     release_prompt_hint: bool = True
     verify_done: bool = True
+    enable_no_gain_guard: bool = False
     replan_poll_s: float = 0.05
     env_prompt_notes: str = ""
 
@@ -133,6 +134,10 @@ class StreamRUABrain:
         self._stage_completed_prev_turn: bool = False
         self._turn_stage_completed: bool = False
         self._turn_inspects: int = 0
+        self._turn_inspects_refreshed: int = 0
+        self._turn_fault_sigs: list[str] = []
+        self._prev_fault_sigs: list[str] = []
+        self._fault_repeat_streak: int = 0
         self._turn_mutated: bool = False
         self._done_summary: str | None = None
         self._prev_actions: list[str] = []
@@ -169,15 +174,22 @@ class StreamRUABrain:
         return "off"
 
     def _is_repeat_blocked(self, cmd: Command) -> bool:
-        # Only actions that actually executed with physical steps count towards the
-        # repeat/stuck streak (see _record_executed_action); do not mutate here.
         i = len(self._turn_actions)
+        if not self.cfg.enable_no_gain_guard:
+            self._turn_actions.append(cmd.canonical)
+            return self._repeat_streak >= 1 and self._turn_actions == self._prev_actions[: i + 1]
+        # Gated mode (RoboDojo): only actions that actually executed with physical steps
+        # count towards the repeat/stuck streak (see _record_executed_action); do not mutate here.
         candidate = self._turn_actions + [cmd.canonical]
         return self._repeat_streak >= 1 and candidate == self._prev_actions[: i + 1]
 
     def _record_executed_action(self, cmd: Command, receipt) -> None:
+        if not self.cfg.enable_no_gain_guard:
+            return
         if getattr(receipt, "status", None) == "completed" and int(getattr(receipt, "steps_executed", 0) or 0) > 0:
             self._turn_actions.append(cmd.canonical)
+        elif int(getattr(receipt, "steps_executed", 0) or 0) == 0:
+            self._turn_fault_sigs.append(cmd.canonical)
 
     async def _dispatch_one(
         self,
@@ -247,6 +259,9 @@ class StreamRUABrain:
             self.confirmed.append(f"{cmd.canonical} ({msg})")
             self.timings.append(timing)
             self._turn_inspects += 1
+            low_msg = str(msg).lower()
+            if "refresh_failed" not in low_msg and "not in scene table" not in low_msg:
+                self._turn_inspects_refreshed += 1
             if self._turn_inspects >= 2:
                 epoch_cancel.set()
                 return False
@@ -293,6 +308,8 @@ class StreamRUABrain:
             self.feedback.append(f"Plan invalidated before {cmd.canonical}: {admitted.reason}. Re-plan from fresh state.")
             self.timings.append(timing)
             self._log("evidence_invalidated", epoch=epoch, cmd=cmd.canonical, reason=admitted.reason)
+            if self.cfg.enable_no_gain_guard:
+                self._turn_fault_sigs.append(cmd.canonical)
             if admitted.invalidate_epoch:
                 self._had_fault_prev_turn = True
                 epoch_cancel.set()
@@ -325,6 +342,8 @@ class StreamRUABrain:
             self.feedback.append(f"SAFETY GATE: {verdict.reason}")
             self.timings.append(timing)
             self._log("safety_denied", epoch=epoch, cmd=cmd.canonical, reason=verdict.reason, recovery=verdict.recovery)
+            if self.cfg.enable_no_gain_guard:
+                self._turn_fault_sigs.append(cmd.canonical)
             # Invalidate rest of turn so queued post-release lines (like lift/done) never execute!
             epoch_cancel.set()
             return False
@@ -817,6 +836,8 @@ class StreamRUABrain:
             self._had_fault_prev_turn = False
             self._turn_stage_completed = False
             self._turn_inspects = 0
+            self._turn_inspects_refreshed = 0
+            self._turn_fault_sigs = []
             self._done_summary = None
             changes0 = self.ring.changes
 
@@ -856,10 +877,13 @@ class StreamRUABrain:
                 result.success = True
                 break
 
-            # Update repeat-streak stuck detector (inspect/observe turns reset the streak)
-            if self._turn_inspects > 0:
+            # Update repeat-streak stuck detector.
+            # When enable_no_gain_guard=False (LIBERO/RoboSuite default), preserve legacy behavior verbatim.
+            if self.cfg.enable_no_gain_guard and self._turn_inspects_refreshed > 0 and not self._turn_actions:
                 self._repeat_streak = 0
                 self._prev_actions = []
+                self._fault_repeat_streak = 0
+                self._prev_fault_sigs = []
             elif self._turn_actions:
                 progressed = self.ring.changes > changes0
                 if self._turn_actions == self._prev_actions and not progressed:
@@ -867,9 +891,22 @@ class StreamRUABrain:
                 else:
                     self._repeat_streak = 0
                 self._prev_actions = list(self._turn_actions)
+                self._fault_repeat_streak = 0
+                self._prev_fault_sigs = []
                 if self._repeat_streak >= 2:
                     result.status = "stuck"
                     result.error = f"repeated identical actions without progress: {self._turn_actions}"
+                    break
+            elif self.cfg.enable_no_gain_guard and self._turn_fault_sigs:
+                progressed = self.ring.changes > changes0
+                if self._turn_fault_sigs == self._prev_fault_sigs and not progressed:
+                    self._fault_repeat_streak += 1
+                else:
+                    self._fault_repeat_streak = 0
+                self._prev_fault_sigs = list(self._turn_fault_sigs)
+                if self._fault_repeat_streak >= 2:
+                    result.status = "stuck"
+                    result.error = f"repeated identical zero-step faults without progress: {self._turn_fault_sigs}"
                     break
 
             # Verify claimed `done`

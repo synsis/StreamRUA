@@ -409,3 +409,269 @@ def test_multi_inspect_queue_boundary_and_stage_thinking():
     assert executed == ["open"]  # trailing move after inspects was flushed!
     assert modes == ["low", "low", "low"]  # T1 low, T2 low (reading inspect zoom crops), T3 low (verifying `open` stage)
 
+
+def test_zero_privileged_home_return_and_no_task_source_reading():
+    import inspect as py_inspect
+    from streamrua.envs import robodojo_rt
+    from streamrua.envs.robodojo_rt import (
+        RoboDojoRealtimeExecutor,
+        _is_lift_and_hold_instruction,
+        _parse_forbids_home,
+        _parse_requires_home,
+    )
+
+    # Strict integrity check: zero evaluator source reading and zero task-name hardcoding
+    src = py_inspect.getsource(robodojo_rt)
+    assert "_task_requires_home" not in src
+    assert "all_robot_back_to_origin" not in src
+    assert '== "general_pickup"' not in src
+
+    # Public-instruction parsing
+    assert _parse_requires_home("Press buttons, then reset the robot arm.", "") is True
+    assert _parse_requires_home("Deposit coin into bank.", "") is False
+    assert _parse_forbids_home("Do not return arms after placement.", "") is True
+    assert _parse_forbids_home("Returning both arms is not required.", "") is True
+    assert _is_lift_and_hold_instruction("Pick up the mint green scissors by 10 cm.", "") is True
+    assert _is_lift_and_hold_instruction("Pick up the coin and insert it into the bank.", "") is False
+    assert _is_lift_and_hold_instruction("Remember the first object on the conveyor, then pick the matching object.", "") is False
+
+    # Construct a lightweight executor stub without Isaac Sim to verify safe_empty_only homing
+    ex = object.__new__(RoboDojoRealtimeExecutor)
+    ex.requires_home = False
+    ex.allow_safe_home_on_empty_done = True
+    ex._official_finalized = False
+    ex._official_success = False
+    ex._held_ref = None
+    ex._arm_held = {"left": False, "right": False}
+    ex._latched_grip = {"left": 1.0, "right": 1.0}
+    ex._arm_yaw_deg = {"left": 0.0, "right": 0.0}
+    ex._home_joints = {"left": np.zeros(6, dtype=np.float64), "right": np.zeros(6, dtype=np.float64)}
+    ex.step_lim = 100
+    ex.env = type("_Env", (), {"end_flag": [False], "success": [True]})()
+    ex._sim_step = lambda: 10
+    ex._push_frame = lambda: None
+    ex._arm_joints = lambda arm: np.array([0.1, 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
+    ex._measured_grip_norm = lambda arm: 1.0
+    ex._grasp_values = lambda arm: {"x": -0.2 if arm == "left" else 0.2, "y": -0.1, "z": 0.82}
+
+    events: list[str] = []
+
+    async def _fake_plan(arm, xyz, **kwargs):
+        events.append(f"lift:{arm}:{xyz[2]:.2f}")
+        return np.zeros((2, 6), dtype=np.float64), None, None, None
+
+    async def _fake_play(arm, path, *, grip_target, **kwargs):
+        events.append(f"play:{arm}:g={grip_target:.1f}")
+        return 2, 0.0, None
+
+    async def _fake_step(act):
+        events.append("home_step")
+
+    ex._plan_arm_hybrid_async = _fake_plan
+    ex._play_joint_path = _fake_play
+    ex._step_official_action_async = _fake_step
+
+    # 1. If holding an object (e.g. conveyor pick / tool), safe_empty_only MUST refuse to open or home
+    ex._arm_held["left"] = True
+    assert ex.has_held_object() is True
+    assert asyncio.run(ex.return_arms_home(safe_empty_only=True)) == 0
+    assert events == []
+
+    # 2. If bare-closed around a physical object (latched=0, jaw norm > empty), MUST refuse too
+    ex._arm_held["left"] = False
+    ex._latched_grip["left"] = 0.0
+    ex._measured_grip_norm = lambda arm: 0.25 if arm == "left" else 1.0
+    assert ex.has_held_object() is True
+    assert asyncio.run(ex.return_arms_home(safe_empty_only=True)) == 0
+    assert events == []
+
+    # 3. When both grippers are empty, safe_empty_only lifts FIRST then homes (never opens before lifting)
+    ex._latched_grip["left"] = 1.0
+    ex._measured_grip_norm = lambda arm: 1.0
+    assert ex.has_held_object() is False
+    steps = asyncio.run(ex.return_arms_home(safe_empty_only=True))
+    assert steps > 0
+    assert events[0].startswith("lift:")
+    assert "home_step" in events
+    assert events.index("home_step") > max(i for i, e in enumerate(events) if e.startswith("lift:"))
+
+
+def test_refresh_scene_ref_handles_incarnation_bump_and_caps_fallbacks():
+    from streamrua.envs.robodojo_rt import RoboDojoRealtimeExecutor
+
+    ex = object.__new__(RoboDojoRealtimeExecutor)
+    ex.sam3_url = ""
+    ex._stereo_cache = {}
+    ex._pending_extra_pngs = []
+    ex._raw_cam_rgb = lambda cam: None
+    ex._tracked_prompts = ["coin", "p1", "p2", "p3", "p4", "p5", "p1"]
+
+    old_el = SceneElement(
+        obj_id=1,
+        incarnation=1,
+        label="coin",
+        center_xyz=(0.0, 0.0, 0.78),
+        rim_xyz=(0.0, 0.0, 0.78),
+        bbox_min=(-0.02, -0.02, 0.765),
+        bbox_max=(0.02, 0.02, 0.795),
+        score=0.9,
+        measured_t=1.0,
+        snapshot_seq=1,
+        visible=True,
+    )
+    bumped_el = SceneElement(
+        obj_id=1,
+        incarnation=2,
+        label="coin",
+        center_xyz=(0.05, 0.0, 0.78),
+        rim_xyz=(0.05, 0.0, 0.78),
+        bbox_min=(0.03, -0.02, 0.765),
+        bbox_max=(0.07, 0.02, 0.795),
+        score=0.9,
+        measured_t=2.0,
+        snapshot_seq=2,
+        visible=True,
+    )
+
+    class _Mgr:
+        def __init__(self, snap):
+            self.snap = snap
+
+        def current(self):
+            return self.snap
+
+    # Case A: incarnation advances o1:1 -> o1:2 on primary query -> recognized via by_obj_id
+    ex.scene_mgr = _Mgr(SceneSnapshot(snapshot_id=1, frame_seq=1, t=1.0, elements={old_el.ref: old_el}))
+    queried: list[str] = []
+
+    async def _query_bump(phrase: str) -> str:
+        queried.append(phrase)
+        ex.scene_mgr.snap = SceneSnapshot(snapshot_id=2, frame_seq=2, t=2.0, elements={bumped_el.ref: bumped_el})
+        return "found o1:2"
+
+    ex.refresh_scene_query = _query_bump
+    msg_a = asyncio.run(ex.refresh_scene_ref("o1:1"))
+    assert "o1:2" in msg_a and "refresh_failed" not in msg_a
+    assert queried == ["coin"]
+
+    # Case B: never refreshes -> skips duplicate el.label, caps fallback queries at 3, reports refresh_failed
+    ex.scene_mgr = _Mgr(SceneSnapshot(snapshot_id=1, frame_seq=1, t=1.0, elements={old_el.ref: old_el}))
+    queried_b: list[str] = []
+
+    async def _query_noop(phrase: str) -> str:
+        queried_b.append(phrase)
+        return f"no mask for {phrase!r}"
+
+    ex.refresh_scene_query = _query_noop
+    msg_b = asyncio.run(ex.refresh_scene_ref("o1:1"))
+    assert "refresh_failed" in msg_b
+    assert queried_b == ["coin", "p1", "p2", "p3"]
+
+
+def test_brain_stuck_guard_gating_and_refresh_failed_inspect():
+    from streamrua.envs.robodojo_perception import encode_png
+
+    png = encode_png(np.zeros((32, 32, 3), dtype=np.uint8))
+
+    def _run_case(*, enable_no_gain_guard: bool, script: list[str], inspect_msg: str, exec_steps: int, exec_status: str):
+        class _Prov:
+            def __init__(self):
+                self.timing = StreamTiming()
+                self.i = 0
+
+            async def stream(self, messages, *, images=(), max_tokens=512, thinking_mode=None):
+                out = script[min(self.i, len(script) - 1)]
+                self.i += 1
+                yield out
+
+        class _Exec:
+            def __init__(self, snap, clock):
+                self._snap, self._clock = snap, clock
+
+            def live_scene(self): return self._snap
+            def live_proprio(self): return ProprioState((0.0, 0.0, 0.9), (0, 0, 0, 1), 0.08, -1.0, 0, self._clock.now())
+            def remaining_steps(self): return 100
+            def is_done(self): return False
+            def is_success(self): return False
+            def pop_disturbance_fault(self): return None
+            def pop_instruction_override(self): return None
+            async def refresh_scene_query(self, p): return "ok"
+            async def refresh_scene_ref(self, r): return inspect_msg
+            async def hold_step_while_idle(self): await asyncio.sleep(0)
+            async def execute_admitted(self, admitted, *, epoch, cancel_ev):
+                return ActionReceipt(
+                    ok=(exec_status == "completed"),
+                    status=exec_status,
+                    steps_executed=exec_steps,
+                    fault_code="" if exec_status == "completed" else "ik_plan_fail",
+                    finished_t=self._clock.now(),
+                )
+
+        clock = SessionClock()
+        ring = ObservationRing()
+        ring.push(t=0.0, sim_step=0, agentview_png=png, wrist_png=png)
+        snap = SceneSnapshot(snapshot_id=1, frame_seq=1, t=0.0, elements={})
+        brain = StreamRUABrain(
+            provider=_Prov(),
+            decider=None,
+            ring=ring,
+            executor=_Exec(snap, clock),
+            gate=SafetyGate(enable_release_guard=False),
+            admission=EvidenceAdmission(),
+            clock=clock,
+            config=BrainConfig(
+                max_turns=len(script),
+                thinking_policy="off",
+                enable_replan_watch=False,
+                verify_done=False,
+                enable_no_gain_guard=enable_no_gain_guard,
+            ),
+        )
+        return asyncio.run(brain.run("test"))
+
+    # Default BrainConfig keeps enable_no_gain_guard=False (zero LIBERO/RoboSuite regression)
+    assert BrainConfig().enable_no_gain_guard is False
+
+    # 1. Under enable_no_gain_guard=True, a FAILED inspect must NOT reset repeat streak
+    res_fail_inspect = _run_case(
+        enable_no_gain_guard=True,
+        script=["open\n", "open\n", "inspect o1:1\n", "open\n"],
+        inspect_msg="zoomed o1:1 + refresh_failed (measured_t unchanged; no mask)",
+        exec_steps=2,
+        exec_status="completed",
+    )
+    assert res_fail_inspect.status == "stuck" or res_fail_inspect.turns == 4
+    # On T4, repeat_skipped triggers because T3 failed inspect did NOT clear _repeat_streak=1
+    assert any(t.extra.get("status") == "repeat_skipped" for t in res_fail_inspect.timings)
+
+    # 2. Under enable_no_gain_guard=True, a SUCCEEDED inspect DOES reset repeat streak
+    res_ok_inspect = _run_case(
+        enable_no_gain_guard=True,
+        script=["open\n", "open\n", "inspect o1:1\n", "open\n"],
+        inspect_msg="zoomed o1:1 + found o1:1",
+        exec_steps=2,
+        exec_status="completed",
+    )
+    assert not any(t.extra.get("status") == "repeat_skipped" for t in res_ok_inspect.timings)
+
+    # 3. Under enable_no_gain_guard=True, repeated identical 0-step faults still stop as stuck
+    res_zero_fault = _run_case(
+        enable_no_gain_guard=True,
+        script=["open\n", "open\n", "open\n", "open\n"],
+        inspect_msg="zoomed o1:1 + found o1:1",
+        exec_steps=0,
+        exec_status="fault",
+    )
+    assert res_zero_fault.status == "stuck" and res_zero_fault.turns == 3
+
+    # 4. Under enable_no_gain_guard=False (legacy LIBERO/RoboSuite), inspect does NOT reset repeat streak
+    res_legacy = _run_case(
+        enable_no_gain_guard=False,
+        script=["open\n", "open\n", "inspect o1:1\n", "open\n"],
+        inspect_msg="zoomed o1:1 + found o1:1",
+        exec_steps=2,
+        exec_status="completed",
+    )
+    assert any(t.extra.get("status") == "repeat_skipped" for t in res_legacy.timings)
+
+
