@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import math
-from typing import Any, Optional
+from typing import Any, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -13,6 +13,7 @@ from ..runtime.evidence import (
     _RECEPTACLE_TOKENS,
     _is_rim_grasp_label,
     _label_tokens,
+    resolve_affordance_pose,
 )
 from ..types import ActionReceipt
 from .robodojo_constants import (

@@ -3114,3 +3114,92 @@ def test_brain_stuck_guard_gating_and_refresh_failed_inspect():
         exec_status="completed",
     )
     assert any(t.extra.get("status") == "repeat_skipped" for t in res_legacy.timings)
+
+
+def test_robodojo_modules_have_no_undefined_names():
+    """Static AST guard ensuring split robodojo_*.py modules never ship missing imports (e.g. resolve_affordance_pose)."""
+    import ast
+    import builtins
+    from pathlib import Path
+
+    env_dir = Path(__file__).resolve().parents[1] / "src" / "streamrua" / "envs"
+    mod_paths = sorted(env_dir.glob("robodojo_*.py"))
+    assert len(mod_paths) >= 7
+    for path in mod_paths:
+        tree = ast.parse(path.read_text(encoding="utf-8"), str(path))
+        defined = set(dir(builtins)) | {"__name__", "__file__", "__doc__", "__annotations__"}
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(node.name)
+            elif isinstance(node, ast.Import):
+                for a in node.names:
+                    defined.add(a.asname or a.name.split(".")[0])
+            elif isinstance(node, ast.ImportFrom):
+                for a in node.names:
+                    defined.add(a.asname or a.name)
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    for n in ast.walk(t):
+                        if isinstance(n, ast.Name):
+                            defined.add(n.id)
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                defined.add(node.target.id)
+
+        missing: list[tuple[int, str]] = []
+
+        def _check(node, enclosing):
+            locs = set(enclosing)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs:
+                    locs.add(a.arg)
+                if node.args.vararg:
+                    locs.add(node.args.vararg.arg)
+                if node.args.kwarg:
+                    locs.add(node.args.kwarg.arg)
+
+            def _collect(n):
+                for ch in ast.iter_child_nodes(n):
+                    if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        locs.add(ch.name)
+                        continue
+                    if isinstance(ch, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.Lambda)):
+                        continue
+                    if isinstance(ch, ast.Name) and isinstance(ch.ctx, ast.Store):
+                        locs.add(ch.id)
+                    elif isinstance(ch, ast.ExceptHandler) and ch.name:
+                        locs.add(ch.name)
+                    elif isinstance(ch, ast.Import):
+                        for a in ch.names:
+                            locs.add(a.asname or a.name.split(".")[0])
+                    elif isinstance(ch, ast.ImportFrom):
+                        for a in ch.names:
+                            locs.add(a.asname or a.name)
+                    _collect(ch)
+
+            _collect(node)
+
+            def _walk(n, comp_vars):
+                for ch in ast.iter_child_nodes(n):
+                    if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        _check(ch, locs | comp_vars)
+                        continue
+                    if isinstance(ch, ast.Lambda):
+                        _walk(ch.body, comp_vars | {a.arg for a in ch.args.args})
+                        continue
+                    if isinstance(ch, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                        cv = set(comp_vars)
+                        for g in ch.generators:
+                            for x in ast.walk(g.target):
+                                if isinstance(x, ast.Name):
+                                    cv.add(x.id)
+                        _walk(ch, cv)
+                        continue
+                    if isinstance(ch, ast.Name) and isinstance(ch.ctx, ast.Load):
+                        if ch.id not in defined and ch.id not in locs and ch.id not in comp_vars:
+                            missing.append((ch.lineno, ch.id))
+                    _walk(ch, comp_vars)
+
+            _walk(node, set())
+
+        _check(tree, set())
+        assert not missing, f"Undefined names in {path.name}: {missing}"
