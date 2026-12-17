@@ -45,10 +45,17 @@ def _normalize_chat_url(base_url: str) -> str:
 
 def _build_messages(messages: list[Message], images: Sequence[Frame]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
+    has_msg_images = any(bool(m.images) for m in messages)
     last_user_idx = max((i for i, m in enumerate(messages) if m.role == "user"), default=-1)
     for i, m in enumerate(messages):
-        if i == last_user_idx and images:
+        if m.images:
             parts: list[dict[str, Any]] = [{"type": "text", "text": m.content}]
+            for png in m.images:
+                b64 = base64.b64encode(png).decode("ascii")
+                parts.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+            out.append({"role": m.role, "content": parts})
+        elif (not has_msg_images) and i == last_user_idx and images:
+            parts = [{"type": "text", "text": m.content}]
             for frame in images:
                 av_b64 = base64.b64encode(frame.agentview_png).decode("ascii")
                 parts.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{av_b64}"}})

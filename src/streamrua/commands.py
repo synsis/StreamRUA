@@ -28,7 +28,32 @@ AFFORDANCES = frozenset({"pregrasp", "grasp", "preplace", "support", "handle"})
 PROFILES = frozenset({"slow", "normal"})
 GRIP_PROFILES = frozenset({"gentle", "firm"})
 
-MUTATING_VERBS = frozenset({"reach", "move", "delta", "close", "open", "lift", "yaw", "press", "skill"})
+MUTATING_VERBS = frozenset(
+    {
+        "reach",
+        "move",
+        "delta",
+        "close",
+        "open",
+        "lift",
+        "yaw",
+        "press",
+        "skill",
+        "tilt",
+        "pour",
+        "push",
+        "arm",
+        "handover",
+        "home",
+        "park",
+        "wait",
+        "servo",
+        "pick",
+        "pick_rim",
+        "pick_side",
+        "place",
+    }
+)
 IRREVERSIBLE_VERBS = frozenset({"open"})
 READONLY_VERBS = frozenset({"inspect", "query", "observe", "done"})
 ALL_VERBS = MUTATING_VERBS | READONLY_VERBS
@@ -94,7 +119,7 @@ def parse_line(raw_line: str, index: int = 0) -> Command | Rejected | None:
 
     verb = tokens[0].lower()
     rest = tokens[1:]
-    if verb not in ALL_VERBS:
+    if verb not in ALL_VERBS and verb != "look":
         return Rejected(s_clean, f"unknown verb {verb!r}")
 
     try:
@@ -187,6 +212,198 @@ def parse_line(raw_line: str, index: int = 0) -> Command | Rejected | None:
                 s_clean,
                 index,
             )
+
+        if verb == "tilt":
+            if len(rest) not in (2, 3):
+                return Rejected(s_clean, "tilt requires: tilt <pitch_deg> <roll_deg> [slow|normal]")
+            pitch = _parse_float(rest[0], "pitch_deg")
+            roll = _parse_float(rest[1], "roll_deg")
+            if abs(pitch) > 135.0 or abs(roll) > 135.0:
+                return Rejected(s_clean, f"tilt angles ({pitch}, {roll}) outside [-135, 135]")
+            prof = rest[2].lower() if len(rest) == 3 else "normal"
+            if prof not in PROFILES:
+                return Rejected(s_clean, f"invalid profile {prof!r}")
+            return Command("tilt", {"pitch_deg": pitch, "roll_deg": roll, "profile": prof}, s_clean, index)
+
+        if verb == "pour":
+            if len(rest) not in (1, 2):
+                return Rejected(s_clean, "pour requires: pour o<id>:<inc> [deg]")
+            ref, oid, inc = _parse_ref(rest[0])
+            deg = 135.0
+            if len(rest) == 2:
+                deg = _parse_float(rest[1], "deg")
+                if deg < 45.0 or deg > 145.0:
+                    return Rejected(s_clean, f"pour deg {deg} outside [45, 145]")
+            return Command(
+                "pour",
+                {"ref": ref, "obj_id": oid, "incarnation": inc, "deg": deg},
+                s_clean,
+                index,
+            )
+
+        if verb == "push":
+            if len(rest) not in (4, 5):
+                return Rejected(s_clean, "push requires: push <x1> <y1> <x2> <y2> [z]")
+            x1 = _parse_float(rest[0], "x1")
+            y1 = _parse_float(rest[1], "y1")
+            x2 = _parse_float(rest[2], "x2")
+            y2 = _parse_float(rest[3], "y2")
+            z = _parse_float(rest[4], "z") if len(rest) == 5 else None
+            return Command("push", {"x1": x1, "y1": y1, "x2": x2, "y2": y2, "z": z}, s_clean, index)
+
+        if verb == "arm":
+            if len(rest) != 1 or rest[0].lower() not in ("left", "right"):
+                return Rejected(s_clean, "arm requires: arm <left|right>")
+            return Command("arm", {"arm": rest[0].lower()}, s_clean, index)
+
+        if verb == "handover":
+            if rest:
+                return Rejected(s_clean, "handover takes no arguments")
+            return Command("handover", {}, s_clean, index)
+
+        if verb == "home":
+            which = "both"
+            if len(rest) == 1:
+                which = rest[0].lower()
+                if which not in ("left", "right", "both"):
+                    return Rejected(s_clean, f"invalid home target {rest[0]!r}")
+            elif len(rest) > 1:
+                return Rejected(s_clean, "home requires: home [left|right|both]")
+            return Command("home", {"arm": which}, s_clean, index)
+
+        if verb == "park":
+            if len(rest) != 1 or rest[0].lower() not in ("left", "right"):
+                return Rejected(s_clean, "park requires: park <left|right>")
+            return Command("park", {"arm": rest[0].lower()}, s_clean, index)
+
+        if verb == "look":
+            if len(rest) != 1 or not REF_RE.match(rest[0]):
+                return Rejected(s_clean, "look requires: look o<id>:<inc>")
+            ref, oid, inc = _parse_ref(rest[0])
+            return Command(
+                "servo",
+                {"ref": ref, "obj_id": oid, "incarnation": inc, "query": None, "iters": 1, "mode": "look"},
+                s_clean,
+                index,
+            )
+
+        if verb == "servo":
+            if not rest:
+                return Rejected(s_clean, 'servo requires: servo o<id>:<inc> [iters] or servo "<query>" [x y z]')
+            if REF_RE.match(rest[0]):
+                if len(rest) > 2:
+                    return Rejected(s_clean, "servo ref form takes at most: servo o<id>:<inc> [iters]")
+                ref, oid, inc = _parse_ref(rest[0])
+                iters = 2
+                if len(rest) == 2:
+                    if not re.match(r"^\d+$", rest[1]):
+                        return Rejected(s_clean, f"invalid servo iters {rest[1]!r}")
+                    iters = int(rest[1])
+                    if iters < 1 or iters > 3:
+                        return Rejected(s_clean, f"servo iters {iters} outside [1, 3]")
+                return Command(
+                    "servo",
+                    {"ref": ref, "obj_id": oid, "incarnation": inc, "query": None, "iters": iters},
+                    s_clean,
+                    index,
+                )
+            query = rest[0].strip()
+            if not query:
+                return Rejected(s_clean, "servo query cannot be empty")
+            if len(rest) == 1:
+                return Command("servo", {"ref": None, "obj_id": None, "incarnation": None, "query": query, "iters": 2}, s_clean, index)
+            if len(rest) == 4:
+                x = _parse_float(rest[1], "x")
+                y = _parse_float(rest[2], "y")
+                z = _parse_float(rest[3], "z")
+                return Command(
+                    "servo",
+                    {"ref": None, "obj_id": None, "incarnation": None, "query": query, "x": x, "y": y, "z": z, "iters": 2},
+                    s_clean,
+                    index,
+                )
+            return Rejected(s_clean, 'servo query form requires: servo "<query>" [x y z]')
+
+        if verb == "pick":
+            if len(rest) not in (1, 2):
+                return Rejected(s_clean, "pick requires: pick o<id>:<inc> [servo]")
+            ref, oid, inc = _parse_ref(rest[0])
+            do_servo = False
+            if len(rest) == 2:
+                if rest[1].lower() != "servo":
+                    return Rejected(s_clean, f"unexpected pick modifier {rest[1]!r} (only 'servo' allowed)")
+                do_servo = True
+            return Command(
+                "pick",
+                {"ref": ref, "obj_id": oid, "incarnation": inc, "servo": do_servo},
+                s_clean,
+                index,
+            )
+
+        if verb == "pick_rim":
+            if len(rest) not in (1, 2):
+                return Rejected(s_clean, "pick_rim requires: pick_rim o<id>:<inc> [radius_m]")
+            ref, oid, inc = _parse_ref(rest[0])
+            radius_m = None
+            if len(rest) == 2:
+                radius_m = _parse_float(rest[1], "radius_m")
+                if radius_m < 0.02 or radius_m > 0.12:
+                    return Rejected(s_clean, f"pick_rim radius_m {radius_m} outside [0.02, 0.12]")
+            return Command(
+                "pick_rim",
+                {"ref": ref, "obj_id": oid, "incarnation": inc, "radius_m": radius_m},
+                s_clean,
+                index,
+            )
+
+        if verb == "pick_side":
+            if len(rest) not in (1, 2):
+                return Rejected(s_clean, "pick_side requires: pick_side o<id>:<inc> [pitch_deg]")
+            ref, oid, inc = _parse_ref(rest[0])
+            pitch_deg = None
+            if len(rest) == 2:
+                pitch_deg = _parse_float(rest[1], "pitch_deg")
+                if pitch_deg < 35.0 or pitch_deg > 95.0:
+                    return Rejected(s_clean, f"pick_side pitch_deg {pitch_deg} outside [35, 95]")
+            return Command(
+                "pick_side",
+                {"ref": ref, "obj_id": oid, "incarnation": inc, "pitch_deg": pitch_deg},
+                s_clean,
+                index,
+            )
+
+        if verb == "place":
+            if len(rest) == 1 and REF_RE.match(rest[0]):
+                ref, oid, inc = _parse_ref(rest[0])
+                return Command(
+                    "place",
+                    {"ref": ref, "obj_id": oid, "incarnation": inc},
+                    s_clean,
+                    index,
+                )
+            if len(rest) == 3:
+                x = _parse_float(rest[0], "x")
+                y = _parse_float(rest[1], "y")
+                z = _parse_float(rest[2], "z")
+                return Command(
+                    "place",
+                    {"ref": None, "obj_id": None, "incarnation": None, "x": x, "y": y, "z": z},
+                    s_clean,
+                    index,
+                )
+            return Rejected(s_clean, "place requires: place o<id>:<inc> or place <x> <y> <z>")
+
+        if verb == "wait":
+            steps = 20
+            if len(rest) == 1:
+                if not re.match(r"^\d+$", rest[0]):
+                    return Rejected(s_clean, f"invalid wait steps {rest[0]!r}")
+                steps = int(rest[0])
+                if steps < 1 or steps > 80:
+                    return Rejected(s_clean, f"wait steps {steps} outside [1, 80]")
+            elif len(rest) > 1:
+                return Rejected(s_clean, "wait requires: wait [steps]")
+            return Command("wait", {"steps": steps}, s_clean, index)
 
         if verb == "skill":
             if not rest:

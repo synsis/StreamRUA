@@ -204,3 +204,202 @@ def test_safety_gate_blocks_midair_drop_and_recovers_next_turn():
     assert res.success is True
     assert res.safety_denials == 1
     assert res.turns == 2
+
+
+
+def test_single_arm_preserves_held_ref_on_stall_and_rejects_bimanual_verbs():
+    """Single-arm LIBERO/RoboSuite executors must not lose held_ref on stall/preempt or dispatch bimanual verbs."""
+
+    class StallOnceExecutor(FakeExecutor):
+        def __init__(self, clock: SessionClock, ring: ObservationRing) -> None:
+            super().__init__(clock, ring)
+            self._stalled_once = False
+            self.dispatched_verbs: list[str] = []
+
+        async def execute_admitted(self, admitted, *, epoch, cancel_ev):
+            self.dispatched_verbs.append(admitted.cmd.verb)
+            if admitted.cmd.verb == "reach" and admitted.cmd.args.get("affordance") == "preplace" and not self._stalled_once:
+                self._stalled_once = True
+                t0 = self.clock.now()
+                # Mirrors libero_rt.py / robosuite_rt.py proprio_stall receipt where held_ref is omitted (None)
+                return ActionReceipt(
+                    ok=False,
+                    status="fault",
+                    steps_executed=10,
+                    phys_onset_t=t0,
+                    finished_t=self.clock.now(),
+                    fault_code="proprio_stall",
+                    detail="simulated stall while carrying object",
+                    end_proprio=self.live_proprio(),
+                )
+            return await super().execute_admitted(admitted, epoch=epoch, cancel_ev=cancel_ev)
+
+    seen_held_before_turn2: list[str | None] = []
+
+    class ObservingProvider(FakeStreamingProvider):
+        async def stream(self, messages, *, images=(), max_tokens=512, thinking_mode=None):
+            if self._idx == 1:
+                seen_held_before_turn2.append(brain_holder[0].held_ref)
+            async for ch in super().stream(messages, images=images, max_tokens=max_tokens, thinking_mode=thinking_mode):
+                yield ch
+
+    turns = [
+        [
+            (0.01, "pick o1:1\n"),  # bimanual-only verb: must be rejected before dispatch
+            (0.01, "reach o1:1 grasp slow\n"),
+            (0.01, "close o1:1 firm\n"),
+            (0.01, "reach o2:1 preplace normal\n"),  # triggers proprio_stall with held_ref=None
+        ],
+        [
+            (0.01, "reach o2:1 support slow\n"),
+            (0.01, "open o2:1\n"),
+        ],
+    ]
+    brain_holder: list[StreamRUABrain] = []
+
+    async def go():
+        clock = SessionClock()
+        ring = ObservationRing()
+        ex = StallOnceExecutor(clock, ring)
+        brain = StreamRUABrain(
+            provider=ObservingProvider(turns),
+            decider=LocalDecider(),
+            ring=ring,
+            executor=ex,
+            gate=SafetyGate(max_release_height_m=0.085, enable_release_guard=True),
+            admission=EvidenceAdmission(),
+            clock=clock,
+            config=BrainConfig(max_turns=3, dispatch_mode="stream_evidence", enable_replan_watch=False),
+        )
+        brain_holder.append(brain)
+        res = await brain.run("place bowl on plate")
+        return res, brain, ex
+
+    res, brain, ex = asyncio.run(go())
+    assert "pick" not in ex.dispatched_verbs
+    assert seen_held_before_turn2 == ["o1:1"]
+    assert res.success is True
+    assert brain.held_ref is None  # cleared only after final open succeeded
+    assert res.turns == 2
+
+
+def test_general_thinking_interface_and_prompt_layering():
+    import pytest
+    from streamrua.runtime.prompt import SYSTEM_PROMPT, build_system_prompt
+
+    # 1. Default prompt for LIBERO/RoboSuite is byte-for-byte identical, and env_prompt_notes is pure append-only
+    assert build_system_prompt() == SYSTEM_PROMPT
+    p_notes = build_system_prompt(env_prompt_notes="Custom note.")
+    assert p_notes == SYSTEM_PROMPT + "\n\nCustom note."
+    assert "7-DoF parallel-jaw robot arm" in p_notes
+
+    p_dual = build_system_prompt(
+        embodiment_summary="a dual-arm parallel-jaw robot over continuous calibrated RGB + proprioception",
+        supports_composite_pick_place=True,
+        frame_convention_note="",
+        env_prompt_notes="Dual-arm notes.",
+    )
+    assert "dual-arm parallel-jaw robot" in p_dual
+    assert "prefer the guarded composite `pick" in p_dual
+    assert p_dual.endswith("\n\nDual-arm notes.")
+
+    # 2. General BrainConfig thinking policy validation and deterministic boundary tests
+    with pytest.raises(ValueError):
+        BrainConfig(thinking_policy="invalid_preset")
+    with pytest.raises(ValueError):
+        BrainConfig(thinking_high_level="ultra")
+
+    class _Clk:
+        def __init__(self, t: float) -> None:
+            self.t = t
+        def now(self) -> float:
+            return self.t
+
+    clk = _Clk(100.0)
+    ring = ObservationRing()
+    ex = FakeExecutor(clk, ring)
+    br = StreamRUABrain(
+        provider=None, decider=None, ring=ring, executor=ex,
+        gate=SafetyGate(enable_release_guard=False), admission=EvidenceAdmission(),
+        clock=clk,
+        config=BrainConfig(
+            thinking_policy="adaptive",
+            thinking_high_level="high",
+            thinking_base_level="low",
+            thinking_warmup_turns=3,
+            thinking_budget_guard_s=180.0,
+            max_seconds=1000.0,
+        ),
+    )
+    br._run_t0 = 100.0
+    assert br._thinking_for_turn(1) == "high"
+    assert br._thinking_for_turn(3) == "high"
+    assert br._thinking_for_turn(4) == "low"
+    br._had_fault_prev_turn = True
+    assert br._thinking_for_turn(5) == "high"
+    # Budget guard boundary: == 180s stays high, < 180s drops to low
+    clk.t = 920.0  # rem = 180.0
+    assert br._thinking_for_turn(5) == "high"
+    clk.t = 921.0  # rem = 179.0 < 180.0
+    assert br._thinking_for_turn(5) == "low"
+
+
+def test_general_thinking_interface_and_prompt_layering():
+    import pytest
+    from streamrua.runtime.prompt import SYSTEM_PROMPT, build_system_prompt
+
+    # 1. Default prompt for LIBERO/RoboSuite is byte-for-byte identical, and env_prompt_notes is pure append-only
+    assert build_system_prompt() == SYSTEM_PROMPT
+    p_notes = build_system_prompt(env_prompt_notes="Custom note.")
+    assert p_notes == SYSTEM_PROMPT + "\n\nCustom note."
+    assert "7-DoF parallel-jaw robot arm" in p_notes
+
+    p_dual = build_system_prompt(
+        embodiment_summary="a dual-arm parallel-jaw robot over continuous calibrated RGB + proprioception",
+        supports_composite_pick_place=True,
+        frame_convention_note="",
+        env_prompt_notes="Dual-arm notes.",
+    )
+    assert "dual-arm parallel-jaw robot" in p_dual
+    assert "prefer the guarded composite `pick" in p_dual
+    assert p_dual.endswith("\n\nDual-arm notes.")
+
+    # 2. General BrainConfig thinking policy validation and deterministic boundary tests
+    with pytest.raises(ValueError):
+        BrainConfig(thinking_policy="invalid_preset")
+    with pytest.raises(ValueError):
+        BrainConfig(thinking_high_level="ultra")
+
+    class _Clk:
+        def __init__(self, t: float) -> None:
+            self.t = t
+        def now(self) -> float:
+            return self.t
+
+    clk = _Clk(100.0)
+    ring = ObservationRing()
+    ex = FakeExecutor(clk, ring)
+    br = StreamRUABrain(
+        provider=None, decider=None, ring=ring, executor=ex,
+        gate=SafetyGate(enable_release_guard=False), admission=EvidenceAdmission(),
+        clock=clk,
+        config=BrainConfig(
+            thinking_policy="adaptive",
+            thinking_high_level="high",
+            thinking_base_level="low",
+            thinking_warmup_turns=3,
+            thinking_budget_guard_s=180.0,
+            max_seconds=1000.0,
+        ),
+    )
+    br._run_t0 = 100.0
+    assert br._thinking_for_turn(1) == "high"
+    assert br._thinking_for_turn(3) == "high"
+    assert br._thinking_for_turn(4) == "low"
+    br._had_fault_prev_turn = True
+    assert br._thinking_for_turn(5) == "high"
+    # Budget guard boundary: == 180s stays high, < 180s drops to low
+    clk.t = 920.0  # rem = 180.0
+    assert br._thinking_for_turn(5) == "high"
+    clk.t = 921.0  # rem = 179.0 < 180.0
+    assert br._thinking_for_turn(5) == "low"

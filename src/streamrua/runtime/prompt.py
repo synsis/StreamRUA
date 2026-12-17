@@ -50,13 +50,37 @@ def build_system_prompt(
     *,
     has_sam3: bool = True,
     release_prompt_hint: bool = True,
+    embodiment_summary: str | None = None,
+    supports_composite_pick_place: bool = False,
+    frame_convention_note: str | None = None,
     env_prompt_notes: str = "",
 ) -> str:
     p = SYSTEM_PROMPT_DUAL_LANE if enable_skill_lane else SYSTEM_PROMPT
+    if embodiment_summary:
+        p = p.replace(
+            "You control a 7-DoF parallel-jaw robot arm over continuous RGB-D + proprioception.\n",
+            f"You control {embodiment_summary.strip().rstrip('.')}.\n",
+        )
+    if supports_composite_pick_place:
+        p = p.replace(
+            "- ALWAYS approach a graspable object with `reach oX:I pregrasp normal`, then `reach oX:I grasp slow`, then `close oX:I firm`, then `lift 0.12 slow`.\n",
+            "- For picking up an object, prefer the guarded composite `pick oX:I [servo]` (or `pick_rim oX:I` for hollow rims, `pick_side oX:I [pitch]` for tall/side objects) which runs full-chain IK preflight, strict Cartesian descent, and 3-state grasp verification; low-level `reach pregrasp -> grasp -> close -> lift` remains available when needed.\n",
+        )
+        if release_prompt_hint:
+            p = p.replace(
+                "- ALWAYS place onto a target support with `reach oY:J preplace normal`, then `reach oY:J support slow`, then `open oY:J`, then `lift 0.10 normal`. NEVER `open` directly after `preplace` (the safety gate will deny mid-air drops).\n",
+                "- For placing a held object, prefer `place oY:J` (or `place <x> <y> <z>`) which preserves grasp orientation, checks live release height before opening, and retracts cleanly; NEVER `open` in mid-air.\n",
+            )
     if not release_prompt_hint:
         p = p.replace(
             "- ALWAYS place onto a target support with `reach oY:J preplace normal`, then `reach oY:J support slow`, then `open oY:J`, then `lift 0.10 normal`. NEVER `open` directly after `preplace` (the safety gate will deny mid-air drops).\n",
             "- To place onto a target support, move over the support and `open` to release.\n",
+        )
+    if frame_convention_note is not None:
+        replacement = f"- {frame_convention_note.strip()}\n" if frame_convention_note.strip() else ""
+        p = p.replace(
+            "- In the calibrated agentview table frame, +x is front (closer), -x is back (farther), +y is right, -y is left (wrist-image axes differ). For beside/front/left/right-of goals relative to `oY:J`, transit high above obstacles with `move <x> <y> <z+0.15> normal`, descend to observed table/support height with `move <x> <y> <z+0.04> slow`, then emit bare `open` (`reach oY:J support` places ON TOP of `oY:J`).\n",
+            replacement,
         )
     if not has_sam3:
         p += (
@@ -66,14 +90,6 @@ def build_system_prompt(
             "`close`, `open`, `lift` (for hollow bowls, pinch the rim wall rather than empty center air)."
         )
     if env_prompt_notes:
-        p = p.replace(
-            "You control a 7-DoF parallel-jaw robot arm over continuous RGB-D + proprioception.\n",
-            "You control a dual-arm parallel-jaw robot over continuous calibrated RGB + proprioception.\n",
-        )
-        p = p.replace(
-            "- In the calibrated agentview table frame, +x is front (closer), -x is back (farther), +y is right, -y is left (wrist-image axes differ). For beside/front/left/right-of goals relative to `oY:J`, transit high above obstacles with `move <x> <y> <z+0.15> normal`, descend to observed table/support height with `move <x> <y> <z+0.04> slow`, then emit bare `open` (`reach oY:J support` places ON TOP of `oY:J`).\n",
-            "",
-        )
         p = p + "\n\n" + env_prompt_notes.strip()
     return p
 

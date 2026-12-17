@@ -50,10 +50,19 @@ def _build_responses_input(messages: list[Message], images: Sequence[Frame]) -> 
     for m in messages:
         if m.role == "system":
             instructions_parts.append(m.content)
+    has_msg_images = any(bool(m.images) for m in non_sys)
     last_user_idx = max((i for i, m in enumerate(non_sys) if m.role == "user"), default=-1)
     for i, m in enumerate(non_sys):
-        if i == last_user_idx and images:
+        if m.role == "assistant":
+            items.append({"role": "assistant", "content": [{"type": "output_text", "text": m.content}]})
+        elif m.images:
             content: list[dict[str, Any]] = [{"type": "input_text", "text": m.content}]
+            for png in m.images:
+                b64 = base64.b64encode(png).decode("ascii")
+                content.append({"type": "input_image", "image_url": f"data:image/png;base64,{b64}"})
+            items.append({"role": m.role, "content": content})
+        elif (not has_msg_images) and i == last_user_idx and images:
+            content = [{"type": "input_text", "text": m.content}]
             for frame in images:
                 av_b64 = base64.b64encode(frame.agentview_png).decode("ascii")
                 content.append({"type": "input_image", "image_url": f"data:image/png;base64,{av_b64}"})

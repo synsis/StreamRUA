@@ -180,7 +180,9 @@ def backproject_mask_robosuite(
     T_world_cam: np.ndarray | None = None,
 ) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float], tuple[float, float, float], tuple[int, int, int, int]] | None:
     """Backproject boolean mask to 3D world (center, lo5, hi95, rim, mask_bbox_px)."""
-    from robosuite.utils import camera_utils as CU
+    CU = None
+    if real_depth is None or K is None or T_world_cam is None:
+        from robosuite.utils import camera_utils as CU
 
     h, w = depth_flipped.shape[:2]
     if real_depth is None:
@@ -379,10 +381,10 @@ class SceneTableManager:
         self.latest_snapshot = snap
         return snap, shifts
 
-    def set_attached(self, obj_id: int | None, *, frame_seq: int, t: float) -> SceneSnapshot:
-        """Update expected attachment state from a physical execution receipt."""
+    def set_attached_ids(self, obj_ids: set[int], *, frame_seq: int, t: float) -> SceneSnapshot:
+        """Update expected attachment state for one or more held objects (dual-arm support)."""
         for oid, el in list(self._by_id.items()):
-            want = oid == obj_id
+            want = oid in obj_ids
             if el.attached != want:
                 self._by_id[oid] = SceneElement(
                     obj_id=el.obj_id,
@@ -410,6 +412,10 @@ class SceneTableManager:
         )
         self.latest_snapshot = snap
         return snap
+
+    def set_attached(self, obj_id: int | None, *, frame_seq: int, t: float) -> SceneSnapshot:
+        """Update expected attachment state from a physical execution receipt."""
+        return self.set_attached_ids({obj_id} if obj_id is not None else set(), frame_seq=frame_seq, t=t)
 
     def apply_calibration_update(
         self,

@@ -33,6 +33,7 @@ class WorkspaceBounds:
     z_max: float = 1.55
     max_lift_m: float = 0.35
     max_delta_m: float = 0.35
+    default_push_z_m: float = 0.790
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,38 @@ class SafetyGate:
             ms = int(a.get("max_steps", 0))
             if ms < 10 or ms > 180 or not str(a.get("subgoal", "")).strip():
                 return SafetyVerdict("deny", f"invalid skill parameters (steps={ms})", fast=True)
+        elif v == "push":
+            x1, y1, x2, y2 = float(a["x1"]), float(a["y1"]), float(a["x2"]), float(a["y2"])
+            z = float(a["z"]) if a.get("z") is not None else (target_xyz[2] if target_xyz is not None else b.default_push_z_m)
+            sweep_len = math.hypot(x2 - x1, y2 - y1)
+            if sweep_len < 0.01 or sweep_len > 0.65:
+                return SafetyVerdict("deny", f"push length {sweep_len:.3f}m outside [0.01, 0.65]m", fast=True)
+            for tag, px, py in (("start", x1, y1), ("mid", 0.5 * (x1 + x2), 0.5 * (y1 + y2)), ("end", x2, y2)):
+                if not (b.x_min <= px <= b.x_max and b.y_min <= py <= b.y_max and b.z_min <= z <= b.z_max):
+                    return SafetyVerdict("deny", f"push {tag} ({px:.3f},{py:.3f},{z:.3f}) outside workspace bounds", fast=True)
+        elif v == "tilt":
+            if abs(float(a["pitch_deg"])) > 135.0 or abs(float(a["roll_deg"])) > 135.0:
+                return SafetyVerdict("deny", "tilt angle outside [-135, 135] deg", fast=True)
+        elif v == "pour":
+            deg = float(a.get("deg", 135.0))
+            if deg < 45.0 or deg > 145.0:
+                return SafetyVerdict("deny", f"pour angle {deg} outside [45, 145] deg", fast=True)
+        elif v == "place" and a.get("ref") is None:
+            x, y, z = float(a["x"]), float(a["y"]), float(a["z"])
+            if not (b.x_min <= x <= b.x_max and b.y_min <= y <= b.y_max and b.z_min <= z <= b.z_max):
+                return SafetyVerdict("deny", f"place ({x:.3f},{y:.3f},{z:.3f}) outside workspace bounds", fast=True)
+        elif v == "servo" and a.get("ref") is None and "x" in a:
+            x, y, z = float(a["x"]), float(a["y"]), float(a["z"])
+            if not (b.x_min <= x <= b.x_max and b.y_min <= y <= b.y_max and b.z_min <= z <= b.z_max):
+                return SafetyVerdict("deny", f"servo ({x:.3f},{y:.3f},{z:.3f}) outside workspace bounds", fast=True)
+        elif v == "pick_rim" and a.get("radius_m") is not None:
+            r = float(a["radius_m"])
+            if r < 0.02 or r > 0.12:
+                return SafetyVerdict("deny", f"pick_rim radius {r:.3f}m outside [0.02, 0.12]m", fast=True)
+        elif v == "pick_side" and a.get("pitch_deg") is not None:
+            p = float(a["pitch_deg"])
+            if p < 35.0 or p > 95.0:
+                return SafetyVerdict("deny", f"pick_side pitch {p:.1f}deg outside [35, 95]deg", fast=True)
         if target_xyz is not None:
             tx, ty, tz = target_xyz
             if not (b.x_min <= tx <= b.x_max and b.y_min <= ty <= b.y_max and b.z_min <= tz <= b.z_max):

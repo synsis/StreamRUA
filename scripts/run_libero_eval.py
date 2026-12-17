@@ -129,6 +129,10 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
         max_seconds=args.max_seconds,
         dispatch_mode=args.dispatch_mode,
         thinking_policy=args.thinking_policy,
+        thinking_high_level=args.thinking_high_level,
+        thinking_base_level=args.thinking_base_level,
+        thinking_warmup_turns=args.thinking_warmup_turns,
+        thinking_budget_guard_s=args.thinking_budget_guard_s,
         enable_replan_watch=not args.no_replan_watch,
         enable_early_done=args.enable_early_done,
         enable_skill_lane=bool(args.enable_skill_lane and args.pi05_url),
@@ -136,6 +140,7 @@ async def run_one_task(args: argparse.Namespace, task_id: int, out_dir: Path) ->
         has_sam3=not args.no_sam3,
         release_prompt_hint=not args.no_release_prompt_hint,
         verify_done=bool(args.vlm_decider_model),
+        enable_history=bool(args.enable_history),
     )
 
     try:
@@ -224,7 +229,12 @@ def main() -> None:
     ap.add_argument("--key-file", default=os.environ.get("OPENAI_API_KEY_FILE", ""))
     ap.add_argument("--sam3-url", default="http://127.0.0.1:8114")
     ap.add_argument("--dispatch-mode", choices=["complete", "stream_global", "stream_evidence"], default="stream_evidence")
-    ap.add_argument("--thinking-policy", choices=["off", "low", "high", "adaptive"], default="off")
+    ap.add_argument("--thinking-policy", choices=["off", "low", "medium", "high", "adaptive"], default="off")
+    ap.add_argument("--thinking-high-level", choices=["off", "low", "medium", "high"], default="low")
+    ap.add_argument("--thinking-base-level", choices=["off", "low", "medium", "high"], default="off")
+    ap.add_argument("--thinking-warmup-turns", type=int, default=1)
+    ap.add_argument("--thinking-budget-guard-s", type=float, default=0.0)
+    ap.add_argument("--enable-history", action="store_true")
     ap.add_argument("--max-turns", type=int, default=20)
     ap.add_argument("--max-seconds", type=float, default=180.0)
     ap.add_argument("--realtime-1x", action="store_true")

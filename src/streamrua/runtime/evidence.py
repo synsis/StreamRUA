@@ -138,12 +138,14 @@ class EvidenceAdmission:
         rebind_place_m: float = 0.055,
         max_evidence_age_s: float = 120.0,
         global_invalidation_only: bool = False,
+        default_push_z_m: float = 0.790,
     ) -> None:
         self.rebind_pregrasp_m = rebind_pregrasp_m
         self.rebind_grasp_m = rebind_grasp_m
         self.rebind_place_m = rebind_place_m
         self.max_evidence_age_s = max_evidence_age_s
         self.global_invalidation_only = global_invalidation_only
+        self.default_push_z_m = default_push_z_m
 
     def _tol_for(self, cmd: Command) -> float:
         aff = cmd.args.get("affordance", "")
@@ -238,8 +240,23 @@ class EvidenceAdmission:
             )
             return AdmittedAction(ok=True, cmd=cmd, target_xyz=xyz, target_yaw_deg=yaw_deg, rebound_drift_m=drift)
 
-        if v == "press":
-            ref = a["ref"]
+        if v in ("press", "pour", "pick", "pick_rim", "pick_side", "place", "servo"):
+            ref = a.get("ref")
+            if ref is None:
+                if v == "place":
+                    return AdmittedAction(
+                        ok=True,
+                        cmd=cmd,
+                        target_xyz=(round(float(a["x"]), 4), round(float(a["y"]), 4), round(float(a["z"]), 4)),
+                    )
+                if v == "servo":
+                    txyz = (
+                        (round(float(a["x"]), 4), round(float(a["y"]), 4), round(float(a["z"]), 4))
+                        if "x" in a
+                        else None
+                    )
+                    return AdmittedAction(ok=True, cmd=cmd, target_xyz=txyz)
+                return AdmittedAction(ok=False, cmd=cmd, reason=f"{v} requires object ref", invalidate_epoch=False)
             oid = a["obj_id"]
             plan_el = plan_snapshot.get(ref) or plan_snapshot.by_obj_id(oid)
             live_el = live_snapshot.get(ref) or live_snapshot.by_obj_id(oid)
@@ -271,6 +288,12 @@ class EvidenceAdmission:
                 and plan_el.provenance in ("monocular_prior", "provisional_release")
                 and live_el.provenance == "stereo_verified"
             )
+            if v in ("pour", "place"):
+                tol = self.rebind_place_m
+            elif v == "servo":
+                tol = self.rebind_pregrasp_m
+            else:
+                tol = self.rebind_grasp_m
             if is_stereo_cal:
                 xy_shift = math.hypot(
                     live_el.center_xyz[0] - plan_el.center_xyz[0],
@@ -287,13 +310,29 @@ class EvidenceAdmission:
                         reason=f"stale_target: {ref} stereo calibration shifted xy={xy_shift*100:.1f}cm z={z_shift*100:.1f}cm",
                         invalidate_epoch=True,
                     )
-            elif drift > self.rebind_grasp_m:
+            elif drift > tol:
                 return AdmittedAction(
                     ok=False,
                     cmd=cmd,
                     rebound_drift_m=drift,
-                    reason=f"stale_target: {ref} shifted {drift*100:.1f}cm > {self.rebind_grasp_m*100:.1f}cm tol",
+                    reason=f"stale_target: {ref} shifted {drift*100:.1f}cm > {tol*100:.1f}cm tol",
                     invalidate_epoch=True,
+                )
+            if v == "place":
+                xyz, yaw_deg = resolve_affordance_pose(
+                    live_el, "support", held_grasp_offset_xy=held_grasp_offset_xy
+                )
+                return AdmittedAction(ok=True, cmd=cmd, target_xyz=xyz, target_yaw_deg=yaw_deg, rebound_drift_m=drift)
+            if v in ("pick", "pick_rim"):
+                xyz, yaw_deg = resolve_affordance_pose(live_el, "grasp")
+                return AdmittedAction(ok=True, cmd=cmd, target_xyz=xyz, target_yaw_deg=yaw_deg, rebound_drift_m=drift)
+            if v == "pick_side":
+                cx, cy, cz = live_el.center_xyz
+                return AdmittedAction(
+                    ok=True,
+                    cmd=cmd,
+                    target_xyz=(round(cx, 4), round(cy, 4), round(cz, 4)),
+                    rebound_drift_m=drift,
                 )
             cx, cy, _ = live_el.center_xyz
             return AdmittedAction(
@@ -302,6 +341,13 @@ class EvidenceAdmission:
                 target_xyz=(round(cx, 4), round(cy, 4), round(float(live_el.z_top), 4)),
                 rebound_drift_m=drift,
             )
+
+        if v == "push":
+            pz = float(a["z"]) if a.get("z") is not None else self.default_push_z_m
+            return AdmittedAction(ok=True, cmd=cmd, target_xyz=(round(float(a["x1"]), 4), round(float(a["y1"]), 4), round(pz, 4)))
+
+        if v in ("tilt", "arm", "handover", "home", "wait"):
+            return AdmittedAction(ok=True, cmd=cmd)
 
         if v in ("close", "open"):
             ref = a.get("ref")
