@@ -37,11 +37,13 @@ def _roi_diff(
     png_b: bytes,
     bbox_px: tuple[int, int, int, int],
 ) -> float:
-    """Mean pixel difference restricted to a target object's bounding box."""
+    """Mean pixel difference within the mask's inclusive pixel bounds."""
     with Image.open(io.BytesIO(png_a)) as ia, Image.open(io.BytesIO(png_b)) as ib:
         x1, y1, x2, y2 = bbox_px
         x1, y1 = max(0, x1), max(0, y1)
-        x2, y2 = min(ia.width, max(x1 + 2, x2)), min(ia.height, max(y1 + 2, y2))
+        x2, y2 = min(ia.width, ib.width, x2 + 1), min(ia.height, ib.height, y2 + 1)
+        if x1 >= x2 or y1 >= y2:
+            return 0.0
         ca = ia.crop((x1, y1, x2, y2)).convert("L")
         cb = ib.crop((x1, y1, x2, y2)).convert("L")
         return float(ImageStat.Stat(ImageChops.difference(ca, cb)).mean[0])
