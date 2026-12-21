@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamRUA: Full-Duplex Streaming Robot-Use Agents</title>
+  <meta name="description" content="Full-duplex line-streaming dual-lane runtime for 3D Robot-Use Agents with sub-300 ms TTFM, commit-time 3D Evidence Contracts, silent JIT pose re-binding, and mid-stream SSE preemption." />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-card: #111b2e;
+      --bg-card-2: #16233b;
+      --border: #233350;
+      --text: #e6eefc;
+      --muted: #93a6c5;
+      --cyan: #38bdf8;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --rose: #f43f5e;
+      --highlight: rgba(56, 189, 248, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.62;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+    header.hero { padding: 64px 0 38px; text-align: center; }
+    .pill-top {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: clamp(2.1rem, 4.4vw, 3.2rem);
+      line-height: 1.15;
+      margin: 0 auto 14px;
+      max-width: 900px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 60%, #60a5fa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      font-size: 1.12rem;
+      color: var(--muted);
+      max-width: 820px;
+      margin: 0 auto 18px;
+    }
+    .authors { font-size: 1rem; color: #dbeafe; margin-bottom: 24px; }
+    .authors span { color: var(--muted); font-size: 0.92rem; display: block; margin-top: 4px; }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); border-color: var(--cyan); }
+    .btn.primary { background: linear-gradient(135deg, #2563eb, #0284c7); border-color: transparent; color: #fff; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin: 10px 0 42px;
+    }
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 16px;
+      text-align: center;
+    }
+    .kpi .val { font-size: 1.75rem; font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; }
+    .kpi .val.amber { color: var(--amber); }
+    .kpi .val.green { color: var(--green); }
+    .kpi .lbl { font-size: 0.88rem; color: var(--muted); margin-top: 4px; }
+
+    section { padding: 36px 0; border-top: 1px solid rgba(35, 51, 80, 0.7); }
+    h2 { font-size: 1.65rem; margin: 0 0 10px; font-weight: 750; }
+    .sec-desc { color: var(--muted); margin: 0 0 22px; max-width: 860px; }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 540px) { .demo-grid { grid-template-columns: 1fr; } }
+    .demo-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .demo-card img { width: 100%; display: block; background: #090e18; }
+    .demo-cap { padding: 14px 16px; }
+    .demo-cap h3 { margin: 0 0 4px; font-size: 1.02rem; }
+    .demo-cap p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+    .tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .tag.rt { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .tag.sim { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+
+    .fig-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+    }
+    .fig-card img { width: 100%; display: block; }
+    .fig-caption { color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
+
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin: 18px 0 24px;
+    }
+    .pillar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .pillar h3 { margin: 0 0 8px; font-size: 1rem; color: var(--cyan); }
+    .pillar p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+    .tbl-wrap { overflow-x: auto; margin: 16px 0 24px; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; background: var(--bg-card); font-size: 0.9rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; }
+    th { background: var(--bg-card-2); color: #cbd5e1; font-weight: 700; font-size: 0.84rem; }
+    td:first-child, th:first-child { text-align: left; }
+    tr.ours { background: var(--highlight); font-weight: 700; }
+    tr.ours td { color: #ffffff; }
+    .footnote { font-size: 0.82rem; color: var(--muted); margin: -12px 0 22px; }
+
+    .bib-box {
+      position: relative;
+      background: #090f1c;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      color: #cbd5e1;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    footer { padding: 34px 0 50px; text-align: center; color: var(--muted); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="pill-top">Active Development (Frequently Updated) &bull; Full-Duplex Line-Streaming Runtime &bull; Zero Privileged State</div>
+      <h1>StreamRUA: Full-Duplex Streaming Robot-Use Agents</h1>
+      <p class="subtitle">
+        Line-by-Line SSE Robot DSL &bull; Commit-Time 3D Evidence Contracts &bull; Silent JIT Pose Re-Binding &bull; Mid-Stream SSE Preemption &bull; Bounded Chunk-Interruptible VLA Skill Lane
+      </p>
+      <div class="authors">
+        <span>Under active development and frequently updated</span>
+      </div>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/synsis/StreamRUA">GitHub Repository</a>
+        <a class="btn" href="#demos">Live 1× Demos</a>
+        <a class="btn" href="#results">Benchmarks</a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="val amber">290.9 ms</div>
+          <div class="lbl">Time-to-First-Motion (<code>off</code>)<br/>121.9 ms Line-1 SSE</div>
+        </div>
+        <div class="kpi">
+          <div class="val">0.41 s</div>
+          <div class="lbl">Paced 20 Hz Human Override<br/>Override &rarr; 1st Corrected Action</div>
+        </div>
+        <div class="kpi">
+          <div class="val green">63.8% @ 25.7 s</div>
+          <div class="lbl">LIBERO-PRO 80 (51/80)<br/>Dual-Lane &bull; Adaptive Thinking</div>
+        </div>
+        <div class="kpi">
+          <div class="val green">92.0% (23/25)</div>
+          <div class="lbl">CaP-Gym RoboSuite 1.5<br/>58.4 s Mean Wall-Clock</div>
+        </div>
+        <div class="kpi">
+          <div class="val">20.0% / 24.87</div>
+          <div class="lbl">RoboDojo 42-Task (Isaac Sim 5.1)<br/>7.2 min/ep &bull; 14-DoF Pure RGB</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="demos">
+      <h2>Live Full-Duplex Dashboard Demos</h2>
+      <p class="sec-desc">
+        All four recordings are <strong>100% genuine live rollouts</strong> with <code>DeepSeek-V4.1-Flash-1214</code>, zero privileged simulator state, and synchronized <strong>StreamRUA SSE vs. Arm Motion</strong> dual-track Gantt timelines driven verbatim by each run's Six-Clock <code>events.jsonl</code> timestamps.
+      </p>
+      <div class="demo-grid">
+        <div class="demo-card">
+          <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/assets/demos/override_dashboard.gif" alt="Mid-Flight Human Override 1x Demo" loading="lazy" />
+          <div class="demo-cap">
+            <h3><span class="tag rt">1× Real-Time</span>Mid-Flight Human Override (20 Hz)</h3>
+            <p>LIBERO-PRO Spatial-Swap &bull; Live mid-stream preemption + 0.5 ms turn-boundary handoff &bull; 3 turns &bull; <strong>13.5 s WIN</strong></p>
+          </div>
+        </div>
+        <div class="demo-card">
+          <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/assets/demos/jit_rebind_dashboard.gif" alt="Continuous Drift JIT 3D Re-Bind 1x Demo" loading="lazy" />
+          <div class="demo-cap">
+            <h3><span class="tag rt">1× Real-Time</span>Continuous 2.9 cm Drift &rarr; Silent JIT 3D Re-Bind</h3>
+            <p>LIBERO-PRO Spatial-Swap &bull; <strong>2 silent JIT re-binds</strong>, <strong>0 invalidations</strong>, 0 extra wakeups &bull; 2 turns &bull; <strong>12.4 s WIN</strong></p>
+          </div>
+        </div>
+        <div class="demo-card">
+          <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/assets/demos/robodojo_stack_dashboard.gif" alt="Isaac Sim 5.1 Dual-Arm Pure RGB Demo" loading="lazy" />
+          <div class="demo-cap">
+            <h3><span class="tag sim">2.0× Playback</span>Isaac Sim 5.1 Dual-Arm 14-DoF Pure RGB (ARX-X5)</h3>
+            <p>3-camera ARX-X5 <code>stack_blocks</code> (0 depth sensors) &bull; 2 stereo JIT re-binds &bull; 5 turns &bull; <strong>48.3 s (100/100 WIN)</strong></p>
+          </div>
+        </div>
+        <div class="demo-card">
+          <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/assets/demos/robosuite_nut_dashboard.gif" alt="CaP-Gym RoboSuite 1.5 Precision Nut Assembly Demo" loading="lazy" />
+          <div class="demo-cap">
+            <h3><span class="tag sim">2.0× Playback</span>CaP-Gym RoboSuite 1.5 Precision Nut Assembly</h3>
+            <p>Non-privileged RGB-D 2D OBB handle grasp + 90&deg; alignment + Z-stall insertion &bull; 2 turns &bull; <strong>47.4 s WIN</strong></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>Solving Time-Scale Inversion in 3D Manipulation</h2>
+      <p class="sec-desc">
+        Directly porting sub-second streaming from desktop agents breaks in 3D robotics under <em>time-scale inversion</em>: token streaming finishes in ~0.2 s while Line 1 executes for 1.5–3.5 s, leaving queued lines stale whenever objects drift, grasps slip, or humans redirect the goal.
+      </p>
+      <div class="pillar-grid">
+        <div class="pillar">
+          <h3>1. Full-Duplex Dual-Lane DSL</h3>
+          <p>Dispatches terse typed geometric lines on <code>\n</code> (121.9 ms Line-1) alongside bounded 5-step chunk-interruptible &pi;<sub>0.5</sub> VLA skills under one execution authority.</p>
+        </div>
+        <div class="pillar">
+          <h3>2. Silent JIT 3D Re-Binding</h3>
+          <p>Absorbs local drifts (&le;3.5 cm grasp) and pure-RGB stereo triangulations in place at commit time with zero planner wakeups (22 &rarr; 0 invalidations).</p>
+        </div>
+        <div class="pillar">
+          <h3>3. Mid-Stream Preemption &amp; SafetyGate</h3>
+          <p>Revokes epochs on &gt;6 cm shifts, 0-ms proprioceptive faults, or human overrides; guards irreversible <code>open</code> releases via <code>hold_grasp</code> recovery.</p>
+        </div>
+        <div class="pillar">
+          <h3>4. No Privileged State</h3>
+          <p>Operates solely on camera RGB/RGB-D observations and robot proprioception—zero simulator ground-truth poses and zero policy retraining across LIBERO, RoboSuite, and Isaac Sim.</p>
+        </div>
+      </div>
+      <div class="fig-card">
+        <img src="https://raw.githubusercontent.com/synsis/StreamRUA/main/assets/figures/arch_diagram.png" alt="StreamRUA Architecture" loading="lazy" />
+      </div>
+    </section>
+
+    <section id="results">
+      <h2>Benchmark Results (187 Canonical Episodes, 0 Errors)</h2>
+      <p class="sec-desc">
+        All tables below report <strong>StreamRUA's own evaluations</strong> across 3 physics simulators (LIBERO, CaP-Gym RoboSuite 1.5, Isaac Sim 5.1 RoboDojo) and 3 robot morphologies with <code>DeepSeek-V4.1-Flash-1214</code> / <code>Kimi-K3.1</code>, zero privileged state, and zero policy retraining.
+      </p>
+
+      <h3>1. LIBERO-PRO (80 Tasks) &amp; Standard LIBERO (40 Tasks)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Benchmark (Setting)</th><th>Spatial</th><th>Object</th><th>Goal</th><th>Long-10</th><th>Overall SR (%)</th><th>Mean Wall (s)</th></tr>
+          </thead>
+          <tbody>
+            <tr class="ours"><td>LIBERO-PRO (80 Tasks, <code>state=2</code>, Dual-Lane)</td><td><strong>80.0</strong></td><td>80.0</td><td><strong>65.0</strong></td><td>30.0</td><td><strong>63.8 (51/80)</strong></td><td><strong>25.7</strong></td></tr>
+            <tr class="ours"><td>Standard LIBERO (40 Tasks, <code>state=0</code>, Lane A only)</td><td><strong>90.0</strong></td><td>70.0</td><td><strong>80.0</strong></td><td>30.0</td><td><strong>67.5 (27/40)</strong></td><td><strong>27.1</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2. CaP-Gym RoboSuite 1.5 (25 Tasks: 5 Tasks &times; 5 Seeds)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Setting</th><th>Lift</th><th>Stack</th><th>Restack</th><th>Nut</th><th>Wipe</th><th>Overall SR (%)</th><th>Mean Wall (s)</th></tr>
+          </thead>
+          <tbody>
+            <tr class="ours"><td>StreamRUA (Lane A RGB-D OBB, 25 trials)</td><td><strong>100.0</strong></td><td><strong>100.0</strong></td><td><strong>100.0</strong></td><td><strong>80.0</strong></td><td><strong>80.0</strong></td><td><strong>92.0 (23/25)</strong></td><td><strong>58.4</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>3. RoboDojo Full Suite (42 Tasks, Isaac Sim 5.1, Dual-Arm 14-DoF Pure RGB)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Setting (Model)</th><th>Gen. (12)</th><th>Mem. (6)</th><th>Prec. (8)</th><th>Long (8)</th><th>Open (8)</th><th>5-Dim Macro SR / Score</th><th>Mean Wall</th></tr>
+          </thead>
+          <tbody>
+            <tr class="ours"><td>StreamRUA (<code>Kimi-K3.1</code>, 0 depth sensors)</td><td>16.7 / 17.08</td><td>33.3 / 39.17</td><td>0.0 / 10.62</td><td>12.5 / 20.00</td><td>37.5 / 37.50</td><td><strong>20.00% / 24.87</strong></td><td><strong>7.2 min</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>4. Real-Time 20 Hz Dynamic Perturbations &amp; Human Override (LIBERO-PRO Spatial-Swap)</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Regime</th><th>StreamRUA Configuration</th><th>SR (%)</th><th>Mean Wall (s)</th><th>Latency / Response</th></tr>
+          </thead>
+          <tbody>
+            <tr class="ours"><td>Paced 20 Hz Drift (2.9 cm, <code>N=10</code>)</td><td>StreamRUA (JIT Re-Bind)</td><td><strong>50.0 (5/10)</strong></td><td><strong>26.6</strong></td><td><strong>0 queue flushes</strong></td></tr>
+            <tr class="ours"><td>Large Shift (8.7 cm, <code>N=5</code>)</td><td>StreamRUA (Epoch Preempt)</td><td><strong>60.0 (3/5)</strong></td><td><strong>17.8</strong></td><td><strong>206 ms</strong> TTFM</td></tr>
+            <tr class="ours"><td>Paced 20 Hz Human Override (<code>N=10</code>)</td><td>StreamRUA (<code>stream / low</code>)</td><td><strong>70.0 (7/10)</strong></td><td>20.0</td><td>1.26 s Ov.&rarr;Act</td></tr>
+            <tr class="ours"><td>Paced 20 Hz Human Override (<code>N=10</code>)</td><td>StreamRUA (<code>stream / off</code>)</td><td>60.0 (6/10)</td><td><strong>16.7</strong></td><td><strong>0.41 s</strong> Ov.&rarr;Act</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      StreamRUA is released under the MIT License &bull; <a href="https://github.com/synsis/StreamRUA">github.com/synsis/StreamRUA</a>
+    </div>
+  </footer>
+</body>
+</html>

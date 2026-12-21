@@ -1,0 +1,57 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+.venv*/
+.uv_py310/
+.models/
+venv/
+
+# Secrets & local environment overrides
+.env
+.env.*
+!.env.example
+*.key
+.inferhub_key
+.tmp/
+
+# Large model weights, datasets & external repos
+checkpoints/
+data/
+third_party/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.tar
+*.tar.gz
+*.zip
+*.hdf5
+*.h5
+*.mp4
+*.avi
+
+# Local evaluation logs & run artifacts (tracked curated files can still be force-added with `git add -f` if needed)
+outputs/
+*.tmp.*
+.cache/
+results/
+
+# Paper manuscript & LaTeX build artifacts (excluded from git)
+paper/
+
+# OS / editor noise
+.DS_Store
+*.swp
+*.swo
+*~
+MUJOCO_LOG.TXT
