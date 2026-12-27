@@ -697,6 +697,7 @@ def main() -> None:
     for idx, task_name in enumerate(tasks, 1):
         pending_seeds: list[int] = []
         cached_rows: dict[int, dict] = {}
+        previous_files: dict[int, os.stat_result] = {}
         for sid in seeds:
             sf = out_dir / f"robodojo_{task_name}_s{sid}" / "summary.json"
             prev = _load_matching_resume(sf, args, task_name, sid) if args.resume else None
@@ -704,6 +705,8 @@ def main() -> None:
                 cached_rows[sid] = prev
             else:
                 pending_seeds.append(sid)
+                if sf.is_file():
+                    previous_files[sid] = sf.stat()
 
         if not pending_seeds:
             print(f"\n>>> [{idx}/{len(tasks)}] Resume SKIP (complete): task={task_name} seeds={seeds}", flush=True)
@@ -763,7 +766,12 @@ def main() -> None:
                 all_results.append(cached_rows[sid])
                 continue
             sf = out_dir / f"robodojo_{task_name}_s{sid}" / "summary.json"
-            if sf.is_file():
+            # _atomic_write_json replaces the file even for identical results.
+            # A worker can finish some layouts before failing on the next one.
+            previous = previous_files.get(sid)
+            if sf.is_file() and (
+                previous is None or not os.path.samestat(previous, sf.stat())
+            ):
                 all_results.append(json.loads(sf.read_text(encoding="utf-8")))
             else:
                 all_results.append(
