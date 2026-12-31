@@ -32,6 +32,9 @@ All 187 canonical StreamRUA episodes (`80` LIBERO-PRO + `40` Standard LIBERO + `
 | **RoboDojo Full Suite** | 42 tasks (Isaac Sim 5.1, ARX-X5) | **20.0%** Macro SR / **24.87** | **7.2 min** (`429.6 s`) | 14-DoF dual-arm, 3-camera pure RGB (zero depth sensors) |
 | **Paced 20 Hz Human Override** | `N=10` (Spatial-Swap) | **70.0%** (`low`) / **60.0%** (`off`) | **16.7 s** (`off`) | **290.9 ms** post-scan TTFM, **0.41 s** override→action |
 
+> [!IMPORTANT]
+> **Latency Note:** Sub-300 ms TTFM numbers were measured on a **co-located LAN self-hosted** `DeepSeek-V4.1-Flash-1214` endpoint; public WAN APIs typically see ~700–950 ms TTFM due to network and serving latency.
+
 ---
 
 ## Live Full-Duplex Dashboard Demos
